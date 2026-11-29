@@ -28,7 +28,7 @@ import Immagine from "../../../components/Immagine.astro";
 import { linguaPalmare } from "../../../lib/admin/linguaPalmare";
 import { adminT, ADMIN_LOCALE } from "../../../i18n/admin";
 import { claimsDaToken } from "../../../lib/admin/adminAuth";
-import { ambitoDiRichiesta } from "../../../lib/admin/sede";
+import { ambitoDiRichiesta, pagamentoOnlineAttivo } from "../../../lib/admin/sede";
 import { schedaTavolo, type SchedaTavolo } from "../../../lib/admin/schedaTavolo";
 import { getMenuSala, getMenuOrderable, type MenuCategoria, type MenuItem } from "../../../lib/db";
 import { orariAsportoOggi } from "../../../lib/admin/asportoPalmare";
@@ -51,6 +51,8 @@ const asporto = Astro.url.searchParams.get("asporto") === "1";
 let s: SchedaTavolo | null = null;
 let menu: MenuCategoria[] = [];
 let orari: string[] = [];
+/** Il QR per pagare con Stripe (asporto): solo se il pagamento online c'e'. */
+let qrAttivo = false;
 // ⚠️ VELOCITA' (23/10/2026): il tavolo e il menu INSIEME, non uno dopo
 // l'altro. Il menu si legge anche se poi non serve: e' in cache quasi sempre.
 const crono = cronometro();
@@ -59,9 +61,10 @@ try {
   const ambito = await ambitoDiRichiesta(Astro.request, staff);
   if (asporto) {
     // L'asporto: la carta di /order (cio' che va in un sacchetto) e le ore di oggi.
-    [menu, orari] = await Promise.all([
+    [menu, orari, qrAttivo] = await Promise.all([
       getMenuOrderable(ambito).catch(() => [] as MenuCategoria[]),
       orariAsportoOggi(ambito),
+      pagamentoOnlineAttivo(ambito).catch(() => false),
     ]);
   } else {
     const [scheda, carta] = await Promise.all([
@@ -343,6 +346,28 @@ const ancora = (i: number) => `cat-${i}`;
         color: var(--c-text); font: inherit; font-weight: 800; cursor: pointer;
       }
       .od-paga button[aria-pressed="true"] { background: var(--c-accent); color: var(--c-bg); border-color: transparent; }
+      /* Quattro modi (col QR): due per riga, tutti uguali. */
+      .od-paga.is-quattro { display: grid; grid-template-columns: 1fr 1fr; }
+      /* ---------- il QR da far inquadrare al cliente (asporto) ---------- */
+      .od-qr { position: fixed; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center; padding: 1.25rem; box-sizing: border-box; background: rgba(0, 0, 0, 0.6); }
+      .od-qr[hidden] { display: none; }
+      .od-qr-box {
+        width: 100%; max-width: 360px; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
+        padding: 1.2rem; border-radius: 22px; border: 1px solid var(--c-line); background: var(--c-card); color: var(--c-text);
+        box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+      }
+      .od-qr-tit { margin: 0; font-size: 1.1rem; font-weight: 800; text-align: center; }
+      .od-qr-tot { margin: 0; font-size: 1.6rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+      /* Fondo bianco e margine: un QR su fondo scuro non lo legge nessun telefono. */
+      .od-qr-img { width: 100%; max-width: 260px; aspect-ratio: 1; padding: 10px; box-sizing: border-box; border-radius: 16px; background: #fff; }
+      .od-qr-img svg { display: block; width: 100%; height: 100%; }
+      .od-qr-stato { margin: 0; color: var(--c-muted); font-weight: 700; text-align: center; }
+      .od-qr-stato.is-pagato { color: #4cc38a; }
+      .od-qr-annulla {
+        width: 100%; height: 50px; border-radius: 999px; border: 1px solid var(--c-line); background: var(--c-bg);
+        color: var(--c-text); font: inherit; font-weight: 800; cursor: pointer;
+      }
+      .od-qr-annulla:disabled { opacity: 0.5; }
     </style>
   </head>
   <body>
@@ -451,10 +476,12 @@ const ancora = (i: number) => `cat-${i}`;
                 <select id="od-orario">{orari.map((o) => <option value={o}>{o}</option>)}</select>
               </label>
               <span class="od-cliente-lab" style="font-size:0.78rem;font-weight:800;color:var(--c-muted)">{t("sal.ta.pay")}</span>
-              <div class="od-paga" role="group" aria-label={t("sal.ta.pay")}>
+              <div class:list={["od-paga", { "is-quattro": qrAttivo }]} role="group" aria-label={t("sal.ta.pay")}>
                 <button type="button" data-paga="onsite" aria-pressed="true">{t("sal.ta.payLater")}</button>
                 <button type="button" data-paga="cash" aria-pressed="false">{t("sal.ta.cash")}</button>
                 <button type="button" data-paga="card" aria-pressed="false">{t("sal.ta.card")}</button>
+                {/* Il QR (28/11/2026): il cliente lo inquadra e paga con Stripe. */}
+                {qrAttivo && <button type="button" data-paga="qr" aria-pressed="false">{t("ord.payQr")}</button>}
               </div>
             </div>
           )}
@@ -470,6 +497,17 @@ const ancora = (i: number) => `cat-${i}`;
           <p class="od-errore" id="od-errore" role="status"></p>
         </div>
 
+        {asporto && qrAttivo && (
+          <div class="od-qr" id="od-qr" hidden>
+            <div class="od-qr-box" role="dialog" aria-modal="true" aria-labelledby="od-qr-tit">
+              <p class="od-qr-tit" id="od-qr-tit">{t("ord.qrTitle")}</p>
+              <p class="od-qr-tot" id="od-qr-tot"></p>
+              <div class="od-qr-img" id="od-qr-img"></div>
+              <p class="od-qr-stato" id="od-qr-stato" role="status" data-wait={t("ord.qrWait")} data-paid={t("ord.qrPaid")}>{t("ord.qrWait")}</p>
+              <button type="button" class="od-qr-annulla" id="od-qr-annulla">{t("common.cancel")}</button>
+            </div>
+          </div>
+        )}
         <script type="application/json" id="od-dati" is:inline set:html={datiMenu}></script>
         <div id="od-parole" hidden
           data-tavolo={id}
@@ -688,6 +726,64 @@ const ancora = (i: number) => `cat-${i}`;
           document.querySelectorAll<HTMLButtonElement>(".od-paga button").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
         }));
 
+        // ---- IL QR DELL'ASPORTO (28/11/2026): il cliente paga con Stripe dal
+        // suo telefono; qui si chiede ogni 3 secondi se e' arrivato. Pagato →
+        // la lista degli asporti; «Annulla» fa scadere la sessione e torna al
+        // riepilogo, col carrello intatto, per scegliere un altro modo. ----
+        const qrBox = document.getElementById("od-qr");
+        const qrStato = document.getElementById("od-qr-stato");
+        const qrAnnulla = document.getElementById("od-qr-annulla") as HTMLButtonElement | null;
+        let qrId = "";
+        let qrGiro = 0;
+        const chiediAsporto = async (corpo: Record<string, unknown>) => {
+          const r = await fetch("/api/admin/salle-asporto", { method: "POST", headers: await authFresh(), body: JSON.stringify(corpo) });
+          return (await r.json().catch(() => ({}))) as { stato?: string; error?: string };
+        };
+        const pagato = () => {
+          window.clearInterval(qrGiro);
+          if (qrStato) { qrStato.textContent = qrStato.dataset.paid ?? ""; qrStato.classList.add("is-pagato"); }
+          if (qrAnnulla) qrAnnulla.disabled = true;
+          window.setTimeout(() => window.location.replace(`${P.ritorno}?creato=1`), 1200);
+        };
+        const chiudiQr = () => {
+          window.clearInterval(qrGiro);
+          qrId = "";
+          if (qrBox) qrBox.hidden = true;
+          if (invia) { invia.disabled = false; invia.textContent = P.send ?? ""; }
+        };
+        const mostraQr = (id: string, qr: { svg: string; totale_cents: number }) => {
+          qrId = id;
+          const img = document.getElementById("od-qr-img");
+          const tot = document.getElementById("od-qr-tot");
+          if (img) img.innerHTML = qr.svg;
+          if (tot) tot.textContent = euro(qr.totale_cents);
+          if (qrStato) { qrStato.textContent = qrStato.dataset.wait ?? ""; qrStato.classList.remove("is-pagato"); }
+          if (qrAnnulla) qrAnnulla.disabled = false;
+          if (qrBox) qrBox.hidden = false;
+          window.clearInterval(qrGiro);
+          qrGiro = window.setInterval(async () => {
+            if (!qrId || document.visibilityState !== "visible") return;
+            try {
+              const r = await chiediAsporto({ azione: "stato", id: qrId });
+              if (r.stato === "pagato") pagato();
+              else if (r.stato === "annullato" || r.stato === "nessuno") chiudiQr();
+            } catch { /* niente rete: si riprova al giro dopo */ }
+          }, 3000);
+        };
+        qrAnnulla?.addEventListener("click", async () => {
+          if (!qrId || qrAnnulla.disabled) return;
+          qrAnnulla.disabled = true;
+          try {
+            const r = await chiediAsporto({ azione: "annulla-qr", id: qrId });
+            if (r.stato === "pagato") { pagato(); return; }
+            if (r.stato === "annullato" || r.stato === "nessuno") { chiudiQr(); return; }
+            if (qrStato) qrStato.textContent = r.error ?? P.error ?? "";
+          } catch {
+            if (qrStato) qrStato.textContent = P.error ?? "";
+          }
+          qrAnnulla.disabled = false;
+        });
+
         // ---- Mandare in cucina ----
         const invia = document.getElementById("od-invia") as HTMLButtonElement | null;
         const errore = document.getElementById("od-errore");
@@ -722,7 +818,9 @@ const ancora = (i: number) => `cat-${i}`;
                   headers: await authFresh(),
                   body: JSON.stringify({ table: P.tavolo, items }),
                 });
-            const j = (await res.json().catch(() => ({}))) as { error?: string };
+            const j = (await res.json().catch(() => ({}))) as { error?: string; id?: string; qr?: { svg: string; totale_cents: number } };
+            // Col QR non si esce: si mostra il codice e si aspetta il pagamento.
+            if (res.ok && asporto && j.qr && j.id) { mostraQr(j.id, j.qr); return; }
             if (res.ok) { window.location.replace(asporto ? `${P.ritorno}?creato=1` : `${P.ritorno}&inviato=1`); return; }
             if (errore) errore.textContent = j.error ?? P.error ?? "";
           } catch {

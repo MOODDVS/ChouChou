@@ -19,7 +19,11 @@
  * gli stessi dell'ordine manuale e del palmare in sala).
  */
 import { DateTime } from "luxon";
-import { leggi, inserisci, type Ambito } from "./sede";
+import { leggi, inserisci, aggiorna, cancella, pagamentoOnlineAttivo, type Ambito } from "./sede";
+import { creaCheckoutSession, stripeDi } from "../stripe";
+import { qrSvg } from "../qrSvg";
+import { idSessioneStripe } from "../esitoTavoloRegole";
+import { CLIENT } from "../../config/client";
 import { fusoDi } from "../fuso";
 import { configRitiro } from "../schedule";
 import { calcolaSlotGiorno } from "../slots";
@@ -49,8 +53,8 @@ export async function orariAsportoOggi(ambito: Ambito): Promise<string[]> {
 }
 
 export type EsitoAsporto =
-  | { ok: true; id: string }
-  | { ok: false; errore: "vuoto" | "nome" | "orario" | "piatto" | "formato" | "menu" | "salvataggio" };
+  | { ok: true; id: string; qr?: { svg: string; totale_cents: number } }
+  | { ok: false; errore: "vuoto" | "nome" | "orario" | "piatto" | "formato" | "menu" | "salvataggio" | "qr_spento" | "stripe" };
 
 export async function creaAsporto(opz: {
   ambito: Ambito;
@@ -62,6 +66,9 @@ export async function creaAsporto(opz: {
   /** Chi l'ha preso: il dipendente del Team, o il nome dell'utente (#90). */
   cameriere: string;
   cameriereId?: string | null;
+  /** L'indirizzo pubblico del sito: serve solo al QR (dove torna il telefono
+   *  del cliente dopo aver pagato). */
+  base?: string;
 }): Promise<EsitoAsporto> {
   const { ambito } = opz;
   const righe = (Array.isArray(opz.righe) ? opz.righe : []).slice(0, MAX_RIGHE) as {
@@ -74,6 +81,9 @@ export async function creaAsporto(opz: {
   const pagamento: PagamentoAsporto = (PAGAMENTI_ASPORTO as readonly string[]).includes(String(opz.pagamento))
     ? (String(opz.pagamento) as PagamentoAsporto)
     : "onsite";
+
+  const conQr = pagamento === "qr";
+  if (conQr && (!opz.base || !(await pagamentoOnlineAttivo(ambito)))) return { ok: false, errore: "qr_spento" };
 
   // ---- L'ora: una di quelle che il sito offrirebbe adesso, per oggi ----
   const orario = String(opz.orario ?? "");
@@ -110,10 +120,13 @@ export async function creaAsporto(opz: {
   const daIncassare = pagamento === "onsite";
 
   const riga: Record<string, unknown> = {
-    status: daIncassare ? "pending" : "paid",
+    /* Col QR: `pending` + `link`, come il link di pagamento di Commandes —
+       lo passa a `paid` il webhook di Stripe (`confermaOrdinePagato`), che
+       ANNUNCIA l'ordine: ticket, email alla cucina, notifica. */
+    status: daIncassare || conQr ? "pending" : "paid",
     source: "manual",
     service: "pickup",
-    payment_method: pagamento,
+    payment_method: conQr ? "link" : pagamento,
     pickup_time: ritiro.toISO(),
     customer_name: nome,
     customer_email: "",
@@ -142,6 +155,28 @@ export async function creaAsporto(opz: {
     return { ok: false, errore: "salvataggio" };
   }
   const ordine = ins.data as unknown as { id: string; location_id?: string | null };
+
+  /* IL QR: la sessione Stripe, e niente ticket ne' email adesso — li fa il
+     webhook quando il pagamento arriva. Sessione fallita: l'ordine si
+     cancella, se no resterebbe un «in attesa» che nessuno paghera' mai. */
+  if (conQr) {
+    try {
+      const voci = (items as unknown as { name: string; price_cents: number; qty: number }[])
+        .map((i) => ({ name: String(i.name), price_cents: Number(i.price_cents), qty: Number(i.qty) }));
+      const url = await creaCheckoutSession({
+        ambito, voci, orderId: ordine.id, siteUrl: opz.base!, lang: "fr",
+        successUrl: `${opz.base}/paiement/ok`,
+        cancelUrl: `${opz.base}/paiement/ok?annule=1`,
+        scadeMin: 31,
+      });
+      await aggiorna("orders", ambito, { stripe_session_id: url }).eq("id", ordine.id);
+      return { ok: true, id: ordine.id, qr: { svg: qrSvg(url), totale_cents: totale } };
+    } catch (e) {
+      console.error("[palmare] asporto QR, Stripe:", String((e as Error)?.message ?? e));
+      await cancella("orders", ambito).eq("id", ordine.id);
+      return { ok: false, errore: "stripe" };
+    }
+  }
 
   /* Il ticket in cucina: lo decide `accodaTicket` (con l'attesa #101 non
      stampa, lo fara' l'apertura). Poi l'email alla cucina, come l'ordine
@@ -238,4 +273,47 @@ export async function asportiDiOggi(ambito: Ambito): Promise<AsportoDiOggi[]> {
     console.error("[palmare] asporti di oggi:", e);
     return [];
   }
+}
+
+/** A che punto e' il pagamento col QR di un asporto (il palmare chiede ogni
+ *  pochi secondi). */
+export async function statoQrAsporto(ambito: Ambito, id: unknown): Promise<"pagato" | "attesa" | "annullato" | "nessuno"> {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id ?? ""))) return "nessuno";
+  const { data } = await leggi("orders", ambito, "status").eq("id", String(id)).maybeSingle();
+  const s = String((data as { status?: string } | null)?.status ?? "");
+  if (!s) return "nessuno";
+  if (s === "paid" || s === "done") return "pagato";
+  if (s === "cancelled") return "annullato";
+  return "attesa";
+}
+
+/**
+ * «ANNULLA» SUL QR: il cliente non paga (o si e' scelto un altro modo).
+ * ⚠️ PRIMA si fa scadere la sessione Stripe, POI si annulla l'ordine. Al
+ * contrario, un cliente che paga nel secondo di mezzo verserebbe dei soldi su
+ * un ordine annullato. Se Stripe rifiuta perche' e' gia' pagata: «pagato».
+ */
+export async function annullaQrAsporto(ambito: Ambito, id: unknown): Promise<"annullato" | "pagato" | "nessuno" | "errore"> {
+  if (!/^[0-9a-f-]{36}$/i.test(String(id ?? ""))) return "nessuno";
+  const { data } = await leggi("orders", ambito, "id, status, payment_method, source, stripe_session_id")
+    .eq("id", String(id)).maybeSingle();
+  const o = data as { id: string; status: string; payment_method: string | null; source: string | null; stripe_session_id: string | null } | null;
+  if (!o || o.source !== "manual" || o.payment_method !== "link") return "nessuno";
+  if (o.status === "paid" || o.status === "done") return "pagato";
+  if (o.status !== "pending") return "annullato";
+  const sessione = idSessioneStripe(o.stripe_session_id);
+  if (sessione) {
+    try {
+      const sp = await stripeDi(ambito);
+      const s = await sp.checkout.sessions.retrieve(sessione);
+      if (s.payment_status === "paid") return "pagato";
+      if (s.status === "open") await sp.checkout.sessions.expire(sessione);
+    } catch (e) {
+      console.error("[palmare] asporto QR, scadenza:", String((e as Error)?.message ?? e));
+      return "errore";
+    }
+  }
+  const { data: fatti } = await aggiorna("orders", ambito, { status: "cancelled" })
+    .eq("id", o.id).eq("status", "pending").select("id");
+  return (fatti ?? []).length ? "annullato" : "pagato";
 }

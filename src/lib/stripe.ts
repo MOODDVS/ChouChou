@@ -133,6 +133,10 @@ interface CreaSessioneInput {
   // creato un coupon Stripe "usa e getta" (duration: once) applicato alla
   // sessione: il cliente vede la riduzione e paga il totale scontato.
   discount?: { amount_cents: number; label: string };
+  /** Minuti dopo i quali la sessione scade da sola (Stripe: minimo 30). Il QR
+   *  dell'asporto dal palmare (28/11/2026): un QR rimasto su uno schermo non
+   *  deve incassare domani l'ordine di oggi. Assente = la scadenza di Stripe. */
+  scadeMin?: number;
 }
 
 /**
@@ -149,6 +153,7 @@ export async function creaCheckoutSession({
   cancelUrl,
   successUrl,
   discount,
+  scadeMin,
 }: CreaSessioneInput): Promise<string> {
   const sp = await stripeDi(ambito);
   const prefix = prefissoLingua(lang, defaultLang);
@@ -177,6 +182,7 @@ export async function creaCheckoutSession({
       quantity: v.qty,
     })),
     ...(discounts ? { discounts } : {}),
+    ...(scadeMin ? { expires_at: Math.floor(Date.now() / 1000) + Math.max(31, scadeMin) * 60 } : {}),
     metadata: { order_id: orderId },
     success_url: successUrl ?? `${siteUrl}${returnBase ?? prefix}/order-confirm?session_id={CHECKOUT_SESSION_ID}${returnBase ? `&lang=${lang}` : ""}`,
     cancel_url: cancelUrl ?? `${siteUrl}${returnBase ?? prefix}/order-cancel${returnBase ? `?lang=${lang}` : ""}`,

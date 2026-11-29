@@ -3,9 +3,11 @@
  * sta in `asportoPalmare.ts`.
  */
 
-/** I tre modi di pagare un asporto preso dal palmare. Il primo e' quello di
- *  base: si incassa al ritiro («da incassare», come «Payer au comptoir»). */
-export const PAGAMENTI_ASPORTO = ["onsite", "cash", "card"] as const;
+/** I modi di pagare un asporto preso dal palmare. Il primo e' quello di
+ *  base: si incassa al ritiro («da incassare», come «Payer au comptoir»).
+ *  «qr» (28/11/2026): il cliente inquadra un QR sul palmare e paga con
+ *  Stripe; l'ordine parte in cucina quando il pagamento arriva. */
+export const PAGAMENTI_ASPORTO = ["onsite", "cash", "card", "qr"] as const;
 export type PagamentoAsporto = (typeof PAGAMENTI_ASPORTO)[number];
 
 /**
