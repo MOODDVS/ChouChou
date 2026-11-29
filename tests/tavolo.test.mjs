@@ -2248,14 +2248,14 @@ test("«Pagamento in cassa»: dopo 20 minuti il tavolo si libera, un nuovo ordin
 
 test("l'asporto dal palmare (28/11/2026): pagina, carta e regole", async () => {
   const { statoAsporto, PAGAMENTI_ASPORTO } = await import("../src/lib/admin/asportoRegole.ts");
-  assert.deepEqual([...PAGAMENTI_ASPORTO], ["onsite", "cash", "card"], "di base al ritiro, poi contanti e carta");
+  assert.deepEqual([...PAGAMENTI_ASPORTO], ["onsite", "cash", "card", "qr"], "di base al ritiro, poi contanti, carta e QR");
   assert.deepEqual(statoAsporto({ status: "pending", payment_method: "onsite" }), { fase: "attesa", incassare: true });
   assert.deepEqual(statoAsporto({ status: "paid", payment_method: "cash", ready_at: "2026-11-28T12:00:00Z" }), { fase: "pronto", incassare: false });
   assert.deepEqual(statoAsporto({ status: "done", payment_method: "card" }), { fase: "ritirato", incassare: false });
 
   const lib = readFileSync("src/lib/admin/asportoPalmare.ts", "utf8");
   assert.match(lib, /if \(!\/\^\\d\{2\}:\\d\{2\}\$\/\.test\(orario\) \|\| !orari\.includes\(orario\)\) return \{ ok: false, errore: "orario" \};/, "solo un'ora che il sito offrirebbe oggi");
-  assert.match(lib, /status: daIncassare \? "pending" : "paid",/);
+  assert.match(lib, /status: daIncassare \|\| conQr \? "pending" : "paid",/);
   assert.match(lib, /service: "pickup",/);
   assert.match(lib, /\.filter\(\(o\) => o\.status !== "pending" \|\| o\.payment_method === "onsite"\)/, "un pending online non e' ancora un ordine");
   assert.match(readFileSync("src/pages/admin/salle/order.astro", "utf8"), /getMenuOrderable\(ambito\)/, "l'asporto usa la carta di \/order");
@@ -2330,4 +2330,20 @@ test("la pillola: niente modale, due bottoni dentro il blocco blu «+10 min» e 
   assert.match(c, /\.tb-cc-azione\.is-libera \{ background: #1f4fa8;/, "Libera blu scuro");
   assert.match(c, /\.tb-cc-azione\.is-piu \{ background: rgba\(0, 0, 0, 0\.12\); color: #fff; border: 2px solid #fff; \}/, "+10 min bordo e scritta bianchi");
   assert.match(c, /if \(!libera\.classList\.contains\("is-conferma"\)\) \{/, "«Libera» chiede un secondo tocco");
+});
+
+test("asporto dal palmare col QR: Stripe, annuncio al pagamento, annullo sicuro (28/11/2026)", () => {
+  const lib = readFileSync("src/lib/admin/asportoPalmare.ts", "utf8");
+  assert.match(lib, /status: daIncassare \|\| conQr \? "pending" : "paid",/);
+  assert.match(lib, /payment_method: conQr \? "link" : pagamento,/, "come il link di Commandes: lo conferma il webhook");
+  assert.match(lib, /scadeMin: 31,/, "il QR scade da solo");
+  assert.match(lib, /await cancella\("orders", ambito\)\.eq\("id", ordine\.id\);/, "sessione fallita: niente ordine fantasma");
+  // Annullo: prima la sessione scade, poi l'ordine.
+  const i = lib.indexOf("export async function annullaQrAsporto");
+  const corpo = lib.slice(i);
+  assert.ok(corpo.indexOf("sessions.expire(") < corpo.indexOf('{ status: "cancelled" }'), "prima Stripe, poi l'ordine");
+  assert.match(readFileSync("src/lib/stripe.ts", "utf8"), /\.\.\.\(scadeMin \? \{ expires_at:/);
+  const page = readFileSync("src/pages/admin/salle/order.astro", "utf8");
+  assert.match(page, /\{qrAttivo && <button type="button" data-paga="qr"/, "il QR solo col pagamento online");
+  assert.match(page, /if \(res\.ok && asporto && j\.qr && j\.id\) \{ mostraQr\(j\.id, j\.qr\); return; \}/);
 });
