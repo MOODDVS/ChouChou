@@ -51,7 +51,7 @@ export interface OrdineSessione {
   ora: string;
   stato: string;
   totale_cents: number;
-  piatti: { qty: number; nome: string; variante: string | null; nota: string | null }[];
+  piatti: { qty: number; nome: string; variante: string | null; nota: string | null; offerto: boolean }[];
 }
 
 export interface SchedaTavolo {
@@ -168,6 +168,8 @@ export async function schedaTavolo(ambito: Ambito, tavoloId: string, lettura?: L
         variante: String(p.variant_label ?? "").trim() || null,
         // Il commento del cameriere per la cucina («sans oignon»).
         nota: String(p.notes ?? "").trim() || null,
+        // Offerto dalla casa (30/11/2026): sulla scheda si vede.
+        offerto: (p as { offerto?: unknown }).offerto === true,
       })),
     }));
     const nome = [seduta.first_name, seduta.last_name].map((x) => String(x ?? "").trim()).filter(Boolean).join(" ");

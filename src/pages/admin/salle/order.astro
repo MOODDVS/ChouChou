@@ -32,11 +32,14 @@ import { ambitoDiRichiesta, pagamentoOnlineAttivo } from "../../../lib/admin/sed
 import { schedaTavolo, type SchedaTavolo } from "../../../lib/admin/schedaTavolo";
 import { getMenuSala, getMenuOrderable, type MenuCategoria, type MenuItem } from "../../../lib/db";
 import { orariAsportoOggi } from "../../../lib/admin/asportoPalmare";
+import { passoDalCookie } from "../../../lib/admin/modificaOrdineRegole";
 import { prezzoDaChiedere } from "../../../lib/pricing";
 import { etichettaMenu } from "../../../lib/i18nMenu";
 import { importoDa } from "../../../lib/soldi";
 import { cronometro } from "../../../lib/admin/letturaSala";
-import { ICONA_CIBO, ICONA_BEVANDA } from "../../../lib/iconeSala";
+import { ICONA_CIBO, ICONA_BEVANDA, ICONA_MONETE, ICONA_CARTA, ICONA_QR } from "../../../lib/iconeSala";
+/** Il banco (asporto «Al banco», 30/11/2026): una vetrina col bancone. */
+const ICONA_BANCO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10h18"/><path d="M5 10v10h14V10"/><path d="M4 10l2-6h12l2 6"/><path d="M10 20v-5h4v5"/></svg>';
 
 export const prerender = false;
 
@@ -48,6 +51,9 @@ const euro = (c: number) => importoDa(c, LOC);
 
 const id = Astro.url.searchParams.get("id") ?? "";
 const asporto = Astro.url.searchParams.get("asporto") === "1";
+/* Di quanto sale il supplemento a ogni «+»: la scelta del cameriere nel menu
+   della pillola (cookie del telefono, `passoDalCookie`). */
+const passo = passoDalCookie(Astro.request.headers.get("cookie"));
 let s: SchedaTavolo | null = null;
 let menu: MenuCategoria[] = [];
 let orari: string[] = [];
@@ -269,23 +275,34 @@ const ancora = (i: number) => `cat-${i}`;
       .od-recap-tit { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-muted); margin: 0.2rem 0 -0.1rem; } /* alla stessa altezza dei titoli delle categorie */
       .od-righe { display: flex; flex-direction: column; gap: 0.6rem; }
       .od-riga { display: flex; flex-direction: column; gap: 0.55rem; padding: 0.8rem 0.9rem; border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-line); }
+      /* La riga sotto il piatto (30/11/2026): «+ Commento», il supplemento
+         col − / + e «Offerto». Bottoni pieni, un po' piu' scuri della scheda
+         (il fondo della pagina), angoli piccoli come il − / + delle quantita'. */
+      /* ⚠️ TUTTI I BOTTONI DEL RIEPILOGO UGUALI (Enzo, 30/11/2026): fondo e
+         scritta sono quelli di `.pal-tasto` (PalmareHead), si cambiano la'. */
       .od-com-btn {
-        align-self: flex-start; height: 36px; padding: 0 0.9rem; border-radius: 999px; cursor: pointer;
-        border: 1px dashed var(--c-line); background: transparent; color: var(--c-muted); font: inherit; font-size: 0.85rem; font-weight: 700;
+        height: 40px; padding: 0 0.85rem; border-radius: 12px; cursor: pointer; border: none;
+        background: var(--pal-tasto); color: var(--c-text); font: inherit; font-size: var(--pal-tasto-misura); font-weight: var(--pal-tasto-peso); white-space: nowrap;
       }
       .od-com-btn[hidden] { display: none; }
-      /* «+ Commento» e i supplementi del cameriere sulla stessa riga. */
-      .od-riga-giu { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; }
-      /* I quattro supplementi vanno a capo INSIEME, mai spezzati 2 + 2. */
-      .od-extras { display: flex; gap: 0.2rem; margin-left: auto; }
-      .od-extra {
-        height: 36px; min-width: 34px; padding: 0 0.15rem; border-radius: 999px; cursor: pointer; white-space: nowrap;
-        border: 1px solid var(--c-line); background: transparent; color: var(--c-muted);
-        font: inherit; font-size: 0.85rem; font-weight: 800; font-variant-numeric: tabular-nums;
+      .od-riga-giu { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
+      /* «+ Nota» e «Offerto» a sinistra, il supplemento allineato a destra (30/11/2026). */
+      .od-sup { display: flex; align-items: center; height: 40px; border-radius: 12px; background: var(--pal-tasto); margin-left: auto; }
+      .od-sup button {
+        width: 34px; height: 40px; border: none; background: transparent; color: var(--c-text);
+        font: inherit; font-size: 1.1rem; cursor: pointer;
       }
-      .od-extra small { font-size: 0.72em; font-weight: 700; margin-left: 1px; }
-      .od-extra.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); }
-      .od-extra:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
+      .od-sup button:disabled { opacity: 0.3; cursor: default; }
+      .od-sup b { min-width: 2.6rem; text-align: center; font-size: var(--pal-tasto-misura); font-weight: var(--pal-tasto-peso); font-variant-numeric: tabular-nums; color: var(--c-muted); }
+      .od-sup b small { font-size: 0.75em; margin-left: 1px; }
+      .od-sup.is-on b { color: var(--c-accent); }
+      .od-sup.is-spento { opacity: 0.5; }
+      .od-offerto {
+        height: 40px; padding: 0 0.8rem; border-radius: 12px; cursor: pointer; border: none;
+        background: var(--pal-tasto); color: var(--c-text); font: inherit; font-size: var(--pal-tasto-misura); font-weight: var(--pal-tasto-peso); white-space: nowrap;
+      }
+      .od-offerto.is-on { background: #4cc38a; color: #0b1f14; }
+      .od-com-btn:focus-visible, .od-sup button:focus-visible, .od-offerto:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
       .od-barra-recap .od-invia { flex: 1; min-width: 0; }
       .od-totale-pill {
         align-self: center; display: inline-flex; align-items: baseline; gap: 0.75rem; min-height: 44px; padding: 0.55rem 1.25rem;
@@ -303,9 +320,22 @@ const ancora = (i: number) => `cat-${i}`;
         color: var(--c-accent); border: 1px solid var(--c-accent);
         border-radius: 999px; padding: 0.05rem 0.55rem; white-space: nowrap;
       }
-      .od-passo { display: flex; align-items: center; background: var(--c-bg); border-radius: 12px; }
-      .od-passo button { width: 40px; height: 40px; border: none; background: transparent; color: var(--c-text); font-size: 1.2rem; cursor: pointer; }
-      .od-passo b { min-width: 1.6rem; text-align: center; }
+      .od-variante.is-offerto { color: #4cc38a; border-color: #4cc38a; }
+      /* Le quantita': scure come il fondo (Enzo, 30/11/2026), e il − e il +
+         dentro un cerchio pieno, cosi' si vede dove toccare. */
+      .od-passo { display: flex; align-items: center; gap: 0.15rem; padding: 0 0.25rem; background: var(--c-bg); border-radius: 12px; }
+      .od-passo button {
+        width: 40px; height: 40px; border: none; background: transparent; color: var(--c-text); font-size: 1.2rem; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; position: relative; z-index: 0;
+      }
+      .od-passo button::before {
+        content: ""; position: absolute; z-index: -1; width: 32px; height: 32px; border-radius: 50%;
+        background: var(--c-card); transition: transform .12s ease;
+      }
+      .od-passo button:active::before { transform: scale(0.88); }
+      /* A 1 pezzo il − diventa un cestino (Enzo, 30/11/2026): il tocco toglie il piatto. */
+      .od-passo button.is-cestino svg { width: 17px; height: 17px; }
+      .od-passo b { min-width: 1.6rem; text-align: center; font-size: var(--pal-tasto-misura); font-weight: var(--pal-tasto-peso); }
       .od-nota {
         width: 100%; min-height: 64px; resize: vertical; border-radius: 12px; border: 1px solid var(--c-line);
         background: var(--c-bg); color: var(--c-text); font: inherit; font-size: 16px; padding: 0.6rem 0.75rem; line-height: 1.35;
@@ -340,11 +370,24 @@ const ancora = (i: number) => `cat-${i}`;
         height: 48px; padding: 0 0.9rem; border-radius: 14px; border: 1px solid var(--c-line);
         background: var(--c-bg); color: var(--c-text); font: inherit; font-size: 1rem; font-weight: 600;
       }
+      /* La freccia del select staccata dal bordo, come in tutto il motore
+         (`styles/select.css`, `field.css`): quella di sistema sta incollata al bordo. */
+      .od-cliente select {
+        -webkit-appearance: none; appearance: none; cursor: pointer;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3aca6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+        background-repeat: no-repeat; background-position: right 0.9rem center; background-size: 12px;
+        padding-right: 2.4rem;
+      }
+      /* Il pagamento (30/11/2026): bottoni con angoli piccoli, non pillole, e
+         l'icona accanto alla parola. */
       .od-paga { display: flex; gap: 0.4rem; }
       .od-paga button {
-        flex: 1; height: 46px; border-radius: 999px; border: 1px solid var(--c-line); background: var(--c-bg);
-        color: var(--c-text); font: inherit; font-weight: 800; cursor: pointer;
+        flex: 1; height: 48px; border-radius: 12px; border: none; background: var(--pal-tasto);
+        color: var(--c-text); font: inherit; font-size: var(--pal-tasto-misura); font-weight: var(--pal-tasto-peso); cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; white-space: nowrap;
       }
+      .od-paga-ico { display: inline-flex; flex: none; }
+      .od-paga-ico svg { width: 18px; height: 18px; display: block; }
       .od-paga button[aria-pressed="true"] { background: var(--c-accent); color: var(--c-bg); border-color: transparent; }
       /* Quattro modi (col QR): due per riga, tutti uguali. */
       .od-paga.is-quattro { display: grid; grid-template-columns: 1fr 1fr; }
@@ -477,11 +520,11 @@ const ancora = (i: number) => `cat-${i}`;
               </label>
               <span class="od-cliente-lab" style="font-size:0.78rem;font-weight:800;color:var(--c-muted)">{t("sal.ta.pay")}</span>
               <div class:list={["od-paga", { "is-quattro": qrAttivo }]} role="group" aria-label={t("sal.ta.pay")}>
-                <button type="button" data-paga="onsite" aria-pressed="true">{t("sal.ta.payLater")}</button>
-                <button type="button" data-paga="cash" aria-pressed="false">{t("sal.ta.cash")}</button>
-                <button type="button" data-paga="card" aria-pressed="false">{t("sal.ta.card")}</button>
+                <button type="button" class="pal-tasto" data-paga="onsite" aria-pressed="true"><span class="od-paga-ico" set:html={ICONA_BANCO} />{t("sal.ta.payLater")}</button>
+                <button type="button" class="pal-tasto" data-paga="cash" aria-pressed="false"><span class="od-paga-ico" set:html={ICONA_MONETE} />{t("sal.ta.cash")}</button>
+                <button type="button" class="pal-tasto" data-paga="card" aria-pressed="false"><span class="od-paga-ico" set:html={ICONA_CARTA} />{t("sal.ta.card")}</button>
                 {/* Il QR (28/11/2026): il cliente lo inquadra e paga con Stripe. */}
-                {qrAttivo && <button type="button" data-paga="qr" aria-pressed="false">{t("ord.payQr")}</button>}
+                {qrAttivo && <button type="button" class="pal-tasto" data-paga="qr" aria-pressed="false"><span class="od-paga-ico" set:html={ICONA_QR} />{t("ord.payQr")}</button>}
               </div>
             </div>
           )}
@@ -518,6 +561,10 @@ const ancora = (i: number) => `cat-${i}`;
           data-items={t("sal.ord.items")}
           data-note={t("sal.ord.notePh")}
           data-add-note={t("sal.ord.addNote")}
+          data-remove={t("sal.ord.remove")}
+          data-offered={t("sal.ord.offered")}
+          data-passo={String(passo)}
+          data-extra={t("sal.ord.extra")}
           data-del-note={t("common.delete")}
           data-sending={t("sal.ord.sending")}
           data-send={asporto ? t("sal.ta.send") : t("sal.ord.send")}
@@ -530,12 +577,16 @@ const ancora = (i: number) => `cat-${i}`;
       import { esc } from "../../../lib/esc";
       import { authFresh } from "../../../lib/admin/auth";
       import { importoDa } from "../../../lib/soldi";
+      import { ICONA_CESTINO } from "../../../lib/iconeSala";
 
       type Formato = { key: string; nome: string; prezzo: number; esaurito: boolean };
       type Piatto = { id: string; nome: string; prezzo: number; esaurito: boolean; formati: Formato[] };
       /** `extra`: il supplemento del cameriere per pezzo, in centesimi (+1 € … +4 €). */
-      type Riga = { chiave: string; id: string; nome: string; formato: string; formatoNome: string; prezzo: number; qty: number; nota: string; extra: number };
-      const SUPPLEMENTI = [100, 200, 300, 400, 500];
+      /** `offerto`: regalato dalla casa (30/11/2026), prezzo 0. */
+      type Riga = { chiave: string; id: string; nome: string; formato: string; formatoNome: string; prezzo: number; qty: number; nota: string; extra: number; offerto: boolean };
+      /** Il supplemento sale e scende di 1 € a tocco, fino a 20 € (`EXTRA_MAX`). */
+      const PASSO_EXTRA = (() => { const n = Number(document.getElementById("od-parole")?.dataset.passo); return n > 0 ? n : 100; })();
+      const EXTRA_MAX = 2000;
 
       const datiEl = document.getElementById("od-dati");
       const P = (document.getElementById("od-parole")?.dataset ?? {}) as Record<string, string>;
@@ -547,15 +598,15 @@ const ancora = (i: number) => `cat-${i}`;
 
         // La chiave porta dentro il supplemento: dal menu si aggiunge sempre
         // alla riga SENZA supplemento.
-        const chiaveDi = (id: string, formato: string, extra: number) => `${id}|${formato}|${extra}`;
+        const chiaveDi = (id: string, formato: string, extra: number, offerto = false) => `${id}|${formato}|${extra}|${offerto ? 1 : 0}`;
         const aggiungi = (p: Piatto, f: Formato | null) => {
           const chiave = chiaveDi(p.id, f?.key ?? "", 0);
           const r = carrello.find((x) => x.chiave === chiave);
           if (r) r.qty += 1;
-          else carrello.push({ chiave, id: p.id, nome: p.nome, formato: f?.key ?? "", formatoNome: f?.nome ?? "", prezzo: f ? f.prezzo : p.prezzo, qty: 1, nota: "", extra: 0 });
+          else carrello.push({ chiave, id: p.id, nome: p.nome, formato: f?.key ?? "", formatoNome: f?.nome ?? "", prezzo: f ? f.prezzo : p.prezzo, qty: 1, nota: "", extra: 0, offerto: false });
           aggiorna();
         };
-        const totaleCarrello = () => carrello.reduce((t, r) => t + (r.prezzo + r.extra) * r.qty, 0);
+        const totaleCarrello = () => carrello.reduce((t, r) => t + (r.offerto ? 0 : (r.prezzo + r.extra) * r.qty), 0);
         /* Il supplemento su una riga (Enzo, 12/11/2026: «una margherita piu'
            prosciutto sono 2 € in piu'»). Vale per PEZZO:
              · stesso importo gia' scelto → si toglie;
@@ -564,15 +615,10 @@ const ancora = (i: number) => `cat-${i}`;
                della riga nuova ne aggiunge altre col prosciutto);
              · altrimenti cambia il supplemento della riga.
            Poi le righe diventate uguali (stessa chiave e stessa nota) si fondono. */
-        const scegliExtra = (i: number, importo: number) => {
-          const r = carrello[i];
-          if (!r) return;
-          if (r.extra === importo) r.extra = 0;
-          else if (r.qty > 1 && r.extra === 0) {
-            r.qty -= 1;
-            carrello.splice(i + 1, 0, { ...r, qty: 1, nota: "", extra: importo, chiave: chiaveDi(r.id, r.formato, importo) });
-          } else r.extra = importo;
-          r.chiave = chiaveDi(r.id, r.formato, r.extra);
+        /* Il supplemento senza simbolo: «2», «0,50», «1,25» (col passo da 0,25). */
+        const cifraExtra = (c: number) => (c / 100).toLocaleString(P.loc || "fr-BE", { minimumFractionDigits: c % 100 ? 2 : 0, maximumFractionDigits: 2 });
+        // Le righe diventate uguali (stessa chiave e stessa nota) si fondono.
+        const fondi = () => {
           for (let a = 0; a < carrello.length; a++) {
             for (let b = carrello.length - 1; b > a; b--) {
               if (carrello[b].chiave === carrello[a].chiave && carrello[b].nota === carrello[a].nota) {
@@ -581,6 +627,39 @@ const ancora = (i: number) => `cat-${i}`;
               }
             }
           }
+        };
+        /* Il supplemento col − / + (30/11/2026): 1 € a tocco, per PEZZO.
+           Su una riga di piu' pezzi ancora senza supplemento, il primo «+»
+           ne stacca UNO (le altre margherite restano normali). */
+        const cambiaExtra = (i: number, verso: 1 | -1) => {
+          const r = carrello[i];
+          if (!r || r.offerto) return;
+          const nuovo = Math.max(0, Math.min(EXTRA_MAX, r.extra + verso * PASSO_EXTRA));
+          if (nuovo === r.extra) return;
+          if (verso > 0 && r.qty > 1 && r.extra === 0) {
+            r.qty -= 1;
+            carrello.splice(i + 1, 0, { ...r, qty: 1, nota: "", extra: nuovo, chiave: chiaveDi(r.id, r.formato, nuovo) });
+          } else {
+            r.extra = nuovo;
+            r.chiave = chiaveDi(r.id, r.formato, r.extra);
+          }
+          fondi();
+          aggiorna(); disegnaRiepilogo();
+        };
+        /* «Offerto» (30/11/2026): il piatto lo regala la casa, prezzo 0 e
+           niente supplemento. Su piu' pezzi se ne regala UNO. */
+        const cambiaOfferto = (i: number) => {
+          const r = carrello[i];
+          if (!r) return;
+          if (!r.offerto && r.qty > 1) {
+            r.qty -= 1;
+            carrello.splice(i + 1, 0, { ...r, qty: 1, nota: "", extra: 0, offerto: true, chiave: chiaveDi(r.id, r.formato, 0, true) });
+          } else {
+            r.offerto = !r.offerto;
+            if (r.offerto) r.extra = 0;
+            r.chiave = chiaveDi(r.id, r.formato, r.extra, r.offerto);
+          }
+          fondi();
           aggiorna(); disegnaRiepilogo();
         };
         // Rifa' partire l'animazione «pop» (togliere, ridisegnare, rimettere).
@@ -647,14 +726,21 @@ const ancora = (i: number) => `cat-${i}`;
           box.innerHTML = carrello.map((r, i) => `
             <div class="od-riga">
               <div class="od-riga-su">
-                <span class="od-riga-nome">${esc(r.nome)}${r.formatoNome ? ` <span class="od-variante">${esc(r.formatoNome)}</span>` : ""}</span>
+                <span class="od-riga-nome">${esc(r.nome)}${r.formatoNome ? ` <span class="od-variante">${esc(r.formatoNome)}</span>` : ""}${r.offerto ? ` <span class="od-variante is-offerto">${esc(P.offered ?? "")}</span>` : ""}</span>
                 <span class="od-passo">
-                  <button type="button" data-meno="${i}" aria-label="−">−</button><b>${r.qty}</b><button type="button" data-piu="${i}" aria-label="+">+</button>
+                  ${r.qty <= 1
+                    ? `<button type="button" class="is-cestino" data-meno="${i}" aria-label="${esc(P.remove ?? "")}">${ICONA_CESTINO}</button>`
+                    : `<button type="button" data-meno="${i}" aria-label="−">−</button>`}<b>${r.qty}</b><button type="button" data-piu="${i}" aria-label="+">+</button>
                 </span>
               </div>
               <div class="od-riga-giu">
-                <button type="button" class="od-com-btn" data-com="${i}"${r.nota ? " hidden" : ""}>${esc(P.addNote ?? "")}</button>
-                <span class="od-extras">${SUPPLEMENTI.map((c) => `<button type="button" class="od-extra${r.extra === c ? " is-on" : ""}" data-extra="${i}" data-importo="${c}" aria-pressed="${r.extra === c}">+${c / 100}<small>€</small></button>`).join("")}</span>
+                <button type="button" class="pal-tasto od-com-btn" data-com="${i}"${r.nota ? " hidden" : ""}>${esc(P.addNote ?? "")}</button>
+                <button type="button" class="pal-tasto od-offerto${r.offerto ? " is-on" : ""}" data-offerto="${i}" aria-pressed="${r.offerto}">${esc(P.offered ?? "")}</button>
+                <span class="od-sup${r.extra ? " is-on" : ""}${r.offerto ? " is-spento" : ""}" role="group" aria-label="${esc(P.extra ?? "")}">
+                  <button type="button" data-extra-meno="${i}" aria-label="−"${r.offerto || !r.extra ? " disabled" : ""}>−</button>
+                  <b>${r.extra ? `+${cifraExtra(r.extra)}` : "0"}<small>€</small></b>
+                  <button type="button" data-extra-piu="${i}" aria-label="+"${r.offerto ? " disabled" : ""}>+</button>
+                </span>
               </div>
               <div class="od-nota-box" data-box="${i}"${r.nota ? "" : " hidden"}>
                 <textarea class="od-nota" data-nota="${i}" maxlength="200" rows="2" placeholder="${esc(P.note ?? "")}">${esc(r.nota)}</textarea>
@@ -675,9 +761,9 @@ const ancora = (i: number) => `cat-${i}`;
             if (r) r.nota = "";
             disegnaRiepilogo();
           }));
-          box.querySelectorAll<HTMLButtonElement>("[data-extra]").forEach((b) => b.addEventListener("click", () => {
-            scegliExtra(Number(b.dataset.extra), Number(b.dataset.importo));
-          }));
+          box.querySelectorAll<HTMLButtonElement>("[data-extra-piu]").forEach((b) => b.addEventListener("click", () => cambiaExtra(Number(b.dataset.extraPiu), 1)));
+          box.querySelectorAll<HTMLButtonElement>("[data-extra-meno]").forEach((b) => b.addEventListener("click", () => cambiaExtra(Number(b.dataset.extraMeno), -1)));
+          box.querySelectorAll<HTMLButtonElement>("[data-offerto]").forEach((b) => b.addEventListener("click", () => cambiaOfferto(Number(b.dataset.offerto))));
           box.querySelectorAll<HTMLButtonElement>("[data-meno]").forEach((b) => b.addEventListener("click", () => {
             const i = Number(b.dataset.meno);
             if (!carrello[i]) return;
@@ -800,7 +886,7 @@ const ancora = (i: number) => `cat-${i}`;
           invia.textContent = P.sending ?? "";
           if (errore) errore.textContent = "";
           try {
-            const items = carrello.map((r) => ({ id: r.id, qty: r.qty, variant: r.formato || undefined, note: r.nota.trim() || undefined, extra: r.extra || undefined }));
+            const items = carrello.map((r) => ({ id: r.id, qty: r.qty, variant: r.formato || undefined, note: r.nota.trim() || undefined, extra: (!r.offerto && r.extra) || undefined, offerto: r.offerto || undefined }));
             const res = asporto
               ? await fetch("/api/admin/salle-asporto", {
                   method: "POST",

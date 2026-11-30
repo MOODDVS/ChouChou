@@ -2344,6 +2344,48 @@ test("asporto dal palmare col QR: Stripe, annuncio al pagamento, annullo sicuro 
   assert.ok(corpo.indexOf("sessions.expire(") < corpo.indexOf('{ status: "cancelled" }'), "prima Stripe, poi l'ordine");
   assert.match(readFileSync("src/lib/stripe.ts", "utf8"), /\.\.\.\(scadeMin \? \{ expires_at:/);
   const page = readFileSync("src/pages/admin/salle/order.astro", "utf8");
-  assert.match(page, /\{qrAttivo && <button type="button" data-paga="qr"/, "il QR solo col pagamento online");
+  assert.match(page, /\{qrAttivo && <button type="button" class="pal-tasto" data-paga="qr"/, "il QR solo col pagamento online");
   assert.match(page, /if \(res\.ok && asporto && j\.qr && j\.id\) \{ mostraQr\(j\.id, j\.qr\); return; \}/);
+});
+
+test("addizione: il piatto offerto col prezzo della carta e «offert» che lo toglie (30/11/2026)", async () => {
+  const { righeAddizione } = await import("../src/lib/stampaRegole.ts");
+  assert.deepEqual(
+    righeAddizione({ qty: 2, nome: "Tiramisu", price_cents: 0, offerto: true, listino_cents: 650 }, "fr").map((r) => r.cents),
+    [1300, -1300],
+  );
+  assert.equal(righeAddizione({ qty: 1, nome: "Tiramisu", price_cents: 650 }, "fr").length, 1, "senza offerto: come prima");
+  const nav = readFileSync("src/i18n/admin.ts", "utf8");
+  assert.match(nav, /"sal\.navb\.takeaway": \{ fr: "Empo\.", en: "Take\.", it: "Aspo\.", nl: "Afha\.", es: "Llev\." \}/, "quattro lettere nel menu");
+  const o = readFileSync("src/pages/admin/salle/order.astro", "utf8");
+  assert.match(o, /\.od-paga button \{[^}]*border-radius: 12px;/, "bottoni del pagamento non a pillola");
+  assert.match(o, /\.od-cliente select \{[^}]*background-position: right 0\.9rem center;/, "freccia del select staccata dal bordo");
+});
+
+test("asporto dal palmare: il ticket esce alla registrazione, mai all'apertura (30/11/2026)", () => {
+  const lib = readFileSync("src/lib/admin/asportoPalmare.ts", "utf8");
+  assert.doesNotMatch(lib, /momentoAnnuncioOrdine|announce_at/, "niente attesa #101 per un ordine preso dallo staff");
+  assert.match(lib, /void accodaTicket\(\{\s*id: ordine\.id,/);
+});
+
+test("il passo del supplemento si sceglie nel menu del cameriere: 0,25 / 0,50 / 1 / 2 € (30/11/2026)", async () => {
+  const { passoExtra, passoDalCookie, PASSI_EXTRA } = await import("../src/lib/admin/modificaOrdineRegole.ts");
+  assert.deepEqual([...PASSI_EXTRA], [25, 50, 100, 200]);
+  assert.equal(passoExtra("50"), 50);
+  assert.equal(passoExtra("37"), 100, "un valore non previsto: 1 €");
+  assert.equal(passoDalCookie("a=1; mdd_palmare_passo=25; b=2"), 25);
+  assert.equal(passoDalCookie(""), 100, "senza cookie: 1 €, com'era");
+  const testa = readFileSync("src/components/admin/PalmareTesta.astro", "utf8");
+  assert.match(testa, /<div class="sal-menu-chi">[\s\S]*?sal-menu-email[\s\S]*?id="sal-esci"/, "Disconnetti accanto all'email");
+  assert.match(readFileSync("src/pages/admin/salle/order.astro", "utf8"), /data-passo=\{String\(passo\)\}/);
+});
+
+test("una classe sola per i bottoni del palmare: .pal-tasto (30/11/2026)", () => {
+  const head = readFileSync("src/components/admin/PalmareHead.astro", "utf8");
+  assert.match(head, /--pal-tasto: color-mix\(in srgb, var\(--c-bg\) 45%, var\(--c-card\)\);/);
+  assert.match(head, /\.pal-tasto \{[^}]*background: var\(--pal-tasto\);[^}]*font-size: var\(--pal-tasto-misura\);[^}]*font-weight: var\(--pal-tasto-peso\);/);
+  const tav = readFileSync("src/pages/admin/salle/table.astro", "utf8");
+  assert.doesNotMatch(tav, /class="tb-n[ "]/, "ogni .tb-n e' anche .pal-tasto");
+  assert.doesNotMatch(tav, /pal-tasto tb-n[a-z]/, "non sui contenitori (tb-num, tb-nessuna)");
+  assert.doesNotMatch(readFileSync("src/pages/admin/salle/order.astro", "utf8"), /--od-tasto/);
 });

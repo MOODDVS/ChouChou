@@ -671,12 +671,12 @@ export function tavoliInsieme(etichette: (string | null | undefined)[]): string 
 
 /** Le parole dell'addizione stampata, che va in mano al CLIENTE: nella lingua
  *  pubblica del locale, non nell'italiano dei ticket di cucina. */
-export const TESTI_ADDIZIONE: Record<string, { titolo: string; tavolo: string; totale: string; grazie: string; suppl: string; pagato: string; resto: string }> = {
-  fr: { titolo: "ADDITION", tavolo: "Table", totale: "TOTAL", grazie: "Merci et à bientôt !", suppl: "suppl.", pagato: "Déjà payé", resto: "RESTE À PAYER" },
-  en: { titolo: "BILL", tavolo: "Table", totale: "TOTAL", grazie: "Thank you, see you soon!", suppl: "extra", pagato: "Already paid", resto: "LEFT TO PAY" },
-  it: { titolo: "CONTO", tavolo: "Tavolo", totale: "TOTALE", grazie: "Grazie e a presto!", suppl: "suppl.", pagato: "Già pagato", resto: "DA PAGARE" },
-  nl: { titolo: "REKENING", tavolo: "Tafel", totale: "TOTAAL", grazie: "Bedankt en tot ziens!", suppl: "suppl.", pagato: "Al betaald", resto: "NOG TE BETALEN" },
-  es: { titolo: "CUENTA", tavolo: "Mesa", totale: "TOTAL", grazie: "¡Gracias y hasta pronto!", suppl: "supl.", pagato: "Ya pagado", resto: "PENDIENTE" },
+export const TESTI_ADDIZIONE: Record<string, { titolo: string; tavolo: string; totale: string; grazie: string; offerto: string; suppl: string; pagato: string; resto: string }> = {
+  fr: { titolo: "ADDITION", tavolo: "Table", totale: "TOTAL", grazie: "Merci et à bientôt !", offerto: "offert", suppl: "suppl.", pagato: "Déjà payé", resto: "RESTE À PAYER" },
+  en: { titolo: "BILL", tavolo: "Table", totale: "TOTAL", grazie: "Thank you, see you soon!", offerto: "on the house", suppl: "extra", pagato: "Already paid", resto: "LEFT TO PAY" },
+  it: { titolo: "CONTO", tavolo: "Tavolo", totale: "TOTALE", grazie: "Grazie e a presto!", offerto: "offerto", suppl: "suppl.", pagato: "Già pagato", resto: "DA PAGARE" },
+  nl: { titolo: "REKENING", tavolo: "Tafel", totale: "TOTAAL", grazie: "Bedankt en tot ziens!", offerto: "aangeboden", suppl: "suppl.", pagato: "Al betaald", resto: "NOG TE BETALEN" },
+  es: { titolo: "CUENTA", tavolo: "Mesa", totale: "TOTAL", grazie: "¡Gracias y hasta pronto!", offerto: "invitación", suppl: "supl.", pagato: "Ya pagado", resto: "PENDIENTE" },
 };
 
 /**
@@ -694,10 +694,22 @@ export const TESTI_ADDIZIONE: Record<string, { titolo: string; tavolo: string; t
  * sempre.
  */
 export function righeAddizione(
-  p: { qty: number; nome: string; variante?: string | null; price_cents: number; extra_cents?: unknown },
+  p: { qty: number; nome: string; variante?: string | null; price_cents: number; extra_cents?: unknown; offerto?: unknown; listino_cents?: unknown },
   lang: string,
 ): { testo: string; cents: number }[] {
   const qty = Math.max(1, Math.floor(Number(p.qty) || 1));
+  /* OFFERTO (30/11/2026): il prezzo della carta, e sotto «offert» che lo
+     toglie. Il cliente vede cosa gli e' stato regalato; il totale non cambia. */
+  if (p.offerto === true) {
+    const listino = Math.max(0, Math.round(Number(p.listino_cents) || 0));
+    const tx = TESTI_ADDIZIONE[lang] ?? TESTI_ADDIZIONE.fr;
+    const testo = piattoBreve({ qty, nome: p.nome, variante: p.variante });
+    if (!listino) return [{ testo: `${testo} (${tx.offerto})`, cents: 0 }];
+    return [
+      { testo, cents: listino * qty },
+      { testo: `   ${tx.offerto}`, cents: -listino * qty },
+    ];
+  }
   const prezzo = Number(p.price_cents) || 0;
   const extra = Math.max(0, Math.min(prezzo, Math.round(Number(p.extra_cents) || 0)));
   const testo = piattoBreve({ qty, nome: p.nome, variante: p.variante });

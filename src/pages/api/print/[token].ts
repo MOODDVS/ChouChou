@@ -249,6 +249,8 @@ export const GET: APIRoute = async ({ params }) => {
           variante: String(i.variant_label ?? "").trim() || null,
           price_cents: Number((i as { price_cents?: number }).price_cents) || 0,
           extra_cents: (i as { extra_cents?: unknown }).extra_cents,
+          offerto: (i as { offerto?: unknown }).offerto,
+          listino_cents: (i as { listino_cents?: unknown }).listino_cents,
         }, defaultLang));
       }
       p.totale += Number(o.total_cents) || 0;
