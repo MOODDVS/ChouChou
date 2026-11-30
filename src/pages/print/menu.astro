@@ -403,6 +403,18 @@ const teaHead = (s: BevSub) => {
       letter-spacing:.22em;text-transform:uppercase;border-bottom:1.6px solid var(--mag);
       padding-bottom:6px;margin:9mm 0 5mm;break-after:avoid;}
     .wsec:first-of-type{margin-top:0;}
+    /* LA PAGINA DELLE BOTTIGLIE (Enzo, 30/11/2026): Rouges, Rosé e Blancs su
+       UN foglio, cosi' gli Apéritifs aprono il foglio dopo. Misurato sulla
+       carta vera: 8 rossi + 1 rosato + 6 bianchi chiedevano 714 px e il
+       foglio ne ha 684; con margini di pagina e spazi piu' stretti servono
+       703 px su 722. ⚠️ Una riga di vini in piu' (un bianco in piu' con un
+       numero dispari) non ci sta: i Blancs passano al foglio dopo e gli
+       Apéritifs restano comunque su un foglio loro. */
+    .bottiglie{page:bottiglie;}
+    @page bottiglie{margin:10mm 16mm 9mm;}
+    .bottiglie .wsec{margin:4mm 0 3mm;padding-bottom:5px;}
+    .bottiglie .vin-block:first-child .wsec{margin-top:0;}
+    .bottiglie .wine{margin-bottom:1.5mm;}
 
     /* ---------- RETRO ---------- */
     .back-photo{position:absolute;left:-3mm;bottom:-3mm;width:154mm;height:150mm;
@@ -565,7 +577,7 @@ const teaHead = (s: BevSub) => {
 
   <!-- ============ VINS EN BOUTEILLE (pagina successiva) ============ -->
   {hasBottiglia && (
-    <section class="drink-part">
+    <section class="drink-part bottiglie">
       {gruppiBottiglia.map((g) => (
         <div class="vin-block">
           <div class="wsec">{g.label}</div>
@@ -588,7 +600,9 @@ const teaHead = (s: BevSub) => {
 
   <!-- ============ AUTRES BOISSONS (famiglie + sotto-categorie) ============ -->
   {hasBev && (
-    <section class={hasBottiglia ? "" : "drink-part"}>
+    <!-- Sempre su un foglio nuovo (30/11/2026): prima, dopo le bottiglie,
+         gli Apéritifs seguivano i Blancs sullo stesso foglio. -->
+    <section class="drink-part">
       {gruppiBev.map((fam) => (
         <div class={"fam-block" + (rangoBev(fam) === 5 ? " bev-break" : "")}>
           <div class="fam-title">{fam.title}</div>
