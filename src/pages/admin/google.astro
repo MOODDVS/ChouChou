@@ -92,6 +92,29 @@ const t = adminT(lang);
       .rev-edit .row { display: flex; gap: .5rem; margin-top: .55rem; flex-wrap: wrap; }
       .rev-pub { background: var(--c-accent); color: var(--c-bg); border: none; font-family: var(--font-title); font-size: .85rem; padding: .5rem 1.1rem; border-radius: 999px; cursor: pointer; }
       .rev-pub:disabled { opacity: .55; cursor: default; }
+      /* CONTESTA (30/11/2026, `contestaRegole.ts`): i motivi di Google come
+         scelte, poi lo strumento di Google e il filo della pratica. */
+      .rev-cont { margin-top: .8rem; display: none; border: 1px solid var(--c-line); border-radius: 12px; padding: .85rem .95rem; }
+      .rev-cont.open { display: block; }
+      .rev-cont h4 { margin: 0; font-family: var(--font-title); font-size: .95rem; color: var(--c-text); }
+      .rev-cont .intro { margin: .3rem 0 .7rem; font-size: .82rem; color: var(--c-muted); line-height: 1.45; }
+      .ct-mot { display: flex; gap: .6rem; align-items: flex-start; padding: .5rem .2rem; border-top: 1px solid var(--c-line); cursor: pointer; }
+      .ct-mot:first-of-type { border-top: none; }
+      .ct-mot input { margin-top: .2rem; accent-color: var(--c-accent); flex: none; }
+      .ct-mot b { display: block; font-size: .88rem; color: var(--c-text); font-weight: 600; }
+      .ct-mot small { display: block; font-size: .78rem; color: var(--c-muted); line-height: 1.4; margin-top: .1rem; }
+      .ct-sug { display: inline-block; margin-left: .4rem; padding: .05rem .45rem; border-radius: 999px; font-size: .68rem; font-weight: 700; background: color-mix(in srgb, var(--c-accent) 18%, transparent); color: var(--c-accent); vertical-align: 1px; }
+      .ct-nota { margin: .6rem 0 0; font-size: .82rem; line-height: 1.45; color: var(--c-text); background: color-mix(in srgb, var(--c-accent) 7%, transparent); border-radius: 10px; padding: .55rem .75rem; }
+      .rev-cont .row, .rev-stato .row { display: flex; gap: .5rem; margin-top: .7rem; flex-wrap: wrap; }
+      .rev-stato { margin-top: .8rem; border-left: 3px solid #f5b301; background: color-mix(in srgb, #f5b301 8%, transparent); border-radius: 0 10px 10px 0; padding: .6rem .85rem; }
+      .rev-stato.is-rifiutata { border-left-color: #d33; background: color-mix(in srgb, #d33 8%, transparent); }
+      .rev-stato.is-tolta { border-left-color: #4cc38a; background: color-mix(in srgb, #4cc38a 10%, transparent); }
+      .rev-stato .lab { font-size: .82rem; font-weight: 700; color: var(--c-text); }
+      .rev-stato .txt { font-size: .8rem; color: var(--c-muted); line-height: 1.45; margin-top: .2rem; }
+      .rev-stato .txt.is-avviso { color: #f5b301; font-weight: 600; }
+      .rev.is-tolta { opacity: .7; }
+      /* La guardia delle risposte: offrire qualcosa IN CAMBIO della rimozione. */
+      .rev-avviso { margin-top: .55rem; font-size: .8rem; line-height: 1.45; color: #ffb4a6; background: color-mix(in srgb, #d33 12%, transparent); border-radius: 10px; padding: .55rem .75rem; }
 
       /* Pannello "non collegato" */
       .g-connect { background: var(--c-card); border: 1px solid var(--c-line); border-radius: 14px; padding: 1.6rem 1.4rem; text-align: center; }
@@ -581,6 +604,7 @@ const t = adminT(lang);
             <button type="button" class="g-fil" data-f="replied">{t("gg.fReplied")} <span class="g-fil-n" data-n="replied"></span></button>
             <button type="button" class="g-fil" data-f="high">{t("gg.fHigh")} <span class="g-fil-n" data-n="high"></span></button>
             <button type="button" class="g-fil" data-f="low">{t("gg.fLow")} <span class="g-fil-n" data-n="low"></span></button>
+            <button type="button" class="g-fil" data-f="reported">{t("gg.fReported")} <span class="g-fil-n" data-n="reported"></span></button>
             <button class="g-sync" id="sync-btn" type="button" title={t("gg.syncNow")} aria-label={t("gg.syncNow")}>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 2v6h-6"/><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M3 22v-6h6"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
               <span id="sync-lbl">{t("gg.syncNow")}</span>
@@ -730,6 +754,7 @@ const t = adminT(lang);
       import { creaDatepicker } from "../../lib/admin/datepicker";
       import { preparaFotoGoogle, GOOGLE_LATO_MIN } from "../../lib/admin/imageCompress";
       import { stellePiene, campiCambiati } from "../../lib/admin/googleRegole";
+      import { MOTIVI_CONTESTA, GIORNI_ESITO, contestabile, daControllare, motiviSuggeriti, chiedeRimozioneInCambio, urlStrumento } from "../../lib/admin/contestaRegole";
       import { TIPI_AZIONE, cimaDi, linkPrenotaSuggerito, type AzioneG } from "../../lib/admin/googleAzioniRegole";
 
       const LANG = (document.documentElement.lang || "fr") as AdminLang;
@@ -748,6 +773,10 @@ const t = adminT(lang);
         create_time: string | null;
         reply_comment: string | null;
         reply_time: string | null;
+        /** La contestazione (#104): motivo, stato e data. Assenti senza la migrazione. */
+        report_reason?: string | null;
+        report_state?: string | null;
+        report_at?: string | null;
       };
 
       /** ⚠️ QUANTE stelle lo dice `googleRegole.stellePiene`, qui c'e' solo il
@@ -808,21 +837,83 @@ const t = adminT(lang);
         }
 
         let recensioni: Rec[] = [];
-        let filtro: "all" | "toreply" | "replied" | "high" | "low" = "all";
+        let filtro: "all" | "toreply" | "replied" | "high" | "low" | "reported" = "all";
+
+        /** Il riquadro della contestazione sotto la recensione. */
+        function statoHTML(r: Rec): string {
+          const st = r.report_state;
+          if (!st) return "";
+          const d = dataFmt(r.report_at ?? null);
+          const m = r.report_reason ? tr(`gg.ctR.${r.report_reason}`) : "";
+          const apri = `<button type="button" class="rev-btn" data-act="ct-tool">${esc(tr("gg.ctReopen"))}</button>`;
+          const annulla = `<button type="button" class="rev-btn" data-act="ct-annulla">${esc(tr("gg.ctUndo"))}</button>`;
+          if (st === "tolta") {
+            return `<div class="rev-stato is-tolta"><div class="lab">✓ ${esc(tr("gg.ctRemoved").replace("{d}", d))}</div></div>`;
+          }
+          const testa = `<div class="lab">${esc(tr("gg.ctSent").replace("{d}", dataFmt(r.report_at ?? null)).replace("{m}", m))}</div>`;
+          const tardi = daControllare(st, r.report_at)
+            ? `<div class="txt is-avviso">${esc(tr("gg.ctCheck").replace("{n}", String(GIORNI_ESITO)))}</div>` : "";
+          if (st === "segnalata") {
+            const passi = tr("gg.ctSteps").replace("{a}", r.author || "—").replace("{d}", dataFmt(r.create_time)).replace("{m}", m);
+            return `<div class="rev-stato">${testa}
+              <div class="txt">${esc(passi)}</div>
+              <div class="txt">${esc(tr("gg.ctWait"))}</div>${tardi}
+              <div class="row">${apri}<button type="button" class="rev-btn" data-act="ct-rifiutata">${esc(tr("gg.ctRefused"))}</button>${annulla}</div></div>`;
+          }
+          if (st === "rifiutata") {
+            return `<div class="rev-stato is-rifiutata">${testa}
+              <div class="txt">${esc(tr("gg.ctRefusedTxt"))} ${esc(tr("gg.ctAppealHint"))}</div>
+              <div class="row"><button type="button" class="rev-btn" data-act="ct-ricorso">${esc(tr("gg.ctAppeal"))}</button>${annulla}</div></div>`;
+          }
+          // ricorso
+          return `<div class="rev-stato">${testa}
+            <div class="txt">${esc(tr("gg.ctAppealTxt").replace("{d}", d))}</div>${tardi}
+            <div class="row">${apri}${annulla}</div></div>`;
+        }
+
+        /** Le scelte dei motivi, coi suggerimenti del testo in cima. */
+        function contestaHTML(r: Rec): string {
+          const sug = motiviSuggeriti(r.comment);
+          const ordine = [...sug, ...MOTIVI_CONTESTA.filter((m) => !sug.includes(m)), "nessuno"];
+          const scelte = ordine.map((m) => `
+            <label class="ct-mot">
+              <input type="radio" name="ct-${esc(r.review_id)}" value="${m}" />
+              <span><b>${esc(tr(`gg.ctR.${m}`))}${sug.includes(m as never) ? `<span class="ct-sug">${esc(tr("gg.ctSuggested"))}</span>` : ""}</b>
+              ${m === "nessuno" ? "" : `<small>${esc(tr(`gg.ctD.${m}`))}</small>`}</span>
+            </label>`).join("");
+          return `
+            <div class="rev-cont">
+              <h4>${esc(tr("gg.ctTitle"))}</h4>
+              <p class="intro">${esc(tr("gg.ctIntro"))}</p>
+              ${scelte}
+              <p class="ct-nota" data-ct="passi" hidden></p>
+              <p class="ct-nota" data-ct="nessuno" hidden>${esc(tr("gg.ctNoneHint"))}</p>
+              <div class="row">
+                <button type="button" class="rev-pub" data-act="ct-apri" disabled>${esc(tr("gg.ctOpen"))}</button>
+                <button type="button" class="rev-btn" data-act="ct-rispondi" hidden>${esc(tr("gg.reply"))}</button>
+                <button type="button" class="rev-btn" data-act="ct-chiudi">${esc(tr("gg.cancel"))}</button>
+              </div>
+            </div>`;
+        }
 
         function cardHTML(r: Rec): string {
           const av = r.photo
             ? `<span class="rev-av"><img src="${esc(r.photo)}" alt="" referrerpolicy="no-referrer" /></span>`
             : `<span class="rev-av">${esc((r.author || "?").slice(0, 1).toUpperCase())}</span>`;
+          // ⚠️ Una risposta gia' pubblicata che chiede di togliere la recensione
+          // in cambio di qualcosa: Google la punisce, va detto dove la si legge.
           const rispostaHTML = r.reply_comment
-            ? `<div class="rev-reply"><div class="lab">${esc(tr("gg.yourReply"))}</div><div class="txt">${esc(r.reply_comment)}</div></div>`
+            ? `<div class="rev-reply"><div class="lab">${esc(tr("gg.yourReply"))}</div><div class="txt">${esc(r.reply_comment)}</div>${
+                chiedeRimozioneInCambio(r.reply_comment) ? `<div class="rev-avviso">${esc(tr("gg.replyWarnOld"))}</div>` : ""}</div>`
             : "";
-          const azioni = r.reply_comment
+          const contesta = contestabile(r.rating, r.report_state)
+            ? `<button type="button" class="rev-btn" data-act="contest">${esc(tr("gg.contest"))}</button>` : "";
+          const azioni = (r.reply_comment
             ? `<button type="button" class="rev-btn" data-act="edit">${esc(tr("gg.replyEdit"))}</button>
                <button type="button" class="rev-btn danger" data-act="del">${esc(tr("gg.replyDelete"))}</button>`
-            : `<button type="button" class="rev-btn" data-act="reply">${esc(tr("gg.reply"))}</button>`;
+            : `<button type="button" class="rev-btn" data-act="reply">${esc(tr("gg.reply"))}</button>`) + contesta;
           return `
-            <div class="rev" data-id="${esc(r.review_id)}">
+            <div class="rev${r.report_state === "tolta" ? " is-tolta" : ""}" data-id="${esc(r.review_id)}">
               <div class="rev-top">
                 ${av}
                 <div class="rev-who">
@@ -833,9 +924,12 @@ const t = adminT(lang);
               </div>
               ${r.comment ? `<div class="rev-body">${esc(r.comment)}</div>` : ""}
               ${rispostaHTML}
-              <div class="rev-actions">${azioni}</div>
+              ${statoHTML(r)}
+              ${r.report_state === "tolta" ? "" : `<div class="rev-actions">${azioni}</div>`}
+              ${contesta ? contestaHTML(r) : ""}
               <div class="rev-edit">
                 <textarea placeholder="${esc(tr("gg.replyPh"))}">${esc(r.reply_comment ?? "")}</textarea>
+                <div class="rev-avviso" hidden>${esc(tr("gg.replyWarn"))}</div>
                 <div class="row">
                   <button type="button" class="rev-pub" data-act="publish">${esc(tr("gg.replyPublish"))}</button>
                   <button type="button" class="rev-btn" data-act="cancel">${esc(tr("gg.cancel"))}</button>
@@ -845,6 +939,10 @@ const t = adminT(lang);
         }
 
         function passa(r: Rec, f: string): boolean {
+          // Una recensione TOLTA da Google non c'e' piu' sulla scheda: resta
+          // solo fra le contestate, a ricordare che la segnalazione e' servita.
+          if (f === "reported") return Boolean(r.report_state);
+          if (r.report_state === "tolta") return false;
           if (f === "toreply") return !r.reply_comment;
           if (f === "replied") return Boolean(r.reply_comment);
           if (f === "high") return r.rating >= 4;
@@ -853,7 +951,7 @@ const t = adminT(lang);
         }
 
         function aggiornaConteggi() {
-          for (const f of ["all", "toreply", "replied", "high", "low"]) {
+          for (const f of ["all", "toreply", "replied", "high", "low", "reported"]) {
             const n = recensioni.filter((r) => passa(r, f)).length;
             const el = document.querySelector(`.g-fil-n[data-n="${f}"]`);
             if (el) el.textContent = String(n);
@@ -1023,6 +1121,39 @@ const t = adminT(lang);
           }
         });
 
+        // Contesta: la scelta del motivo accende «Apri Google» e dice i passi;
+        // «nessuno» spiega perche' non serve e propone di rispondere.
+        listEl.addEventListener("change", (ev) => {
+          const inp = ev.target as HTMLInputElement;
+          if (inp.type !== "radio") return;
+          const cont = inp.closest(".rev-cont") as HTMLElement | null;
+          const card = inp.closest(".rev") as HTMLElement | null;
+          if (!cont || !card) return;
+          const r = recensioni.find((x) => x.review_id === card.dataset.id);
+          const nessuno = inp.value === "nessuno";
+          const apri = cont.querySelector('[data-act="ct-apri"]') as HTMLButtonElement | null;
+          const rispondi = cont.querySelector('[data-act="ct-rispondi"]') as HTMLButtonElement | null;
+          const passi = cont.querySelector('[data-ct="passi"]') as HTMLElement | null;
+          const nota = cont.querySelector('[data-ct="nessuno"]') as HTMLElement | null;
+          if (apri) { apri.disabled = nessuno; apri.hidden = nessuno; }
+          if (rispondi) rispondi.hidden = !nessuno || Boolean(r?.reply_comment);
+          if (nota) nota.hidden = !nessuno;
+          if (passi) {
+            passi.hidden = nessuno;
+            passi.textContent = tr("gg.ctSteps").replace("{a}", r?.author || "—").replace("{d}", dataFmt(r?.create_time ?? null)).replace("{m}", tr(`gg.ctR.${inp.value}`));
+          }
+        });
+        // Si corregge la risposta: l'avviso si rilegge al prossimo «Pubblica».
+        listEl.addEventListener("input", (ev) => {
+          const ta = ev.target as HTMLElement;
+          if (ta.tagName !== "TEXTAREA") return;
+          const ed = ta.closest(".rev-edit");
+          const pub = ed?.querySelector('[data-act="publish"]') as HTMLButtonElement | null;
+          const avviso = ed?.querySelector(".rev-avviso") as HTMLElement | null;
+          if (pub && pub.dataset.forza === "1") { delete pub.dataset.forza; pub.textContent = tr("gg.replyPublish"); }
+          if (avviso) avviso.hidden = true;
+        });
+
         // Azioni sulle card (delega)
         listEl.addEventListener("click", async (ev) => {
           const btn = (ev.target as HTMLElement).closest("button") as HTMLButtonElement | null;
@@ -1039,6 +1170,54 @@ const t = adminT(lang);
             ta.focus();
             return;
           }
+
+          // ---- Contesta (30/11/2026) ----
+          const cont = card.querySelector(".rev-cont") as HTMLElement | null;
+          const rec = recensioni.find((x) => x.review_id === id);
+          if (act === "contest") {
+            editor.classList.remove("open");
+            cont?.classList.add("open");
+            return;
+          }
+          if (act === "ct-chiudi") { cont?.classList.remove("open"); return; }
+          if (act === "ct-rispondi") {
+            cont?.classList.remove("open");
+            editor.classList.add("open");
+            ta.focus();
+            return;
+          }
+          // Lo strumento di Google si apre SUBITO, dentro il clic: dopo un
+          // `await` il browser lo bloccherebbe come popup.
+          const apriStrumento = () => window.open(urlStrumento(LANG), "_blank", "noopener");
+          if (act === "ct-tool") { apriStrumento(); return; }
+          if (act === "ct-apri" || act === "ct-rifiutata" || act === "ct-ricorso" || act === "ct-annulla") {
+            const motivo = (cont?.querySelector("input:checked") as HTMLInputElement | null)?.value ?? "";
+            if (act === "ct-apri" && (!motivo || motivo === "nessuno")) return;
+            if (act === "ct-apri" || act === "ct-ricorso") apriStrumento();
+            const azione = { "ct-apri": "segnala", "ct-rifiutata": "rifiutata", "ct-ricorso": "ricorso", "ct-annulla": "annulla" }[act];
+            await conAttesa(btn, async () => {
+              try {
+                const res = await fetch("/api/admin/google/report", {
+                  method: "POST",
+                  headers: await authFresh(),
+                  body: JSON.stringify({ reviewId: id, azione, motivo: motivo || undefined }),
+                });
+                const j = await res.json();
+                if (!res.ok) throw new Error(j.error || "");
+                if (rec) {
+                  rec.report_state = j.report_state ?? null;
+                  rec.report_at = j.report_at ?? null;
+                  if (azione === "segnala") rec.report_reason = motivo;
+                  if (azione === "annulla") rec.report_reason = null;
+                }
+                if (azione === "segnala") toast(tr("gg.ctSaved"));
+                render();
+              } catch (e) {
+                toast((e as Error).message || tr("res.connErr"), true);
+              }
+            });
+            return;
+          }
           if (act === "cancel") {
             editor.classList.remove("open");
             return;
@@ -1046,6 +1225,16 @@ const t = adminT(lang);
           if (act === "publish") {
             const testo = ta.value.trim();
             if (!testo) { ta.focus(); return; }
+            // ⚠️ LA GUARDIA: chiedere di togliere la recensione IN CAMBIO di
+            // qualcosa e' vietato da Google. Primo tocco: l'avviso; il
+            // secondo («Pubblica comunque») pubblica — la decisione e' sua.
+            const avviso = card.querySelector(".rev-edit .rev-avviso") as HTMLElement | null;
+            if (chiedeRimozioneInCambio(testo) && btn.dataset.forza !== "1") {
+              if (avviso) avviso.hidden = false;
+              btn.dataset.forza = "1";
+              btn.textContent = tr("gg.replyForce");
+              return;
+            }
             btn.disabled = true;
             btn.textContent = tr("gg.replySaving");
             try {

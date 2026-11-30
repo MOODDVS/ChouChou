@@ -284,6 +284,7 @@ export const API_PAGINA: Record<string, string> = {
   "google/posts": "google",
   "google/profile": "google",
   "google/reply": "google",
+  "google/report": "google",
   "google/reviews": "google",
   "google/rh-hours": "google",
   "google/sync": "google",
