@@ -10,11 +10,17 @@
 import { CLIENT } from "../../config/client";
 import { adminT, LINGUE_ADMIN, type AdminLang } from "../../i18n/admin";
 import { COOKIE_LINGUA_PALMARE } from "../../lib/admin/linguaPalmareRegole";
+import { COOKIE_PASSO_EXTRA, PASSI_EXTRA, passoDalCookie } from "../../lib/admin/modificaOrdineRegole";
+import { ADMIN_LOCALE } from "../../i18n/admin";
 import type { CamerierePillola } from "../../lib/admin/cameriereCorrente";
 
 interface Props { lang: AdminLang; cameriere: CamerierePillola }
 const { lang, cameriere } = Astro.props;
 const t = adminT(lang);
+/* Il passo del supplemento scelto su questo telefono (30/11/2026). */
+const passo = passoDalCookie(Astro.request.headers.get("cookie"));
+const LOC = ADMIN_LOCALE[lang] ?? "fr-BE";
+const cifra = (c: number) => new Intl.NumberFormat(LOC, { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
 ---
 
     <header class="sal-testa">
@@ -27,10 +33,17 @@ const t = adminT(lang);
           <span class="sal-rete" id="sal-rete" role="img" aria-label={t("sal.online")} data-on={t("sal.online")} data-off={t("sal.offline")}></span>
           <svg class="sal-freccia" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
         </button>
-        <div class="sal-menu" id="sal-menu" hidden data-cookie={COOKIE_LINGUA_PALMARE}>
+        <div class="sal-menu" id="sal-menu" hidden data-cookie={COOKIE_LINGUA_PALMARE} data-cookie-passo={COOKIE_PASSO_EXTRA}>
           {/* Chi e' collegato su questo telefono (31/10/2026): l'email in una
-              pillola. La rete la dice gia' il pallino sulla pillola in alto. */}
-          {cameriere.email && <p class="sal-menu-email"><span>{cameriere.email}</span></p>}
+              pillola, e ACCANTO un «Disconnetti» piccolo (Enzo, 30/11/2026).
+              La rete la dice gia' il pallino sulla pillola in alto. */}
+          <div class="sal-menu-chi">
+            {cameriere.email && <p class="sal-menu-email"><span>{cameriere.email}</span></p>}
+            <button type="button" class="sal-esci" id="sal-esci">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>
+              {t("hdr.logout")}
+            </button>
+          </div>
           {/* LA LINGUA DEL CAMERIERE (23/10/2026): sul suo telefono, non per
               tutto il locale — l'admin puo' essere in italiano e lui parlare
               solo inglese. */}
@@ -40,10 +53,14 @@ const t = adminT(lang);
               <button type="button" class="sal-lingua" data-lingua={l.code} aria-pressed={l.code === lang ? "true" : "false"} title={l.label}>{l.code.toUpperCase()}</button>
             ))}
           </div>
-          <button type="button" class="sal-esci" id="sal-esci">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" /><path d="M16 17l5-5-5-5" /><path d="M21 12H9" /></svg>
-            {t("hdr.logout")}
-          </button>
+          {/* DI QUANTO SALE IL SUPPLEMENTO a ogni «+» nel riepilogo
+              (30/11/2026): una scelta del telefono, come la lingua. */}
+          <p class="sal-menu-tit">{t("sal.step")}</p>
+          <div class="sal-lingue sal-passi" role="group" aria-label={t("sal.step")}>
+            {PASSI_EXTRA.map((c) => (
+              <button type="button" class="sal-lingua sal-passo" data-passo={String(c)} aria-pressed={c === passo ? "true" : "false"}>{cifra(c)}</button>
+            ))}
+          </div>
         </div>
       </div>
     </header>
@@ -87,14 +104,18 @@ const t = adminT(lang);
         /* Come il modale del tavolo: un modale ha l'ombra, il resto no. */
         box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
       }
-      .sal-menu-email { display: flex; justify-content: center; padding: 6px 0 10px; }
+      /* L'email e «Disconnetti» sulla stessa riga. */
+      .sal-menu-chi { display: flex; align-items: center; gap: 8px; padding: 2px 2px 10px; }
+      .sal-menu-email { flex: 1; min-width: 0; display: flex; margin: 0; }
       .sal-menu-email span {
-        max-width: 100%; padding: 8px 16px; border-radius: 999px;
+        max-width: 100%; height: 40px; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px;
         border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-muted);
         font-size: 0.85rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
       }
       .sal-menu-tit { padding: 6px 12px 4px; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-muted); }
       .sal-lingue { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; padding: 2px 2px 14px; }
+      .sal-passi { grid-template-columns: repeat(4, minmax(0, 1fr)); padding-bottom: 4px; }
+      .sal-passo { font-size: 0.95rem; white-space: nowrap; }
       .sal-lingua {
         height: 56px; border-radius: 14px; border: 1px solid var(--c-line); background: var(--c-bg);
         color: var(--c-text); font: inherit; font-size: 1.05rem; font-weight: 500; cursor: pointer;
@@ -104,12 +125,12 @@ const t = adminT(lang);
       /* Disconnetti: un bottone pieno, ROSSO come quello del cestino e di
          «Annuler» — e' un gesto che chiude, e si deve vedere. */
       .sal-esci {
-        display: flex; align-items: center; justify-content: center; gap: 0.6rem; width: 100%;
-        min-height: 54px; padding: 0 16px; border-radius: 999px; border: none;
-        background: #a3320f; color: #fff; font: inherit; font-size: 1rem; font-weight: 800; cursor: pointer;
+        flex: none; display: flex; align-items: center; justify-content: center; gap: 0.4rem;
+        height: 40px; padding: 0 14px; border-radius: 999px; border: none;
+        background: #a3320f; color: #fff; font: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap;
       }
       .sal-esci:hover { background: #8c2a0c; }
-      .sal-esci svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      .sal-esci svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
       .sal-esci[aria-busy="true"] { opacity: .6; }
 
 </style>
@@ -140,6 +161,12 @@ const t = adminT(lang);
         const l = b.dataset.lingua ?? "";
         document.cookie = `${document.getElementById("sal-menu")?.dataset.cookie ?? ""}=${encodeURIComponent(l)}; path=/; max-age=31536000; samesite=lax`;
         location.reload();
+      }));
+      // Il passo del supplemento: un cookie del telefono, e basta (si legge
+      // quando si apre il riepilogo di un ordine).
+      document.querySelectorAll<HTMLButtonElement>(".sal-passo").forEach((b) => b.addEventListener("click", () => {
+        document.cookie = `${document.getElementById("sal-menu")?.dataset.cookiePasso ?? ""}=${encodeURIComponent(b.dataset.passo ?? "")}; path=/; max-age=31536000; samesite=lax`;
+        document.querySelectorAll<HTMLButtonElement>(".sal-passo").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
       }));
 
 

@@ -8,8 +8,9 @@
  *   - il pagamento si sceglie: di base «da incassare al ritiro» (`pending` +
  *     `onsite`, come «Payer au comptoir»), oppure incassato subito in
  *     contanti o carta (`paid`).
- * Il ticket esce subito in cucina (o all'apertura, se l'ordine e' preso prima:
- * #101), parte l'email alla cucina come per l'ordine manuale di Commandes, e
+ * Il ticket esce SUBITO in cucina (mai l'attesa dell'apertura #101: l'ordine
+ * lo prende lo staff dentro il locale), parte l'email alla cucina come per
+ * l'ordine manuale di Commandes, e
  * RestoHub suona da solo (l'ordine entra in `recent_paid`).
  *
  * La pagina mostra TUTTI gli asporti di oggi: quelli del palmare e quelli
@@ -28,9 +29,8 @@ import { fusoDi } from "../fuso";
 import { configRitiro } from "../schedule";
 import { calcolaSlotGiorno } from "../slots";
 import { piattiPerOrdine, rigaOrdine, piattoSenzaCifra } from "./righeOrdine";
-import { extraDi } from "./modificaOrdineRegole";
+import { prezziRiga } from "./modificaOrdineRegole";
 import { accodaTicket } from "../stampaCoda";
-import { momentoAnnuncioOrdine, manca101 } from "../annuncioOrdini";
 import { inviaNotifiche } from "../notifications";
 import { normalizzaNome } from "../normalizzaNome";
 import { PAGAMENTI_ASPORTO, statoAsporto, type PagamentoAsporto } from "./asportoRegole";
@@ -72,7 +72,7 @@ export async function creaAsporto(opz: {
 }): Promise<EsitoAsporto> {
   const { ambito } = opz;
   const righe = (Array.isArray(opz.righe) ? opz.righe : []).slice(0, MAX_RIGHE) as {
-    id?: unknown; qty?: unknown; variant?: unknown; note?: unknown; extra?: unknown;
+    id?: unknown; qty?: unknown; variant?: unknown; note?: unknown; extra?: unknown; offerto?: unknown;
   }[];
   if (!righe.length) return { ok: false, errore: "vuoto" };
   const nome = normalizzaNome(opz.nome).slice(0, 60);
@@ -102,12 +102,11 @@ export async function creaAsporto(opz: {
     if (piattoSenzaCifra(piatto, ambito)) return { ok: false, errore: "piatto" };
     const riga = rigaOrdine(piatto, { qty: r.qty, variant: r.variant }, "fr", ambito);
     if (!riga) return { ok: false, errore: "formato" };
-    const extra = extraDi(r.extra);
+    // Il supplemento del cameriere, o «Offerto» (`prezziRiga`).
     items.push({
       id: piatto.id,
       ...riga,
-      price_cents: riga.price_cents + extra,
-      ...(extra ? { extra_cents: extra } : {}),
+      ...prezziRiga(riga.price_cents, r.extra, r.offerto === true),
       notes: String(r.note ?? "").trim().slice(0, 200),
     });
   }
@@ -115,8 +114,11 @@ export async function creaAsporto(opz: {
 
   const [h, m] = orario.split(":").map((n) => parseInt(n, 10));
   const ritiro = ora.set({ hour: h, minute: m, second: 0, millisecond: 0 });
-  // Preso prima dell'apertura di oggi: ticket e suono all'apertura (#101).
-  const annuncio = await momentoAnnuncioOrdine(ambito, ritiro, "pickup");
+  /* ⚠️ NIENTE ATTESA DELL'APERTURA (#101), mai (Enzo, 30/11/2026: «quando
+     registra l'ordine deve uscire il ticket»). L'attesa serve agli ordini
+     arrivati dal sito a locale chiuso; questo l'ha preso qualcuno dello staff
+     DENTRO il locale: la cucina c'e', e il ticket esce adesso. Prima, alle
+     11:20 per le 12:15, aspettava l'apertura di mezzogiorno. */
   const daIncassare = pagamento === "onsite";
 
   const riga: Record<string, unknown> = {
@@ -136,7 +138,6 @@ export async function creaAsporto(opz: {
     lang: "fr",
     taken_by_id: opz.cameriereId ?? null,
     taken_by_name: opz.cameriere || null,
-    ...(annuncio ? { announce_at: annuncio } : {}),
   };
   /* Ogni colonna «giovane» si toglie se la sua migrazione manca: un asporto
      perso per una faccina o un'attesa sarebbe il guasto peggiore. */
@@ -144,7 +145,6 @@ export async function creaAsporto(opz: {
   for (let giro = 0; ins.error && giro < 4; giro++) {
     const msg = String(ins.error.message ?? "");
     if (msg.includes("taken_by")) { delete riga.taken_by_id; delete riga.taken_by_name; }
-    else if (annuncio && manca101(ins.error)) delete riga.announce_at;
     else if (msg.includes("service")) delete riga.service;
     else if (msg.includes("payment_method")) delete riga.payment_method;
     else break;
@@ -178,8 +178,7 @@ export async function creaAsporto(opz: {
     }
   }
 
-  /* Il ticket in cucina: lo decide `accodaTicket` (con l'attesa #101 non
-     stampa, lo fara' l'apertura). Poi l'email alla cucina, come l'ordine
+  /* Il ticket in cucina, SUBITO. Poi l'email alla cucina, come l'ordine
      manuale di Commandes; al cliente niente: non ha lasciato l'email. */
   void accodaTicket({
     id: ordine.id,

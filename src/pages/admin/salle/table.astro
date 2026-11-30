@@ -193,7 +193,8 @@ const personeIsola = personeAdesso;
       .tb-stato { align-self: flex-start; display: inline-flex; align-items: center; height: 28px; padding: 0 0.7rem; border-radius: 999px; font-size: 0.78rem; font-weight: 800; }
       .tb-stato.is-attesa { background: #ff9f43; color: #241200; }
       .tb-stato.is-aperto { background: #4cc38a; color: #0b1f14; }
-      .tb-stato.is-libero { background: transparent; color: var(--c-muted); border: 1px solid var(--c-line); }
+      /* «Libero»: pieno, lo stesso fondo dei bottoni del riepilogo (30/11/2026). */
+      .tb-stato.is-libero { background: var(--pal-tasto); color: var(--c-text); border: none; }
       .tb-sotto { font-size: 0.85rem; color: var(--c-muted); }
       .tb-cifre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; padding-top: 0.2rem; }
       .tb-cifre div { display: flex; flex-direction: column; gap: 2px; }
@@ -219,6 +220,8 @@ const personeIsola = personeAdesso;
         color: var(--c-accent); border: 1px solid var(--c-accent);
         border-radius: 999px; padding: 0.05rem 0.55rem; white-space: nowrap;
       }
+      /* Offerto dalla casa (30/11/2026): verde, si distingue dal formato. */
+      .tb-variante.is-offerto { color: #4cc38a; border-color: #4cc38a; }
       .tb-piatto-nota { display: flex; align-items: center; gap: 0.35rem; margin-top: 3px; font-size: 0.85rem; color: var(--c-muted); }
       .tb-nota-ico { display: inline-flex; flex: none; }
       .tb-nota-ico svg { width: 14px; height: 14px; display: block; }
@@ -427,7 +430,7 @@ const personeIsola = personeAdesso;
       .tb-ext-tit { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; }
       .tb-ext-fine { text-transform: none; letter-spacing: 0; font-weight: 700; font-size: 0.8rem; color: var(--c-text); }
       .tb-ext-btns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-      .tb-ext-btn { height: 48px; font-size: 0.95rem; }
+      .tb-ext-btn { height: 48px; }
       .tb-ext-btn.is-armato { background: #c23b12; color: #fff; border-color: transparent; }
       .tb-ext-btn.is-fatto { background: #4cc38a; color: #0b1f14; border-color: transparent; }
       .tb-ext-avviso { font-size: 0.82rem; line-height: 1.4; color: #ffb59f; padding: 0 4px; }
@@ -440,10 +443,9 @@ const personeIsola = personeAdesso;
       /* I bottoni da scegliere (persone, 1–9 / 10+): PIU' SCURI della scheda
          che li contiene, e la scelta nel colore accent — come la lingua nel
          menu del cameriere (Enzo, 23/10/2026). Vale anche per «quanti siete?». */
-      .tb-n {
-        height: 48px; border-radius: 14px; border: 1px solid var(--c-line);
-        background: var(--c-bg); color: var(--c-text); font: inherit; font-size: 1.05rem; font-weight: 800; cursor: pointer;
-      }
+      /* I colori e la scritta sono quelli di `.pal-tasto` (PalmareHead,
+         30/11/2026: meno scuri, la stessa scritta degli altri bottoni). */
+      .tb-n { height: 48px; border-radius: 12px; }
       .tb-n[aria-pressed="true"] { background: var(--c-accent); color: var(--c-bg); border-color: transparent; }
       .tb-piu { display: flex; align-items: center; justify-content: center; gap: 0.75rem; }
       .tb-piu[hidden] { display: none; }
@@ -453,15 +455,18 @@ const personeIsola = personeAdesso;
       .tb-prop {
         display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
         min-height: 56px; padding: 0.6rem 1rem; border-radius: 16px; text-align: left;
-        border: 1px solid var(--c-line); background: var(--c-card); color: var(--c-text); font: inherit; cursor: pointer;
+        /* Fondo pieno come i bottoni del palmare (`.pal-tasto`, Enzo 30/11/2026);
+           il bordo trasparente tiene il posto a quello della scelta. */
+        border: 2px solid transparent; background: var(--pal-tasto); color: var(--c-text); font: inherit; cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
       }
-      .tb-prop[aria-pressed="true"] { border: 2px solid var(--c-accent); }
       .tb-prop-nomi { font-weight: 800; font-size: 1rem; }
       .tb-prop-posti { font-size: 0.82rem; color: var(--c-muted); white-space: nowrap; }
       /* Stretti di una sedia: arancione, si puo' ma va detto. */
       .tb-prop-tag.is-stretto { background: #ff9f43; color: #241200; }
       .tb-prop-tag { display: inline-block; margin-left: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: #4cc38a; color: #0b1f14; }
-      .tb-prop.is-forzata { border-style: dashed; }
+      .tb-prop.is-forzata { border-style: dashed; border-color: var(--c-line); }
+      .tb-prop[aria-pressed="true"] { border-color: var(--c-accent); }
       .tb-nessuna { font-size: 0.88rem; color: var(--c-muted); line-height: 1.5; }
       .tb-errore { color: #ff8a80; font-size: 0.85rem; text-align: center; }
       /* Vuoto non occupa posto: i bottoni stanno giu', vicino al pollice. */
@@ -480,16 +485,16 @@ const personeIsola = personeAdesso;
           <p class="tb-pan-tit">{t("sal.mv.people")}</p>
           <div class="tb-num tb-pan-num" role="group" aria-label={t("sal.mv.people")}>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((n) => (
-              <button type="button" class="tb-n tb-pn" data-n={n} aria-pressed={n === personeIsola ? "true" : "false"}>{n}</button>
+              <button type="button" class="pal-tasto tb-n tb-pn" data-n={n} aria-pressed={n === personeIsola ? "true" : "false"}>{n}</button>
             ))}
-            <button type="button" class="tb-n tb-pn" data-n="piu" aria-pressed={personeIsola >= 10 ? "true" : "false"}>10+</button>
+            <button type="button" class="pal-tasto tb-n tb-pn" data-n="piu" aria-pressed={personeIsola >= 10 ? "true" : "false"}>10+</button>
           </div>
           {/* «10+»: il campo, con − e + ai lati (Enzo, 23/10/2026). */}
           <div class="tb-passo" id="tb-p-passo" hidden={personeIsola < 10}>
-            <button type="button" class="tb-n tb-passo-btn" id="tb-p-meno" aria-label="−">−</button>
+            <button type="button" class="pal-tasto tb-n tb-passo-btn" id="tb-p-meno" aria-label="−">−</button>
             <input type="number" class="tb-campo" id="tb-p-campo" inputmode="numeric" min="1" max="100"
               value={personeIsola >= 10 ? personeIsola : 10} aria-label={t("sal.mv.people")} />
-            <button type="button" class="tb-n tb-passo-btn" id="tb-p-piu" aria-label="+">+</button>
+            <button type="button" class="pal-tasto tb-n tb-passo-btn" id="tb-p-piu" aria-label="+">+</button>
           </div>
           <button type="button" class="tb-btn is-primo" id="tb-p-salva" hidden>{t("sal.mv.save")}</button>
 
@@ -502,7 +507,7 @@ const personeIsola = personeAdesso;
           </p>
           <div class="tb-ext-btns">
             {[15, 30, 45].map((m) => (
-              <button type="button" class="tb-n tb-ext-btn" data-min={m} data-testo={`+${m} min`} data-conferma={t("sal.seat.cancelConfirm")}>+{m} min</button>
+              <button type="button" class="pal-tasto tb-n tb-ext-btn" data-min={m} data-testo={`+${m} min`} data-conferma={t("sal.seat.cancelConfirm")}>+{m} min</button>
             ))}
           </div>
           <p class="tb-ext-avviso" id="tb-ext-avviso" role="status" hidden></p>
@@ -629,7 +634,7 @@ const personeIsola = personeAdesso;
                   <div class="tb-vista">
                     <div class="tb-vista-piatti">
                       {o.piatti.map((p) => (
-                        <p class="tb-piatto"><span>{p.qty}× {p.nome}{p.variante && <span class="tb-variante">{p.variante}</span>}{p.nota && <span class="tb-piatto-nota"><span class="tb-nota-ico" set:html={ICONA_NOTA} />{p.nota}</span>}</span></p>
+                        <p class="tb-piatto"><span>{p.qty}× {p.nome}{p.variante && <span class="tb-variante">{p.variante}</span>}{p.offerto && <span class="tb-variante is-offerto">{t("sal.ord.offered")}</span>}{p.nota && <span class="tb-piatto-nota"><span class="tb-nota-ico" set:html={ICONA_NOTA} />{p.nota}</span>}</span></p>
                       ))}
                     </div>
                     {/* A destra: il CESTINO sotto la matita (25/10/2026, doppio tocco),
@@ -650,9 +655,9 @@ const personeIsola = personeAdesso;
                         <div class="tb-ed-riga" data-i={r.i} data-max={r.qty} data-prezzo={r.prezzo}>
                           <span class="tb-ed-nome">{r.nome}{r.variante && <span class="tb-variante">{r.variante}</span>}</span>
                           <span class="tb-ed-passo">
-                            <button type="button" class="tb-n" data-d="-1" aria-label="−">−</button>
+                            <button type="button" class="pal-tasto tb-n" data-d="-1" aria-label="−">−</button>
                             <b>{r.qty}</b>
-                            <button type="button" class="tb-n" data-d="1" aria-label="+">+</button>
+                            <button type="button" class="pal-tasto tb-n" data-d="1" aria-label="+">+</button>
                           </span>
                         </div>
                       ))}
@@ -682,8 +687,8 @@ const personeIsola = personeAdesso;
                 <section class="tb-card" id="tb-inst">
                   <p class="tb-titolo" id="tb-quanti">{t("sal.seat.howMany")}</p>
                   <div class="tb-num" role="group" aria-labelledby="tb-quanti">
-                    {NUMERI.map((n) => <button type="button" class="tb-n" data-n={n} aria-pressed="false">{n}</button>)}
-                    <button type="button" class="tb-n" data-n="piu" aria-pressed="false" aria-label={t("sal.seat.more")}>9+</button>
+                    {NUMERI.map((n) => <button type="button" class="pal-tasto tb-n" data-n={n} aria-pressed="false">{n}</button>)}
+                    <button type="button" class="pal-tasto tb-n" data-n="piu" aria-pressed="false" aria-label={t("sal.seat.more")}>9+</button>
                   </div>
                   <div class="tb-piu" id="tb-piu" hidden>
                     <button type="button" id="tb-meno" aria-label="−">−</button>
@@ -943,7 +948,7 @@ const personeIsola = personeAdesso;
           } else if (modo === "dividi") {
             const fatte = q.parti.filter((p) => p.modo === "dividi");
             const qs = quote();
-            h = `<div class="tb-passo"><button type="button" class="tb-n tb-passo-btn" data-p="-1">−</button><b class="tb-pay-n">${persone}</b><button type="button" class="tb-n tb-passo-btn" data-p="1">+</button></div><div class="tb-quote">`;
+            h = `<div class="tb-passo"><button type="button" class="pal-tasto tb-n tb-passo-btn" data-p="-1">−</button><b class="tb-pay-n">${persone}</b><button type="button" class="pal-tasto tb-n tb-passo-btn" data-p="1">+</button></div><div class="tb-quote">`;
             fatte.forEach((p, k) => {
               h += `<div class="tb-quota is-pagata"><span class="n">${esc(P.persona.replace("{n}", String(k + 1)))}</span><span class="tb-quota-tag${p.pagata ? "" : " is-corso"}">${esc(P[p.metodo] ?? p.metodo)}${p.pagata ? " ✓" : " …"}</span><span class="e">${soldi(p.importo)}</span></div>`;
             });

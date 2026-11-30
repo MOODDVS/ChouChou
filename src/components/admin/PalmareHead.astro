@@ -41,6 +41,24 @@ const nonce = Astro.locals.cspNonce;
     --c-line: #244a52; --c-card: #16424b; --c-accent: #cb534d;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* ---------- IL BOTTONE DEL PALMARE (Enzo, 30/11/2026) ----------
+     Una classe sola per i bottoni dentro le schede (riepilogo dell'ordine,
+     quanti siete, persone, pagamento…): fondo PIENO a meta' fra la scheda e
+     la pagina, niente bordo, angoli piccoli, la stessa scritta per tutti.
+     Misure e posizione le decide chi la usa; colori e scritta si cambiano QUI,
+     nelle tre variabili. La scelta (aria-pressed) nel colore d'accento. */
+  :root {
+    --pal-tasto: color-mix(in srgb, var(--c-bg) 45%, var(--c-card));
+    --pal-tasto-misura: 0.84rem;
+    --pal-tasto-peso: 600;
+  }
+  .pal-tasto {
+    border: none; border-radius: 12px; background: var(--pal-tasto); color: var(--c-text);
+    font-family: inherit; font-size: var(--pal-tasto-misura); font-weight: var(--pal-tasto-peso);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .pal-tasto[aria-pressed="true"] { background: var(--c-accent); color: var(--c-bg); }
   html { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   body { background: var(--c-bg); color: var(--c-text); font-family: var(--font-body); }
 

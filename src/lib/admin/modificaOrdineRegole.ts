@@ -24,6 +24,10 @@ export interface VoceItems {
   variant?: unknown;
   /** Il supplemento del cameriere, per pezzo, gia' dentro `price_cents`. */
   extra_cents?: unknown;
+  /** Offerto dalla casa (30/11/2026): `price_cents` 0, il prezzo della carta
+   *  in `listino_cents`. */
+  offerto?: unknown;
+  listino_cents?: unknown;
   notes?: unknown;
   name?: unknown;
   base_name?: unknown;
@@ -109,8 +113,9 @@ export function applicaTogli(
 export const MAX_QTY_RIGA = 50;
 
 /**
- * IL SUPPLEMENTO DEL CAMERIERE (Enzo, 12/11/2026): i bottoni +1 € … +4 € nel
- * riepilogo del palmare — una margherita col prosciutto e' 2 € in piu'.
+ * IL SUPPLEMENTO DEL CAMERIERE (Enzo, 12/11/2026; dal 30/11/2026 un − / + che
+ * sale di 1 € a tocco) nel riepilogo del palmare — una margherita col
+ * prosciutto e' 2 € in piu'.
  * Per PEZZO, in centesimi, e finisce dentro `price_cents` della riga (conto,
  * totale, stampa e Stripe non cambiano). Dal browser arriva un numero: qui
  * diventa un intero fra 0 e `EXTRA_MAX`, e qualunque altra cosa vale 0.
@@ -119,6 +124,40 @@ export const EXTRA_MAX = 2000;
 export function extraDi(v: unknown): number {
   const n = Math.round(Number(v));
   return Number.isFinite(n) && n > 0 ? Math.min(n, EXTRA_MAX) : 0;
+}
+
+/**
+ * DI QUANTO SALE IL SUPPLEMENTO A OGNI «+» (Enzo, 30/11/2026): lo sceglie il
+ * cameriere nel menu della sua pillola — 0,25 €, 0,50 €, 1 € o 2 €. Come la
+ * lingua, sta in un cookie DEL TELEFONO. Nessun cookie o un valore che non e'
+ * fra questi → 1 €, com'era.
+ */
+export const COOKIE_PASSO_EXTRA = "mdd_palmare_passo";
+export const PASSI_EXTRA = [25, 50, 100, 200] as const;
+export function passoExtra(v: unknown): number {
+  const n = Math.round(Number(v));
+  return (PASSI_EXTRA as readonly number[]).includes(n) ? n : 100;
+}
+/** Il passo letto dall'header `Cookie`. */
+export function passoDalCookie(header: string | null | undefined): number {
+  const m = new RegExp(`(?:^|;\\s*)${COOKIE_PASSO_EXTRA}=([^;]*)`).exec(String(header ?? ""));
+  return passoExtra(m ? decodeURIComponent(m[1]) : "");
+}
+
+/**
+ * I PREZZI DI UNA RIGA DEL PALMARE (30/11/2026): il prezzo della carta, il
+ * supplemento del cameriere e «Offerto».
+ *  - normale: `price_cents` = carta + supplemento, `extra_cents` se c'e';
+ *  - OFFERTO: `price_cents` 0 (il totale, Stripe e la cassa non lo contano),
+ *    `offerto: true` e il prezzo della carta in `listino_cents`, cosi'
+ *    l'addizione stampata lo dice («offert −12,00») invece di un 0,00 muto.
+ *    ⚠️ Un piatto offerto non ha supplemento: si regala il piatto intero.
+ */
+export function prezziRiga(listino: number, extraGrezzo: unknown, offertoGrezzo: unknown): Record<string, unknown> {
+  const base = Math.max(0, Math.round(Number(listino) || 0));
+  if (offertoGrezzo === true) return { price_cents: 0, offerto: true, listino_cents: base };
+  const extra = extraDi(extraGrezzo);
+  return { price_cents: base + extra, ...(extra ? { extra_cents: extra } : {}) };
 }
 
 /**
@@ -131,12 +170,12 @@ export function extraDi(v: unknown): number {
 export function dividiModifica(
   items: VoceItems[] | null | undefined,
   nuove: unknown,
-): { togli: Record<number, number>; aggiungi: { id: string; qty: number; variant?: string; note?: string; extra?: number }[] } | null {
+): { togli: Record<number, number>; aggiungi: { id: string; qty: number; variant?: string; note?: string; extra?: number; offerto?: boolean }[] } | null {
   if (!nuove || typeof nuove !== "object" || Array.isArray(nuove)) return null;
   const lista = items ?? [];
   const vere = new Map(righeModificabili(lista).map((r) => [r.i, r]));
   const togli: Record<number, number> = {};
-  const aggiungi: { id: string; qty: number; variant?: string; note?: string; extra?: number }[] = [];
+  const aggiungi: { id: string; qty: number; variant?: string; note?: string; extra?: number; offerto?: boolean }[] = [];
   for (const [k, v] of Object.entries(nuove as Record<string, unknown>)) {
     const i = Number(k);
     const q = Number(v);
@@ -149,7 +188,9 @@ export function dividiModifica(
       const note = String(it.notes ?? "").trim();
       // Il supplemento segue il piatto: una margherita +2 € in piu' resta +2 €.
       const extra = extraDi(it.extra_cents);
-      aggiungi.push({ id: String(it.id ?? ""), qty: q - r.qty, ...(variant ? { variant } : {}), ...(note ? { note } : {}), ...(extra ? { extra } : {}) });
+      // ...e un piatto offerto resta offerto.
+      const offerto = it.offerto === true;
+      aggiungi.push({ id: String(it.id ?? ""), qty: q - r.qty, ...(variant ? { variant } : {}), ...(note ? { note } : {}), ...(extra && !offerto ? { extra } : {}), ...(offerto ? { offerto: true } : {}) });
     }
   }
   return { togli, aggiungi };

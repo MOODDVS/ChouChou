@@ -83,11 +83,19 @@ test("una margherita +2 € aggiunta in modifica resta +2 €", () => {
   assert.deepEqual(d.aggiungi, [{ id: "p1", qty: 2, note: "+ jambon", extra: 200 }]);
 });
 
-test("il palmare manda il supplemento e il server lo mette nel prezzo del pezzo", () => {
+test("il palmare manda il supplemento e il server lo mette nel prezzo del pezzo", async () => {
   const pal = readFileSync(new URL("../src/pages/admin/salle/order.astro", import.meta.url), "utf8");
-  assert.match(pal, /const SUPPLEMENTI = \[100, 200, 300, 400, 500\];/);
-  assert.match(pal, /extra: r\.extra \|\| undefined/);
+  // Dal 30/11/2026 un − / + che sale di 1 € a tocco, e «Offerto».
+  assert.match(pal, /const PASSO_EXTRA = \(\(\) => \{/, "il passo dal menu del cameriere (cookie), 1 € di ripiego");
+  assert.match(pal, /extra: \(!r\.offerto && r\.extra\) \|\| undefined, offerto: r\.offerto \|\| undefined/);
   const srv = readFileSync(new URL("../src/lib/admin/ordineCameriere.ts", import.meta.url), "utf8");
-  assert.match(srv, /const extra = extraDi\(r\.extra\);/);
-  assert.match(srv, /price_cents: riga\.price_cents \+ extra,/);
+  assert.match(srv, /\.\.\.prezziRiga\(riga\.price_cents, r\.extra, r\.offerto === true\),/);
+  const { prezziRiga, dividiModifica } = await import("../src/lib/admin/modificaOrdineRegole.ts");
+  assert.deepEqual(prezziRiga(1200, 300, false), { price_cents: 1500, extra_cents: 300 });
+  assert.deepEqual(prezziRiga(1200, 0, false), { price_cents: 1200 });
+  assert.deepEqual(prezziRiga(1200, 300, true), { price_cents: 0, offerto: true, listino_cents: 1200 }, "offerto: niente supplemento");
+  assert.deepEqual(prezziRiga(1200, 300, "true"), { price_cents: 1500, extra_cents: 300 }, "solo un vero true");
+  // Un piatto offerto aumentato dal palmare resta offerto.
+  const d = dividiModifica([{ id: "p1", qty: 1, price_cents: 0, offerto: true, listino_cents: 1200 }], { 0: 2 });
+  assert.deepEqual(d.aggiungi, [{ id: "p1", qty: 1, offerto: true }]);
 });
