@@ -179,7 +179,12 @@ const gruppiBottiglia = COLORI_BOT.map((col) => {
   );
   return { label: col.label, vini };
 }).filter((g) => g.vini.length);
-const hasBottiglia = gruppiBottiglia.length > 0;
+// IL ROSÉ IN BOTTIGLIA va sotto le suggestions au verre (Enzo, 30/11/2026):
+// la pagina delle bottiglie resta Rouges + Blancs. Senza la pagina au verre
+// torna fra le bottiglie.
+const roseBottiglia = hasVerre ? gruppiBottiglia.find((g) => norm(g.label).includes("rose")) ?? null : null;
+const bottiglieDopo = gruppiBottiglia.filter((g) => g !== roseBottiglia);
+const hasBottiglia = bottiglieDopo.length > 0;
 
 // --- ALTRE BEVANDE (Apéritifs, Bières, Digestifs, Softs, Boissons chaudes),
 // raggruppate per famiglia (categoria radice). Le sotto-categorie del
@@ -403,7 +408,8 @@ const teaHead = (s: BevSub) => {
       letter-spacing:.22em;text-transform:uppercase;border-bottom:1.6px solid var(--mag);
       padding-bottom:6px;margin:9mm 0 5mm;break-after:avoid;}
     .wsec:first-of-type{margin-top:0;}
-    /* LA PAGINA DELLE BOTTIGLIE (Enzo, 30/11/2026): Rouges, Rosé e Blancs su
+    /* LA PAGINA DELLE BOTTIGLIE (Enzo, 30/11/2026; dal secondo giro il Rosé
+       sta sulla pagina «Les Vins», qui restano Rouges e Blancs): prima Rouges, Rosé e Blancs su
        UN foglio, cosi' gli Apéritifs aprono il foglio dopo. Misurato sulla
        carta vera: 8 rossi + 1 rosato + 6 bianchi chiedevano 714 px e il
        foglio ne ha 684; con margini di pagina e spazi piu' stretti servono
@@ -415,6 +421,23 @@ const teaHead = (s: BevSub) => {
     .bottiglie .wsec{margin:4mm 0 3mm;padding-bottom:5px;}
     .bottiglie .vin-block:first-child .wsec{margin-top:0;}
     .bottiglie .wine{margin-bottom:1.5mm;}
+    /* PAGINA «LES VINS» (30/11/2026): suggestions au verre un po' piu' su e,
+       sotto, il Rosé in bottiglia (con prezzo, come nelle bottiglie). */
+    .verre .vins-thanks{margin-bottom:6mm;}
+    .verre .verre-head{margin-bottom:4mm;}
+    .verre .vcolor{margin:4mm 0 2.5mm;}
+    .verre .rose-bott .wsec{margin:7mm 0 3mm;padding-bottom:5px;}
+    /* PAGINA «APÉRITIFS» (30/11/2026): Bulles, vin orange, Cocktails, Alcools e
+       Sans alcool su UN foglio (prima i Cocktails aprivano un foglio loro).
+       Margini e spazi stretti come le bottiglie: misurato 662 px su 722.
+       Bières, Digestifs e Boissons chaudes aprono ognuno un foglio
+       (`bev-break`): senza, i Digestifs si spezzavano fra due fogli. */
+    .fam-block.aperitivi{page:aperitivi;}
+    @page aperitivi{margin:10mm 16mm 9mm;}
+    .aperitivi .fam-title{margin-top:0;}
+    .aperitivi .bev-sublabel{margin:4mm 0 2.5mm;}
+    .aperitivi .wine{margin-bottom:1.6mm;}
+    .aperitivi .bev-note{margin:0 0 1mm;}
 
     /* ---------- RETRO ---------- */
     .back-photo{position:absolute;left:-3mm;bottom:-3mm;width:154mm;height:150mm;
@@ -474,10 +497,11 @@ const teaHead = (s: BevSub) => {
   <section class="sheet p-magenta">
     <div class="mag-bg"></div>
     <div class="mag-body">
+      <!-- Al posto dei «Plats enfants» (Enzo, 30/11/2026). -->
       <div class="blk">
-        <h2>PLATS ENFANTS (-12 ANS)</h2>
-        <p>En taille enfant, <b>30% de réduction sur toute la carte</b></p>
-        <p class="script">(hors suggestions)</p>
+        <h2>MENU DE NOËL</h2>
+        <p>Nous proposons un <b>menu de Noël à emporter</b>.</p>
+        <p class="script">Renseignez-vous auprès de notre équipe.</p>
       </div>
       <div class="blk">
         <h2>LE LUNCH</h2>
@@ -549,7 +573,7 @@ const teaHead = (s: BevSub) => {
 
   <!-- ============ LES VINS (solo au verre, per colore) ============ -->
   {hasVerre && (
-    <section class="drink-part">
+    <section class="drink-part verre">
       <div class="vins-title">Les Vins</div>
       <div class="vins-thanks">Merci à <span class="n">Eric Boschman</span> pour<br>sa carte de vins très Chouchou</div>
       <div class="verre-head">
@@ -572,13 +596,30 @@ const teaHead = (s: BevSub) => {
           </div>
         </div>
       ))}
+      {roseBottiglia && (
+        <div class="vin-block rose-bott">
+          <div class="wsec">{roseBottiglia.label}</div>
+          <div class="twocol">
+            {roseBottiglia.vini.map((v) => (
+              <div class="wine">
+                <div class="top">
+                  <span class="wn">{v.main}</span>
+                  {v.price > 0 && <span class="wp">{prezzo(v.price)}</span>}
+                </div>
+                {v.sub && <div class="wsub">{v.sub}</div>}
+                {v.region && <div class="wr">{v.region}</div>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
     </section>
   )}
 
   <!-- ============ VINS EN BOUTEILLE (pagina successiva) ============ -->
   {hasBottiglia && (
     <section class="drink-part bottiglie">
-      {gruppiBottiglia.map((g) => (
+      {bottiglieDopo.map((g) => (
         <div class="vin-block">
           <div class="wsec">{g.label}</div>
           <div class="twocol">
@@ -606,7 +647,7 @@ const teaHead = (s: BevSub) => {
   {hasBev && (
     <section class="drink-part">
       {gruppiBev.map((fam) => (
-        <div class={"fam-block" + (rangoBev(fam) === 5 ? " bev-break" : "")}>
+        <div class={"fam-block" + (rangoBev(fam) === 1 ? " aperitivi" : "") + ([2, 4, 5].includes(rangoBev(fam)) ? " bev-break" : "")}>
           <div class="fam-title">{fam.title}</div>
           {fam.subs.map((sub) => (
             sub.orange ? (
@@ -637,7 +678,7 @@ const teaHead = (s: BevSub) => {
                 </div>
               </div>
             ) : (
-              <div class={"bev-sub" + (sub.label && norm(sub.label).includes("cocktail") ? " bev-break" : "")}>
+              <div class="bev-sub">
                 {sub.label && <div class="bev-sublabel">{sub.label}</div>}
                 <div class="twocol">
                   {sub.items.map((it) => (
