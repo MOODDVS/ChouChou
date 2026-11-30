@@ -27,12 +27,22 @@ export const GET: APIRoute = async ({ request }) => {
   // recensioni e il filtro «Tutte» ne mostrava 1000 tonde. Non era un limite
   // di Google, era il nostro. Stesso schema di `ordiniPagati` in calcolaStats.
   const PAGINA = 1000;
+  const BASE = "review_id,author,photo,rating,comment,create_time,reply_comment,reply_time";
+  // La contestazione (#104, 30/11/2026). Senza la migrazione la prima pagina
+  // fallisce sulle colonne nuove: si rilegge senza, e «Contesta» non ricorda.
+  let colonne = `${BASE},report_reason,report_state,report_at`;
+  let contesta = true;
   const rev: unknown[] = [];
   for (let da = 0; ; da += PAGINA) {
-    const { data, error } = await leggi("google_reviews", ambito,
-      "review_id,author,photo,rating,comment,create_time,reply_comment,reply_time")
+    const { data, error } = await leggi("google_reviews", ambito, colonne)
       .order("create_time", { ascending: false })
       .range(da, da + PAGINA - 1);
+    if (error && da === 0 && contesta && /report_/.test(error.message)) {
+      colonne = BASE;
+      contesta = false;
+      da -= PAGINA;
+      continue;
+    }
     if (error) break; // quello che si e' letto finora vale comunque
     rev.push(...(data ?? []));
     if (!data || data.length < PAGINA) break;
@@ -46,5 +56,6 @@ export const GET: APIRoute = async ({ request }) => {
     syncedAt: m.get("google_reviews_synced_at") ?? "",
     profile: (() => { try { return JSON.parse(m.get("google_profile") || "null"); } catch { return null; } })(),
     reviews: rev,
+    contesta,
   });
 };

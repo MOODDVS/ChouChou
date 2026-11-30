@@ -841,8 +841,13 @@ type ReviewApi = {
 export async function listaRecensioni(
   token: string,
   path: string
-): Promise<{ reviews: GReview[]; average: number; total: number; error: string }> {
+): Promise<{ reviews: GReview[]; average: number; total: number; error: string; completa: boolean }> {
   const out: GReview[] = [];
+  /** L'elenco e' arrivato fino all'ultima pagina. Una pagina che fallisce a
+   *  meta' non mette `error` (vale solo per la prima): senza questo un elenco
+   *  troncato sembrerebbe intero, e le recensioni contestate dopo il taglio
+   *  risulterebbero «tolte» da Google. */
+  let completa = false;
   let average = 0;
   let total = 0;
   let error = "";
@@ -881,14 +886,14 @@ export async function listaRecensioni(
       });
     }
     pageToken = String(j.nextPageToken ?? "");
-    if (!pageToken) break;
+    if (!pageToken) { completa = true; break; }
     if (i === MAX_PAGINE - 1) {
       console.error(
         `[google] recensioni troncate al tetto di ${MAX_PAGINE} pagine (${out.length} lette, totale dichiarato ${total}): alzare MAX_PAGINE.`
       );
     }
   }
-  return { reviews: out, average, total, error };
+  return { reviews: out, average, total, error, completa };
 }
 
 /** Pubblica/aggiorna la risposta del ristorante a una recensione. */
@@ -1097,7 +1102,7 @@ export async function sincronizzaRecensioni(ambito: Ambito): Promise<{
     }
   }
 
-  const { reviews, average, total, error } = await listaRecensioni(token, loc.path);
+  const { reviews, average, total, error, completa } = await listaRecensioni(token, loc.path);
   const nowISO = new Date().toISOString();
 
   // Recensioni gia' note (per rilevare le NUOVE e notificare l'admin).
@@ -1168,6 +1173,26 @@ export async function sincronizzaRecensioni(ambito: Ambito): Promise<{
         );
       }
     }
+  }
+
+  // «TOLTA DA GOOGLE» (#104, 30/11/2026): una recensione contestata che
+  // Google non manda piu' e' stata rimossa. Solo con l'elenco INTERO — un
+  // elenco troncato «toglierebbe» tutto quello che sta dopo il taglio — e
+  // senza la #104 la lettura fallisce e non succede niente.
+  if (completa && !error && !dbError) {
+    try {
+      const presenti = new Set(reviews.map((r) => r.reviewId));
+      const { data: contestate, error: errC } = await leggi("google_reviews", ambito, "review_id")
+        .in("report_state", ["segnalata", "rifiutata", "ricorso"]);
+      const sparite = errC ? [] : (contestate ?? [])
+        .map((x) => String((x as { review_id?: unknown }).review_id ?? ""))
+        .filter((id) => id && !presenti.has(id));
+      if (sparite.length) {
+        await supabaseAdmin.from("google_reviews")
+          .update({ report_state: "tolta", report_at: nowISO })
+          .in("review_id", sparite);
+      }
+    } catch { /* best-effort: al prossimo sync ci riprova */ }
   }
 
   // Voto, numero di recensioni e ultimo sync sono della SCHEDA, quindi del
