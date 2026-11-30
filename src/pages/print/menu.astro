@@ -599,9 +599,11 @@ const teaHead = (s: BevSub) => {
   )}
 
   <!-- ============ AUTRES BOISSONS (famiglie + sotto-categorie) ============ -->
+  <!-- Sempre su un foglio nuovo (30/11/2026): prima, dopo le bottiglie,
+       gli Apéritifs seguivano i Blancs sullo stesso foglio.
+       ⚠️ Il commento sta FUORI da {hasBev && (…)}: dentro l'espressione
+       Astro non lo accetta e il build si ferma. -->
   {hasBev && (
-    <!-- Sempre su un foglio nuovo (30/11/2026): prima, dopo le bottiglie,
-         gli Apéritifs seguivano i Blancs sullo stesso foglio. -->
     <section class="drink-part">
       {gruppiBev.map((fam) => (
         <div class={"fam-block" + (rangoBev(fam) === 5 ? " bev-break" : "")}>
