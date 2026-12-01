@@ -3,13 +3,11 @@ import { msg } from "../../../lib/admin/msgApi";
 import { json } from "../../../lib/rispostaJson";
 import { ambitoDiRichiesta, leggi, inserisci, aggiorna, type Ambito } from "../../../lib/admin/sede";
 import Stripe from "stripe";
-import { resendCliente, mittenteResend, contaEmail } from "../../../lib/emailResend";
-import { motivoInvio } from "../../../lib/esitoEmail";
 import { supabaseAdmin } from "../../../lib/db";
 import { verificaStaff, nonAutorizzato } from "../../../lib/admin/adminAuth";
 import { CLIENT } from "../../../config/client";
 import { K_PRINT_CATALOG, PRINT_DEFAULTS, normalizzaCatalogo, type PrintProduct } from "../../../config/printCatalog";
-import { esc as escP } from "../../../lib/esc"; // l'escape HTML di tutto il progetto (audit 12/11/2026)
+import { avvisaAcquistoMoodd } from "../../../lib/admin/acquistoMoodd";
 
 export const prerender = false;
 
@@ -19,16 +17,14 @@ export const prerender = false;
 // Pagato sullo Stripe di MOODD (MOODD_STRIPE_SECRET_KEY), come i buoni fisici.
 // POST { slug, qty }  → crea la sessione Stripe Checkout, ritorna l'URL
 // PUT  { session_id } → verifica il pagamento (idempotente) + avvisa MOODD
+//                       (contact@restohub.cloud, `lib/admin/acquistoMoodd.ts`)
 // GET                 → "guarigione" dei pending recenti + storico ordini
 
 const MOODD_STRIPE_SECRET_KEY = import.meta.env.MOODD_STRIPE_SECRET_KEY;
 const SITE_URL = process.env.PUBLIC_SITE_URL ?? import.meta.env.PUBLIC_SITE_URL ?? "http://localhost:4321";
-const MOODD_ORDERS_EMAIL = "enquiries@moodd.online";
 
 const moodd = MOODD_STRIPE_SECRET_KEY ? new Stripe(MOODD_STRIPE_SECRET_KEY) : null;
 
-
-const euro = (c: number) => (Math.round(c) / 100).toFixed(2).replace(".", ",") + " €";
 
 /** Legge il catalogo del cliente da app_config (o i default se assente). */
 async function leggiCatalogo(): Promise<PrintProduct[]> {
@@ -46,67 +42,6 @@ async function leggiCatalogo(): Promise<PrintProduct[]> {
   return PRINT_DEFAULTS;
 }
 
-
-/** Riga "etichetta / valore" del riepilogo. */
-function rigaPrint(lab: string, val: string, forte = false): string {
-  return `<tr><td style="padding:9px 0;border-bottom:1px solid #e6e6e2;color:#666;font-size:14px;">${escP(lab)}</td><td style="padding:9px 0;border-bottom:1px solid #e6e6e2;color:#111;font-size:${forte ? "16px" : "14px"};text-align:right;font-weight:bold;">${escP(val)}</td></tr>`;
-}
-
-/** Avvisa MOODD via email che è arrivato un ordine di stampa (best-effort).
- *  Destinatario: MOODD, non il ristoratore — resta in francese di proposito. */
-async function avvisaMoodd(o: { label: string; qty: number; amount_cents: number; buyer?: string | null }): Promise<void> {
-  const resend = await resendCliente();
-  const mittente = await mittenteResend();
-  if (!resend || !mittente) return;
-  const accent = "#0e7a5f";
-  const wordmark = `${SITE_URL.replace(/\/$/, "")}/restohub/wordmark.png`;
-  const html = `
-  <div style="font-family:Arial,Helvetica,sans-serif;background:#e8e6e1;padding:30px 14px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;background:#ffffff;border-radius:14px;overflow:hidden;">
-      <tr>
-        <td style="padding:18px 30px;background:${accent};color:#ffffff;font-size:14px;letter-spacing:2px;text-transform:uppercase;font-weight:bold;">Commande Print</td>
-      </tr>
-      <tr>
-        <td style="padding:26px 30px 8px;text-align:center;background:#f6f7f5;border-bottom:1px solid #e6e6e2;">
-          <p style="margin:0;color:#000;font-size:23px;font-weight:bold;">${escP(CLIENT.nome)}</p>
-          <p style="margin:8px 0 18px;color:#555;font-size:14px;">${escP(o.buyer ?? "—")}</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:18px 30px 6px;">
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0">
-            ${rigaPrint("Produit", o.label)}
-            ${rigaPrint("Quantité", String(o.qty))}
-            ${rigaPrint("Montant payé", euro(o.amount_cents), true)}
-          </table>
-          <p style="margin:16px 0 0;color:#7a4a09;background:#fff4e0;border-left:4px solid #d8851b;padding:12px 16px;font-size:14px;border-radius:0 8px 8px 0;">L'adresse de livraison est disponible dans Stripe (MOODD).</p>
-        </td>
-      </tr>
-      <tr>
-        <td style="padding:14px 30px 22px;text-align:center;background:#f6f7f5;border-top:1px solid #e6e6e2;color:#9a9a94;font-size:12px;">
-          Commande Print &middot; ${escP(CLIENT.nome)}
-          <p style="margin:14px 0 0;"><img src="${wordmark}" alt="RestoHub" width="100" style="display:inline-block;width:100px;max-width:40%;height:auto;opacity:0.7;border:0;" /></p>
-        </td>
-      </tr>
-    </table>
-  </div>`;
-  try {
-    // ⚠️ L'esito si guarda: e' l'ordine di stampa che arriva a MOODD, e
-    // se non arriva nessuno stampa niente. Il client di Resend non lancia
-    // niente quando l'API rifiuta (vedi `lib/esitoEmail.ts`).
-    const esito = await resend.emails.send({
-      from: mittente,
-      to: MOODD_ORDERS_EMAIL,
-      subject: `Nouvelle commande Print — ${CLIENT.nome} · ${o.qty}× ${o.label}`,
-      html,
-    });
-    const motivo = motivoInvio(esito);
-    if (motivo) console.error("[print-order] notifica MOODD refus\u00e9e par Resend:", motivo);
-    else contaEmail(1);
-  } catch (e) {
-    console.error("[print-order] notifica MOODD fallita:", e);
-  }
-}
 
 /** Verifica una sessione su Stripe e, se pagata, conferma l'ordine. */
 async function verificaEConferma(sessionId: string, ambito: Ambito): Promise<{ ok: boolean; label?: string; qty?: number; errore?: string }> {
@@ -126,12 +61,20 @@ async function verificaEConferma(sessionId: string, ambito: Ambito): Promise<{ o
   }
   if (session.payment_status !== "paid") return { ok: false, errore: "err.paymentUnconfirmed" };
 
-  const { error } = await aggiorna("print_orders", ambito, { status: "paid", paid_at: new Date().toISOString() })
+  const { data: passate, error } = await aggiorna("print_orders", ambito, { status: "paid", paid_at: new Date().toISOString() })
     .eq("id", riga.id)
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .select("id");
   if (error) return { ok: false, errore: "err.save" };
 
-  await avvisaMoodd({ label: riga.product_label, qty: riga.qty, amount_cents: riga.amount_cents, buyer: riga.buyer_email });
+  // Solo chi ha fatto passare l'ordine a «paid» avvisa: ritorno e guarigione
+  // possono arrivare insieme, e due email sarebbero due fatture.
+  if (passate?.length) {
+    await avvisaAcquistoMoodd({
+      tipo: "print", prodotto: riga.product_label, quantita: riga.qty, importoCents: riga.amount_cents,
+      acquirente: riga.buyer_email, session, ambito,
+    });
+  }
   return { ok: true, label: riga.product_label, qty: riga.qty };
 }
 
