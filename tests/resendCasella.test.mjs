@@ -71,7 +71,7 @@ test("la #95: tabelle con GRANT, contatore solo per il service_role", () => {
 test("nessun file legge piu' la chiave Resend dal .env per conto suo", () => {
   const file = [
     "src/lib/notifications.ts", "src/lib/newsletterSend.ts", "src/lib/admin/dailyBrief.ts",
-    "src/pages/api/admin/print-order.ts", "src/pages/api/admin/docs.ts", "src/pages/api/contact.ts",
+    "src/lib/admin/acquistoMoodd.ts", "src/pages/api/admin/docs.ts", "src/pages/api/contact.ts",
   ];
   for (const f of file) {
     const src = readFileSync(f, "utf8");

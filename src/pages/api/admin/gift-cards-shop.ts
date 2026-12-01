@@ -5,6 +5,8 @@ import Stripe from "stripe";
 import { supabaseAdmin } from "../../../lib/db";
 import { verificaStaff, nonAutorizzato } from "../../../lib/admin/adminAuth";
 import { CLIENT } from "../../../config/client";
+import { ambitoDiRichiesta, type Ambito } from "../../../lib/admin/sede";
+import { avvisaAcquistoMoodd } from "../../../lib/admin/acquistoMoodd";
 
 export const prerender = false;
 
@@ -30,12 +32,12 @@ const moodd = MOODD_STRIPE_SECRET_KEY ? new Stripe(MOODD_STRIPE_SECRET_KEY) : nu
 
 
 /** Verifica una sessione su Stripe e, se pagata, conferma l'ordine. */
-async function verificaEConferma(sessionId: string): Promise<{ ok: boolean; qty?: number; errore?: string }> {
+async function verificaEConferma(sessionId: string, ambito: Ambito): Promise<{ ok: boolean; qty?: number; errore?: string }> {
   if (!moodd) return { ok: false, errore: "err.stripeMoodd" };
 
   const { data: riga } = await supabaseAdmin
     .from("gift_card_orders")
-    .select("id, qty, status")
+    .select("id, qty, amount_cents, buyer_email, status")
     .eq("stripe_session_id", sessionId)
     .maybeSingle();
   if (!riga) return { ok: false, errore: "err.orderNotFound" };
@@ -49,12 +51,20 @@ async function verificaEConferma(sessionId: string): Promise<{ ok: boolean; qty?
   }
   if (session.payment_status !== "paid") return { ok: false, errore: "err.paymentUnconfirmed" };
 
-  const { error } = await supabaseAdmin
+  const { data: passate, error } = await supabaseAdmin
     .from("gift_card_orders")
     .update({ status: "paid" })
     .eq("id", riga.id)
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .select("id");
   if (error) return { ok: false, errore: "err.save" };
+  // L'avviso a MOODD (01/12/2026) solo da chi ha confermato davvero.
+  if (passate?.length) {
+    await avvisaAcquistoMoodd({
+      tipo: "bons", prodotto: "Bons cadeaux imprimés", quantita: riga.qty,
+      importoCents: Number(riga.amount_cents ?? 0), acquirente: riga.buyer_email ?? session.customer_email ?? null, session, ambito,
+    });
+  }
   return { ok: true, qty: riga.qty };
 }
 
@@ -130,7 +140,7 @@ export const PUT: APIRoute = async ({ request }) => {
   }
   if (!body.session_id) return json({ error: await msg("err.sessionId") }, 400);
 
-  const esito = await verificaEConferma(body.session_id);
+  const esito = await verificaEConferma(body.session_id, await ambitoDiRichiesta(request, staff));
   if (!esito.ok) return json({ error: await msg(esito.errore ?? "err.save") }, 409);
   return json({ ok: true, qty: esito.qty });
 };
@@ -146,8 +156,9 @@ export const GET: APIRoute = async ({ request }) => {
     .select("stripe_session_id")
     .eq("status", "pending")
     .gte("created_at", dalle);
+  const ambito = await ambitoDiRichiesta(request, staff);
   for (const r of pendenti ?? []) {
-    if (r.stripe_session_id) await verificaEConferma(r.stripe_session_id);
+    if (r.stripe_session_id) await verificaEConferma(r.stripe_session_id, ambito);
   }
 
   const { data: acquisti } = await supabaseAdmin

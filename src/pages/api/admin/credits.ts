@@ -5,6 +5,8 @@ import Stripe from "stripe";
 import { supabaseAdmin } from "../../../lib/db";
 import { verificaStaff, nonAutorizzato } from "../../../lib/admin/adminAuth";
 import { CLIENT } from "../../../config/client";
+import { ambitoDiRichiesta, type Ambito } from "../../../lib/admin/sede";
+import { avvisaAcquistoMoodd } from "../../../lib/admin/acquistoMoodd";
 
 export const prerender = false;
 
@@ -32,7 +34,7 @@ const moodd = MOODD_STRIPE_SECRET_KEY ? new Stripe(MOODD_STRIPE_SECRET_KEY) : nu
 
 
 /** Verifica una sessione su Stripe e, se pagata, attiva i crediti. */
-async function verificaEAccredita(sessionId: string): Promise<{ ok: boolean; credits?: number; errore?: string }> {
+async function verificaEAccredita(sessionId: string, ambito: Ambito): Promise<{ ok: boolean; credits?: number; errore?: string }> {
   if (!moodd) return { ok: false, errore: "err.stripeMoodd" };
 
   const { data: riga } = await supabaseAdmin
@@ -54,12 +56,21 @@ async function verificaEAccredita(sessionId: string): Promise<{ ok: boolean; cre
   }
 
   // Idempotenza: aggiorna solo se ancora pending
-  const { error } = await supabaseAdmin
+  const { data: passate, error } = await supabaseAdmin
     .from("newsletter_credits")
     .update({ status: "paid" })
     .eq("id", riga.id)
-    .eq("status", "pending");
+    .eq("status", "pending")
+    .select("id, pack, amount_cents");
   if (error) return { ok: false, errore: "err.save" };
+  // L'avviso a MOODD (01/12/2026) solo da chi ha accreditato davvero.
+  const fatta = passate?.[0] as { pack?: string; amount_cents?: number } | undefined;
+  if (fatta) {
+    await avvisaAcquistoMoodd({
+      tipo: "crediti", prodotto: `Crédits newsletter ${fatta.pack ?? `+${riga.credits}`}`, quantita: 1,
+      importoCents: Number(fatta.amount_cents ?? 0), acquirente: session.customer_email ?? null, session, ambito,
+    });
+  }
   return { ok: true, credits: riga.credits };
 }
 
@@ -132,7 +143,7 @@ export const PUT: APIRoute = async ({ request }) => {
   }
   if (!body.session_id) return json({ error: await msg("err.sessionId") }, 400);
 
-  const esito = await verificaEAccredita(body.session_id);
+  const esito = await verificaEAccredita(body.session_id, await ambitoDiRichiesta(request, staff));
   if (!esito.ok) return json({ error: await msg(esito.errore ?? "err.save") }, 409);
   return json({ ok: true, credits: esito.credits });
 };
@@ -150,9 +161,10 @@ export const GET: APIRoute = async ({ request }) => {
     .eq("status", "pending")
     .gte("created_at", dalle);
   let recuperati = 0;
+  const ambito = await ambitoDiRichiesta(request, staff);
   for (const r of pendenti ?? []) {
     if (!r.stripe_session_id) continue;
-    const esito = await verificaEAccredita(r.stripe_session_id);
+    const esito = await verificaEAccredita(r.stripe_session_id, ambito);
     if (esito.ok) recuperati += esito.credits ?? 0;
   }
 
