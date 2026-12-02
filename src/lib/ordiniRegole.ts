@@ -491,3 +491,56 @@ export function prossimaApertura(cfg: OrariDelGiorno | null | undefined, hhmm: s
   const m = Math.min(...aperture);
   return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
+
+/* ───────── Un tavolo, un ticket — anche senza la seduta (02/12/2026) ─────────
+ *
+ * Gli ordini della stessa seduta stanno in un ticket (`reservation_id`). Ma la
+ * seduta si puo' perdere: cancellare un walk-in dalla pagina Réservations
+ * mette `reservation_id` a NULL negli ordini (`on delete set null`, #82). A
+ * Educazione (29/11 e 01/12) M14, M5 + M6, M12 erano finiti cosi', ognuno
+ * spezzato in due card: la cena e, venti minuti dopo, il caffe'.
+ *
+ * Senza seduta si uniscono gli ordini dello STESSO tavolo (stessa etichetta)
+ * che si seguono a meno di `UNISCI_SENZA_SEDUTA_MIN` minuti l'uno dall'altro.
+ * Con la seduta vale sempre la seduta: due gruppi diversi allo stesso tavolo
+ * nella stessa sera restano due ticket.
+ */
+export const UNISCI_SENZA_SEDUTA_MIN = 90;
+
+export interface OrdineDaRaggruppare {
+  id: string;
+  service?: unknown;
+  reservation_id?: string | null;
+  payment_method?: string | null;
+  table_label?: string | null;
+  created_at: string;
+}
+
+/** La chiave del ticket per ogni ordine (id → chiave). */
+export function chiaviTicket(ordini: OrdineDaRaggruppare[], gapMin = UNISCI_SENZA_SEDUTA_MIN): Map<string, string> {
+  const chiavi = new Map<string, string>();
+  const senzaSeduta: OrdineDaRaggruppare[] = [];
+  for (const o of ordini) {
+    if (!alTavolo(o.service) || o.payment_method === "tab") chiavi.set(o.id, `o:${o.id}`);
+    else if (o.reservation_id) chiavi.set(o.id, `r:${o.reservation_id}`);
+    else if ((o.table_label ?? "").trim()) senzaSeduta.push(o);
+    else chiavi.set(o.id, `o:${o.id}`);
+  }
+  const tempo = (o: OrdineDaRaggruppare) => Date.parse(o.created_at) || 0;
+  const perTavolo = new Map<string, OrdineDaRaggruppare[]>();
+  for (const o of senzaSeduta) {
+    const t = (o.table_label ?? "").trim().toLowerCase();
+    perTavolo.set(t, [...(perTavolo.get(t) ?? []), o]);
+  }
+  for (const [t, lista] of perTavolo) {
+    lista.sort((a, b) => tempo(a) - tempo(b));
+    let chiave = "";
+    let prima = -Infinity;
+    for (const o of lista) {
+      if (!chiave || tempo(o) - prima > gapMin * 60_000) chiave = `t:${t}:${o.id}`;
+      chiavi.set(o.id, chiave);
+      prima = tempo(o);
+    }
+  }
+  return chiavi;
+}

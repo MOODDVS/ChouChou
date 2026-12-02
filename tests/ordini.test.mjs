@@ -861,3 +861,29 @@ test("i completati dello stesso tavolo stanno in UN ticket, come quando erano ap
   assert.match(pag, /lista\.filter\(\(o\) => o\.status !== "cancelled"\)\.reduce/);
   assert.match(pag, /<div class="grp-piede"><span class="cf-acts">\$\{refundIco\}\$\{rollbackFatto\}/);
 });
+
+test("senza seduta (walk-in cancellato): stesso tavolo a breve distanza = un ticket", async () => {
+  const { chiaviTicket, UNISCI_SENZA_SEDUTA_MIN } = await import("../src/lib/ordiniRegole.ts");
+  assert.equal(UNISCI_SENZA_SEDUTA_MIN, 90);
+  // I dati veri di Educazione, 29/11 e 01/12/2026.
+  const o = (id, label, ora, rid = null, extra = {}) =>
+    ({ id, service: "table", payment_method: "onsite", table_label: label, reservation_id: rid, created_at: ora, ...extra });
+  const k = chiaviTicket([
+    o("a", "M14", "2026-11-29T11:50:00Z"), o("b", "M14", "2026-11-29T12:08:00Z"),
+    o("c", "M5 + M6", "2026-11-29T12:21:00Z"), o("d", "M5 + M6", "2026-11-29T12:46:00Z"),
+    o("e", "M14", "2026-11-29T19:00:00Z"),                       // la sera: un'altra tavolata
+    o("f", "M15", "2026-11-29T19:20:00Z", "s1"), o("g", "M15", "2026-11-29T20:07:00Z", "s2"), // due sedute vere
+    o("h", "M1", "2026-11-29T19:15:00Z", "s3"), o("i", "M1", "2026-11-29T20:48:00Z", "s3"),
+    o("j", "", "2026-11-29T12:00:00Z"),
+    o("k", "M2", "2026-11-29T12:00:00Z", null, { payment_method: "tab" }),
+    { id: "l", service: "pickup", payment_method: "onsite", table_label: null, reservation_id: null, created_at: "2026-11-29T12:00:00Z" },
+  ]);
+  assert.equal(k.get("a"), k.get("b"), "M14 pranzo: un ticket");
+  assert.equal(k.get("c"), k.get("d"), "M5 + M6: un ticket");
+  assert.notEqual(k.get("a"), k.get("e"), "M14 la sera: piu' di 90 minuti dopo, un'altra tavolata");
+  assert.notEqual(k.get("f"), k.get("g"), "con la seduta vale la seduta");
+  assert.equal(k.get("h"), k.get("i"), "stessa seduta anche oltre 90 minuti");
+  assert.equal(k.get("j"), "o:j", "senza tavolo: da solo");
+  assert.equal(k.get("k"), "o:k", "il conto aperto ha la sua scheda");
+  assert.equal(k.get("l"), "o:l", "l'asporto non si unisce");
+});

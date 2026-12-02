@@ -420,7 +420,7 @@ const ORD = nudo("src/pages/admin/orders.astro");
 test("il semaforo dei ritardatari tace al tavolo", () => {
   // La regola e' una sola, condivisa col server: `alTavolo` sta in
   // ordiniRegole.ts, che non importa niente e quindi gira anche nel browser.
-  assert.match(ORD, /import \{ alTavolo(, aConsegna)? \} from "\.\.\/\.\.\/lib\/ordiniRegole"/,
+  assert.match(ORD, /import \{ alTavolo(, aConsegna)?(, chiaviTicket)? \} from "\.\.\/\.\.\/lib\/ordiniRegole"/,
     "la pagina decide il servizio da sola: due meta' della stessa regola si allontanano");
   assert.match(ORD, /function ncLivelloRitardo\(pickupIso: string, status: string, servizio\?: string \| null\)/);
   assert.match(ORD, /if \(alTavolo\(servizio\)\) return 0;/);
