@@ -1293,7 +1293,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       /* ⚠️ `ordiniRegole` non importa NIENTE: per questo si puo' portare nel
          browser. Il servizio lo decide una regola sola, condivisa con il
          server — scritta due volte, le due meta' si allontanano. */
-      import { alTavolo, aConsegna } from "../../lib/ordiniRegole";
+      import { alTavolo, aConsegna, chiaviTicket } from "../../lib/ordiniRegole";
       import { indirizzoDaRiga, rigaIndirizzo, linkMappa } from "../../lib/consegnaRegole";
       import { adminT, ADMIN_LOCALE, type AdminLang } from "../../i18n/adminClient";
       /* ⚠️ I conti dei soldi NON si riscrivono qui: la colonna della Accueil,
@@ -1904,13 +1904,17 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       /** Il gruppo che sta scegliendo contanti / carta. */
       let incassaGrp: string | null = null;
 
+      /* La chiave del ticket: la seduta, o — se la seduta e' stata cancellata —
+         lo stesso tavolo a breve distanza (`chiaviTicket`, 02/12/2026). Si
+         calcola sulla lista intera e si ricorda: `gruppoHTML` la rilegge. */
+      const chiaviOra = new Map<string, string>();
       function chiaveGruppo(o: Order): string {
-        return alTavolo(o.service) && o.reservation_id && o.payment_method !== "tab"
-          ? `r:${o.reservation_id}`
-          : `o:${o.id}`;
+        return chiaviOra.get(o.id) ?? `o:${o.id}`;
       }
       function raggruppa(lista: Order[]): Order[][] {
         const gruppi = new Map<string, Order[]>();
+        const nuove = chiaviTicket(lista);
+        for (const [id, k] of nuove) chiaviOra.set(id, k);
         for (const o of lista) {
           const k = chiaveGruppo(o);
           gruppi.set(k, [...(gruppi.get(k) ?? []), o]);
