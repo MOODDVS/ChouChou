@@ -406,6 +406,10 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       .grp-ord.is-open .grp-giu { transform: rotate(180deg); }
       .grp-corpo { padding: 0 0.8rem 0.8rem; }
       .grp-corpo .items { margin-top: 0; border-top: none; }
+      /* I gesti di un ordine chiuso dentro il tavolo (rimetti in corso, rimborsa). */
+      .grp-piede { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; margin-top: 0.6rem; }
+      .grp-piede .cf-acts { margin-left: auto; }
+      .grp-stato.is-off { background: transparent; color: #ff6b6b; border: 1px solid #ff6b6b; }
       .card-gruppo > .actions > .act-row { flex: 1; }
       .card-gruppo .grp-incassa, .card-gruppo > .actions .btn-done { flex: 1; }
       /* Tre scelte (contanti, carta, QR): piu' strette, il testo non si taglia.
@@ -1756,9 +1760,12 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
         const btnRimborso = (mostra: boolean) =>
           mostra && residuo > 0 && incassoStripe ? `<button class="btn-tondo btn-refund-ico" type="button" data-id="${o.id}" data-act="refund" data-residuo="${residuo}" title="${tr("ord.refund")}" aria-label="${tr("ord.refund")}">${ICON_REFUND}</button>` : "";
         const refundIco = btnRimborso(o.status === "done");
+        // «Rimetti in corso» del completato: uno solo, usato dal piede della
+        // card e dalla riga dell'ordine dentro un tavolo chiuso.
+        const rollbackFatto = `<button class="btn-tondo btn-rollback" type="button" data-id="${o.id}" data-act="rollback" title="${tr("ord.putBack")}" aria-label="${tr("ord.putBack")}">${ICON_ROLLBACK}</button>`;
         const rollback =
           o.status === "done"
-            ? `<div class="card-foot"><span class="tag tag-done">${tr("ord.terminee")}</span><span class="cf-acts">${refundIco}<button class="btn-tondo btn-rollback" type="button" data-id="${o.id}" data-act="rollback" title="${tr("ord.putBack")}" aria-label="${tr("ord.putBack")}">${ICON_ROLLBACK}</button></span></div>`
+            ? `<div class="card-foot"><span class="tag tag-done">${tr("ord.terminee")}</span><span class="cf-acts">${refundIco}${rollbackFatto}</span></div>`
             : "";
         // Ordini ANNULÉS pagati con Stripe: rimborso (totale o parziale).
         // Stato rimborso: BARRA in fondo (refundBar), non piu' tag in alto.
@@ -1827,7 +1834,16 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
            STRINGA, e un commento in stile Astro dentro un template literal non
            e' un commento — finisce scritto nella pagina come testo. */
         if (inGruppo) {
-          return `<div class="items">${itemsHTML}</div>${noteHTML}${diffBar}${refundBar}${diffRefundBtn}${actions}`;
+          // Dentro un tavolo chiuso (02/12/2026) ogni ordine tiene i suoi
+          // gesti: rimetterlo in corso, rimborsarlo. In una riga in fondo, non
+          // nel piede assoluto della card (quello e' del tavolo).
+          const piedeOrdine =
+            o.status === "done"
+              ? `<div class="grp-piede"><span class="cf-acts">${refundIco}${rollbackFatto}</span></div>`
+              : o.status === "cancelled"
+                ? `<div class="grp-piede"><span class="tag tag-cancel">${tr("ord.annulee")}</span><span class="cf-acts">${refundBtn}${rollbackAnnullato}</span></div>`
+                : "";
+          return `<div class="items">${itemsHTML}</div>${noteHTML}${diffBar}${refundBar}${diffRefundBtn}${actions}${piedeOrdine}`;
         }
         const barraParziale = parziale > 0 ? barraParzialeHTML(parziale, Math.max(0, o.total_cents - parziale)) : "";
         const cardCls =
@@ -1906,7 +1922,12 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
         const key = chiaveGruppo(lista[0]);
         const ultimo = lista[lista.length - 1];
         const aperto = grpAperto.has(key) ? grpAperto.get(key) : ultimo.id;
-        const totale = lista.reduce((n, o) => n + (Number(o.total_cents) || 0), 0);
+        // Un tavolo CHIUSO (02/12/2026): tutti gli ordini completati o annullati.
+        // Sta fra «Completati e annullati», un ticket solo come quando era aperto.
+        const chiuso = lista.every((o) => o.status === "done" || o.status === "cancelled");
+        const tuttiAnnullati = lista.every((o) => o.status === "cancelled");
+        // Gli annullati non contano nel totale del tavolo.
+        const totale = lista.filter((o) => o.status !== "cancelled").reduce((n, o) => n + (Number(o.total_cents) || 0), 0);
         const daIncassare = lista.filter((o) => o.status === "pending" && o.payment_method === "onsite");
         // Il pagato in parte dal palmare (uguale su ogni ordine della seduta).
         const parzialeG = Math.max(0, Math.round(Number(daIncassare[0]?.parziale_cents ?? 0)));
@@ -1921,6 +1942,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
         const sezioni = lista.map((o, i) => {
           const si = aperto === o.id;
           const pronto = Boolean(o.ready_at) || o.status === "done";
+          const annullato = o.status === "cancelled";
           const art = piattiVeri(o.items).reduce((n, x) => n + (Number(x.qty) || 0), 0);
           return `
             <div class="grp-ord${si ? " is-open" : ""}">
@@ -1928,7 +1950,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
                 <span class="grp-n">${esc(tr("ord.nth").replace("{n}", String(i + 1)))}</span>
                 <span class="grp-tot">${euro(o.total_cents)}</span>
                 <span class="grp-meta">${esc(oraBrussels(o.created_at))} · ${esc(tr("ord.nArt").replace("{n}", String(art)))}</span>
-                <span class="grp-stato${pronto ? " is-ok" : ""}">${esc(pronto ? tr("ord.readyDone") : tr("ord.inKitchen"))}</span>
+                <span class="grp-stato${annullato ? " is-off" : pronto ? " is-ok" : ""}">${esc(annullato ? tr("ord.annulee") : pronto ? tr("ord.readyDone") : tr("ord.inKitchen"))}</span>
                 <svg class="grp-giu" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
               </button>
               ${si ? `<div class="grp-corpo">${cardHTML(o, true)}</div>` : ""}
@@ -1948,9 +1970,9 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
                </div></div>`;
         const langBadge = ultimo.lang ? `<span class="badge">${esc(ultimo.lang)}</span>` : "";
         return `
-          <div class="card card-gruppo" data-id="${ultimo.id}" data-gruppo="${esc(key)}">
+          <div class="card card-gruppo${chiuso ? (tuttiAnnullati ? " off" : " done") : ""}" data-id="${ultimo.id}" data-gruppo="${esc(key)}">
             <div class="card-nastro card-nastro--sala"><span>${esc(tr("ord.room"))}${ultimo.table_label ? ` · ${esc(ultimo.table_label)}` : ""}</span></div>
-            <div class="card-stato">${tag}</div>
+            ${chiuso ? "" : `<div class="card-stato">${tag}</div>`}
             <div class="card-top">
               <div class="ct-left"><span class="time time-tavolo" title="${tr("ord.atTable")}">${esc(ultimo.table_label || tr("ord.room"))}</span></div>
               <span class="ct-right"><span class="total">${euro(totale)}</span></span>
@@ -1962,6 +1984,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
             <div class="grp-lista">${sezioni}</div>
             ${parzialeG > 0 ? barraParzialeHTML(parzialeG, resto) : ""}
             ${piede}
+            ${chiuso ? `<div class="card-foot"><span class="tag ${tuttiAnnullati ? "tag-cancel" : "tag-done"}">${tr(tuttiAnnullati ? "ord.annulee" : "ord.terminee")}</span></div>` : ""}
           </div>`;
       }
 
@@ -2245,7 +2268,9 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
              nastro di ogni card (`alTavolo`, la stessa regola del ticket). */
           // Un tavolo, un ticket: gli ordini della stessa seduta insieme.
           gridEl.innerHTML = raggruppa(attivi).map(gruppoHTML).join("");
-          gridDoneEl.innerHTML = spenti.map((o) => cardHTML(o)).join("");
+          // Anche i completati: un tavolo, un ticket (02/12/2026). Prima ogni
+          // ordine della stessa seduta era una card a se'.
+          gridDoneEl.innerHTML = raggruppa(spenti).map(gruppoHTML).join("");
           doneTitleEl.style.display = spenti.length > 0 ? "block" : "none";
         }
 
