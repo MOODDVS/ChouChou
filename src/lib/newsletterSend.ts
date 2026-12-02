@@ -14,8 +14,10 @@ import { linksSocial, type LinkSocial } from "./links";
 // e hanno i loro test. Qui resta l'invio, che un test non puo' provare.
 import {
   filtraRubrica, parseSegment, lingueNewsletter, GRUPPI,
+  daInviare, NEWS_GIA_GIORNI,
   type LinguaNews, type GruppoNews, type Profilo,
 } from "./newsletterRegole";
+import type { Resend } from "resend";
 // Il motivo di un rifiuto e' una regola di Resend, non della newsletter:
 // vive in `esitoEmail.ts` e la usano anche le email transazionali.
 import { motivoInvio } from "./esitoEmail";
@@ -458,7 +460,53 @@ async function logInvio(riga: { subject: string; count: number; image_url?: stri
   }
 }
 
-export type EsitoInvio = { ok: true; sent: number } | { ok: false; error: string; status: number };
+export type EsitoInvio =
+  | { ok: true; sent: number; gia?: number; nonValidi?: string[] }
+  | { ok: false; error: string; status: number };
+
+/**
+ * CHI HA GIA' RICEVUTO QUESTA NEWSLETTER (stesso oggetto, ultimi
+ * `NEWS_GIA_GIORNI` giorni), letto da Resend stesso: e' l'unico che sa a chi
+ * e' partita davvero, anche quando l'invio si e' fermato a meta' (01/12/2026,
+ * Regina: 700 su 1690). Rilanciare manda solo a chi manca.
+ *
+ * `null` = Resend non ha risposto: il chiamante decide se e' prudente
+ * continuare.
+ */
+async function giaRicevuta(resend: Resend, subject: string): Promise<Set<string> | null> {
+  const soglia = Date.now() - NEWS_GIA_GIORNI * 86_400_000;
+  const oggetto = subject.trim();
+  const fatti = new Set<string>();
+  let dopo: string | undefined;
+  // Tetto: 200 pagine da 100 = 20 000 email degli ultimi giorni.
+  for (let pagina = 0; pagina < 200; pagina++) {
+    const r = await resend.emails.list(dopo ? { limit: 100, after: dopo } : { limit: 100 });
+    if (r.error || !r.data) return null;
+    const righe = r.data.data ?? [];
+    let vecchie = false;
+    for (const m of righe) {
+      if (Date.parse(m.created_at) < soglia) { vecchie = true; continue; }
+      if ((m.subject ?? "").trim() !== oggetto) continue;
+      if (m.last_event === "failed" || m.last_event === "canceled") continue;
+      for (const to of m.to ?? []) fatti.add(String(to).trim().toLowerCase());
+    }
+    if (vecchie || !r.data.has_more || righe.length === 0) break;
+    dopo = righe[righe.length - 1].id;
+    await new Promise((res) => setTimeout(res, 550)); // il limite di Resend: 2 richieste al secondo
+  }
+  return fatti;
+}
+
+/** C'e' gia' stato un invio con questo oggetto negli ultimi giorni (dal nostro log). */
+async function giaTentata(subject: string): Promise<boolean> {
+  try {
+    const dal = new Date(Date.now() - NEWS_GIA_GIORNI * 86_400_000).toISOString();
+    const { data } = await supabaseAdmin.from("newsletter_log").select("id").eq("subject", subject).gte("created_at", dal).limit(1);
+    return Boolean(data?.length);
+  } catch {
+    return false;
+  }
+}
 
 /** Invio reale al SEGMENTO scelto, nel limite della quota (incluse + crediti).
  *  Batch Resend da 100 con pausa; il log registra sempre quanto è partito. */
@@ -478,9 +526,25 @@ export async function inviaNewsletter(contenuto: ContenutoNews, lang: LinguaNews
   const [logoUrl, social, image_url] = await Promise.all([
     logoNewsletter(tema.isDark), linksSocial(), immagineEmail(contenuto.image_url, tema.card),
   ]);
-  const { lista: dest } = await destinatariSegmento(lang, group);
+  const { lista: tutti } = await destinatariSegmento(lang, group);
+  if (tutti.length === 0) return { ok: false, error: "Aucun destinataire dans ce groupe", status: 400 };
 
-  if (dest.length === 0) return { ok: false, error: "Aucun destinataire dans ce groupe", status: 400 };
+  // ⚠️ Chi l'ha gia' ricevuta non la riceve due volte (invio ripreso dopo un
+  // arresto). Se Resend non risponde e c'e' gia' stato un invio con questo
+  // oggetto, si FERMA: meglio aspettare che mandarla due volte a centinaia
+  // di persone.
+  let gia = await giaRicevuta(resend, contenuto.subject);
+  if (gia === null) {
+    if (await giaTentata(contenuto.subject)) {
+      return { ok: false, error: "Impossible de vérifier qui a déjà reçu cette newsletter (Resend ne répond pas). Réessayez dans quelques minutes.", status: 503 };
+    }
+    gia = new Set();
+  }
+  const { lista: dest, nonValidi, gia: giaN } = daInviare(tutti, gia);
+  if (nonValidi.length) console.warn(`[newsletter] ${nonValidi.length} adresse(s) invalide(s) sautée(s):`, nonValidi.join(", "));
+  if (dest.length === 0) {
+    return { ok: false, error: giaN ? `Déjà envoyée : les ${giaN} destinataires de ce groupe l'ont reçue.` : "Aucune adresse valide dans ce groupe", status: 400 };
+  }
   if (dest.length > quota.total_remaining) {
     return {
       ok: false,
@@ -505,6 +569,21 @@ export async function inviaNewsletter(contenuto: ContenutoNews, lang: LinguaNews
       // rende `{ data, error }`. Senza questo controllo un lotto rifiutato
       // contava come partito, scalava la quota e non arrivava a nessuno.
       const motivo = motivoInvio(esito);
+      if (motivo && /invalid|validation/i.test(motivo)) {
+        // Resend rifiuta il LOTTO intero per un indirizzo che non gli va
+        // (anche se il nostro controllo lo lascia passare): si rimanda il
+        // lotto una email alla volta, e si salta solo quella rifiutata.
+        for (const m of lotto) {
+          const uno = await resend.emails.send(m);
+          const perche = motivoInvio(uno);
+          if (!perche) inviateOra++;
+          else if (/invalid|validation/i.test(perche)) nonValidi.push(m.to);
+          else throw new Error(perche);
+          await new Promise((r) => setTimeout(r, 550));
+        }
+        if (i + 100 < dest.length) await new Promise((r) => setTimeout(r, 700));
+        continue;
+      }
       if (motivo) throw new Error(motivo);
       inviateOra += lotto.length;
       if (i + 100 < dest.length) await new Promise((r) => setTimeout(r, 700));
@@ -515,9 +594,9 @@ export async function inviaNewsletter(contenuto: ContenutoNews, lang: LinguaNews
     if (inviateOra > 0) {
       await logInvio({ subject: contenuto.subject, count: inviateOra, image_url: contenuto.image_url || null, message: contenuto.message || null, segment: `${lang}:${group}`, btn_label: contenuto.btn_label || null, btn_url: contenuto.btn_url || null, btn2_label: contenuto.btn2_label || null, btn2_url: contenuto.btn2_url || null });
     }
-    return { ok: false, error: `Envoi interrompu après ${inviateOra} emails. Réessayez plus tard.`, status: 502 };
+    return { ok: false, error: `Envoi interrompu après ${inviateOra} emails. Renvoyez la même newsletter plus tard : ceux qui l'ont déjà reçue seront sautés.`, status: 502 };
   }
 
   await logInvio({ subject: contenuto.subject, count: inviateOra, image_url: contenuto.image_url || null, message: contenuto.message || null, segment: `${lang}:${group}`, btn_label: contenuto.btn_label || null, btn_url: contenuto.btn_url || null, btn2_label: contenuto.btn2_label || null, btn2_url: contenuto.btn2_url || null });
-  return { ok: true, sent: inviateOra };
+  return { ok: true, sent: inviateOra, gia: giaN, nonValidi };
 }

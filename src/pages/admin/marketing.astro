@@ -1725,7 +1725,12 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
               nErr.textContent = j.error ?? tr("ord.errShort");
               return;
             }
-            toast(tr("mk.newsSentTo").replace("{n}", String(j.sent)));
+            // Ripresa dopo un arresto (01/12/2026): chi l'aveva gia' ricevuta e
+            // gli indirizzi che Resend rifiuta si dicono, non si contano.
+            let fatto = tr("mk.newsSentTo").replace("{n}", String(j.sent));
+            if (j.gia) fatto += " · " + tr("mk.newsSkipAlready").replace("{n}", String(j.gia));
+            if (j.invalid?.length) fatto += " · " + tr("mk.newsSkipInvalid").replace("{n}", String(j.invalid.length)) + " (" + j.invalid.join(", ") + ")";
+            toast(fatto, false, j.gia || j.invalid?.length ? 9000 : undefined);
             if (draftId) {
               void fetch("/api/admin/newsletter-schedule?id=" + draftId, { method: "POST", headers: { ...headers, "X-Method-Override": "DELETE" } }).then(() => caricaProgrammate());
               draftId = null;
