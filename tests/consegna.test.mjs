@@ -102,7 +102,7 @@ test("il carrello chiede la consegna da solo, non alla pagina del cliente", () =
   assert.match(app, /\(!aConsegna \|\| indirizzoOk\) &&/);
 });
 
-test("email, Slack, conferma e lista leggono la consegna", () => {
+test("email, conferma e lista leggono la consegna", () => {
   const n = nudo("src/lib/notifications.ts");
   assert.match(n, /consegna\?: \{ indirizzo: string; mappa: string; note: string; costo_cents\?: number \} \| null;/);
   assert.equal((n.match(/subject: \(num, ora\) => `/g) ?? []).length, 10, "5 lingue cliente + 5 cucina");
@@ -329,4 +329,10 @@ test("annullo, ritardo e modifica di una consegna parlano di consegna", () => {
   const ord = nudo("src/pages/api/admin/orders.ts");
   assert.equal((ord.match(/consegna: await consegnaDellOrdine\(/g) ?? []).length, 2, "annullo e modifica");
   assert.match(ord, /mancia_cents: await manciaDellOrdine\(/);
+});
+
+test("Slack non c'e' piu' (02/12/2026): nessun avviso ordini fuori da email, ticket e RestoHub", () => {
+  const n = nudo("src/lib/notifications.ts");
+  assert.doesNotMatch(n, /SLACK_WEBHOOK_URL|slackCucina|hooks\.slack\.com/);
+  assert.doesNotMatch(nudo("supabase/MIGRATIONS.md"), /SLACK_WEBHOOK_URL/);
 });

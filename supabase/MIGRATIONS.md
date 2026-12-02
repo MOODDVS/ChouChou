@@ -171,7 +171,6 @@ Manca ancora nel repo: `menu_seed.sql` (i 182 piatti La Molisana — solo per qu
 | `RESEND_API_KEY` | .env + host | Invio email. Ripiego: vale solo se la casella Resend (super admin → Intégrations) non ha una chiave sua (#95) |
 | `RESEND_FROM` | .env + host | Mittente email (dominio verificato). Ripiego del mittente scritto nella casella Resend |
 | `KITCHEN_EMAIL` | .env + host | Fallback email cucina (prio: app_config) |
-| `SLACK_WEBHOOK_URL` | opzionale | Notifica ordini su Slack |
 | `CRON_SECRET` | .env + host | Protegge i cron: /api/cron/daily-brief, /api/cron/newsletter, /api/cron/reservation-reminders |
 | `RESTOHUB_STATO_KEY` | .env + host | La chiave di `/api/restohub/stato`: il riassunto per admin.restohub.cloud (migrazioni, job, Stripe, attivita'). Uguale per tutti i clienti e nell'admin; la scrive `scripts/chiave-stato.sh` del repo RestoHubAdmin. Senza, l'endpoint risponde 503 e il resto funziona. |
 | `GOOGLE_CLIENT_ID` | opzionale (host) | OAuth app **MOODD** (Business Profile API). Serve per il collegamento della scheda Google dall'admin (`admin/google`). Uguale per tutti i clienti; il refresh token del singolo ristoratore finisce in `app_config.google_oauth_refresh`. Redirect da registrare su Google Cloud: `{PUBLIC_SITE_URL}/api/google/callback`. |

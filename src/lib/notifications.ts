@@ -37,7 +37,6 @@ import { esc } from "./esc"; // l'escape HTML di tutto il progetto (audit 12/11/
 // `.env`: arrivano da `emailResend.ts` (casella Resend del super admin, poi
 // `.env`), letti al momento dell'invio (5/11/2026).
 const KITCHEN_EMAIL = import.meta.env.KITCHEN_EMAIL;
-const SLACK_WEBHOOK_URL = import.meta.env.SLACK_WEBHOOK_URL;
 const BCC = "enquiries@moodd.online";
 
 // URL pubblico del sito (per il logo nell'email cliente).
@@ -554,7 +553,6 @@ export async function inviaNotifiche(o: OrdineNotifica): Promise<void> {
   await Promise.allSettled([
     emailCliente(o),
     emailCucina(o),
-    slackCucina(o),
     emailReview(o),
   ]);
 }
@@ -571,7 +569,7 @@ export interface OrdineChanges {
 
 /**
  * Notifiche dopo una MODIFICA di un ordine gia' PAGATO: conferma aggiornata al
- * cliente + ticket aggiornato in cucina (email + Slack). NIENTE email
+ * cliente + ticket aggiornato in cucina (email). NIENTE email
  * recensione: quella e' programmata una volta alla creazione (11:30 del giorno
  * dopo) e richiamarla a ogni modifica creerebbe doppioni.
  */
@@ -580,7 +578,7 @@ export async function inviaModificaOrdine(
   opts: { supplement_url?: string | null; supplement_cents?: number; refund_cents?: number; changes?: OrdineChanges | null } = {}
 ): Promise<void> {
   // Solo email al CLIENTE: se è il ristoratore a modificare l'ordine non serve
-  // rimandargli il ticket cucina né la notifica Slack (l'ha fatto lui).
+  // rimandargli il ticket cucina (l'ha fatto lui).
   await emailModificaCliente(o, opts);
 }
 
@@ -1724,44 +1722,8 @@ export async function inviaAnnulloCucina(o: OrdineNotifica): Promise<void> {
   await emailAnnulloCucina(o);
 }
 
-/** Notifica Slack alla cucina, messaggio strutturato con tutti i dettagli. */
-async function slackCucina(o: OrdineNotifica): Promise<void> {
-  if (!SLACK_WEBHOOK_URL) {
-    console.warn("SLACK_WEBHOOK_URL non configurato: salto Slack");
-    return;
-  }
-  // ⚠️ La sede viene DAL FATTO, come in tutte le altre notifiche: l'ora di
-  // ritiro nel messaggio Slack e' quella del punto che deve preparare.
-  const fuso = await fusoDi(ambitoDiRiga(o.location_id));
-  const { piatti, noteCliente } = separaItems(o);
-  const k = K_TXT[await adminLang().catch(() => "fr" as const)] ?? K_TXT.fr;
-  try {
-    const righe = piatti.map((i) => `• ${i.qty}× ${i.name}`).join("\n");
-    const notaRiga = noteCliente ? `\n*${k.note}:* ${noteCliente}` : "";
-
-    const testo =
-      `🍕 *${k.newOrder} #${o.numero}*\n\n` +
-      `*${k.client}:* ${o.customer_name}\n` +
-      `*${k.phone}:* ${o.customer_phone ?? "—"}\n` +
-      `*${k.email}:* ${o.customer_email}\n` +
-      (o.sala
-        ? `*${o.sala.alBanco ? k.counter : k.table}:* ${o.sala.tavolo || "—"}\n`
-        : o.consegna
-          ? `*${(K_CONSEGNA[await adminLang().catch(() => "fr" as const)] ?? K_CONSEGNA.fr).at}:* ${oraRitiro(o.pickup_time, fuso, await adminLang().catch(() => "fr"))}\n📍 ${o.consegna.indirizzo}${o.consegna.note ? ` — ${o.consegna.note}` : ""}\n`
-          : `*${k.pickupAt}:* ${oraRitiro(o.pickup_time, fuso, await adminLang().catch(() => "fr"))}\n`) +
-      `*${k.payment}:* ${k.paid} ✅\n\n` +
-      `*${k.order}:*\n${righe}${notaRiga}\n\n` +
-      `*${k.total}:* ${euro(o.total_cents)}`;
-
-    await fetch(SLACK_WEBHOOK_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: testo }),
-    });
-  } catch (e) {
-    console.error("Errore Slack:", e);
-  }
-}
+// Slack: tolto il 02/12/2026 (decisione di Enzo, non e' piu' un'integrazione).
+// La cucina riceve email, ticket stampato e suono in RestoHub.
 
 // Testi dell'email di richiesta recensione, nelle due lingue.
 const TXT_REVIEW = {
