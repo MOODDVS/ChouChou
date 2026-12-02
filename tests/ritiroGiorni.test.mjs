@@ -117,7 +117,7 @@ test("il sito manda il giorno scelto e lo azzera cambiando giorno", () => {
 test("le email scrivono il giorno quando non e' oggi", () => {
   const n = nudo("src/lib/notifications.ts");
   assert.match(n, /function oraRitiro\(iso: string, fuso: string, lingua\?: string\)/);
-  // Cliente: nella sua lingua. Cucina e Slack: nella lingua dell'admin.
+  // Cliente: nella sua lingua. Cucina: nella lingua dell'admin (Slack tolto il 02/12/2026).
   assert.ok((n.match(/oraRitiro\(o\.pickup_time, fuso, o\.lang/g) ?? []).length >= 3);
-  assert.ok((n.match(/oraRitiro\(o\.pickup_time, fuso, await adminLang\(\)/g) ?? []).length >= 3);
+  assert.ok((n.match(/oraRitiro\(o\.pickup_time, fuso, await adminLang\(\)/g) ?? []).length >= 2);
 });

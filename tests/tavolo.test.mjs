@@ -2154,7 +2154,7 @@ test("le email dell'ordine dal tavolo parlano di tavolo e di banco, mai di ritir
   // (La consegna si aggiunge in coda: il tavolo resta il primo a decidere.)
   assert.match(n, /const etichettaRiquadro = sala \? \(sala\.alBanco \? ts\.banco : ts\.tavolo\) : (consegna \? tcc\.etichetta : )?t\.pickup;/);
   assert.match(n, /subject: oggetto,/);
-  // Cucina e Slack: in grande il tavolo, non l'ora.
+  // Cucina: in grande il tavolo, non l'ora.
   assert.match(n, /const testaCucina = sala\n\s*\? \(sala\.alBanco \? k\.counter : senzaTavolo \? k\.client : k\.table\)\n\s*: consegna \? kc\.at : k\.pickupAt;/);
   assert.match(n, /subject: oggettoCucina,/);
   assert.equal((n.match(/subjTable: \(num: string, tav: string\) =>/g) ?? []).length, 5);
