@@ -2207,6 +2207,8 @@ const DIZIONARIO: Dizionario = {
   "mk.confirmSend":  { fr: "Confirmer l'envoi à {n} clients ?", en: "Confirm sending to {n} customers?", it: "Confermare l'invio a {n} clienti?", nl: "Verzending naar {n} klanten bevestigen?", es: "¿Confirmar el envío a {n} clientes?" },
   "mk.sending":      { fr: "Envoi…", en: "Sending…", it: "Invio…", nl: "Verzenden…", es: "Enviando…" },
   "mk.newsSentTo":   { fr: "Newsletter envoyée à {n} clients", en: "Newsletter sent to {n} customers", it: "Newsletter inviata a {n} clienti", nl: "Nieuwsbrief verzonden naar {n} klanten", es: "Newsletter enviada a {n} clientes" },
+  "mk.newsSkipAlready": { fr: "{n} l'avaient déjà reçue", en: "{n} had already received it", it: "{n} l'avevano già ricevuta", nl: "{n} hadden hem al ontvangen", es: "{n} ya la habían recibido" },
+  "mk.newsSkipInvalid": { fr: "{n} adresse(s) invalide(s) sautée(s)", en: "{n} invalid address(es) skipped", it: "{n} indirizzi non validi saltati", nl: "{n} ongeldige adres(sen) overgeslagen", es: "{n} dirección(es) no válida(s) omitida(s)" },
   "mk.allLanguages": { fr: "Toutes langues", en: "All languages", it: "Tutte le lingue", nl: "Alle talen", es: "Todos los idiomas" },
   "mk.segNew":       { fr: "Nouveaux", en: "New", it: "Nuovi", nl: "Nieuwe", es: "Nuevos" },
   "mk.segReserved":  { fr: "Ont réservé", en: "Have booked", it: "Hanno prenotato", nl: "Hebben gereserveerd", es: "Han reservado" },

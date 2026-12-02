@@ -128,3 +128,45 @@ export function filtraRubrica(
       return tutti.map(([e]) => e);
   }
 }
+
+// ---------------------------------------------------------------------------
+// INDIRIZZI CHE RESEND ACCETTA, E CHI L'HA GIA' RICEVUTA (01/12/2026).
+//
+// Il caso vero (Regina): 1690 clienti importati dal vecchio modulo, invio
+// fermo dopo 700 email. Resend rifiuta un LOTTO intero (422
+// «Invalid `to` field») se dentro c'e' un indirizzo che non gli piace —
+// lì era «.nathalie.sauze@hotmail.fr», col punto davanti. E rilanciare
+// mandava la newsletter un'altra volta ai primi 700.
+
+/** Un indirizzo che un server di posta accetta: niente punto all'inizio o
+ *  alla fine della parte locale, niente punti doppi, dominio con un TLD. */
+const RE_EMAIL_INVIABILE =
+  /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+)*@[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)*\.[A-Za-z]{2,}$/;
+
+export function emailInviabile(email: string): boolean {
+  return RE_EMAIL_INVIABILE.test(String(email ?? "").trim());
+}
+
+/**
+ * A CHI MANDARE DAVVERO: tolti gli indirizzi che Resend rifiuterebbe e chi
+ * ha gia' ricevuto questa newsletter (stesso oggetto, giorni recenti —
+ * `NEWS_GIA_GIORNI`). L'ordine della rubrica resta quello.
+ */
+export function daInviare(
+  dest: string[],
+  giaRicevuta: ReadonlySet<string>,
+): { lista: string[]; nonValidi: string[]; gia: number } {
+  const lista: string[] = [];
+  const nonValidi: string[] = [];
+  let gia = 0;
+  for (const e of dest) {
+    if (giaRicevuta.has(e.trim().toLowerCase())) { gia++; continue; }
+    if (!emailInviabile(e)) { nonValidi.push(e); continue; }
+    lista.push(e);
+  }
+  return { lista, nonValidi, gia };
+}
+
+/** Quanti giorni indietro si guarda per «l'ha gia' ricevuta». Una newsletter
+ *  ricorrente (ogni settimana) con lo stesso oggetto non si salta. */
+export const NEWS_GIA_GIORNI = 3;

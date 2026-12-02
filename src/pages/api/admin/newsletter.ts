@@ -129,5 +129,5 @@ export const POST: APIRoute = async ({ request }) => {
   // ---- Invio reale al segmento ----
   const esito = await inviaNewsletter(contenuto, lang, group);
   if (!esito.ok) return json({ error: esito.error }, esito.status);
-  return json({ ok: true, sent: esito.sent });
+  return json({ ok: true, sent: esito.sent, gia: esito.gia ?? 0, invalid: esito.nonValidi ?? [] });
 };
