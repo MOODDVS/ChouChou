@@ -851,3 +851,13 @@ test("un ordine gia' pagato non ripete «Payée» accanto a «Prête»", () => {
   const pag = leggi("src/pages/admin/orders.astro");
   assert.match(pag, /const btnIncassa =\s*o\.status === "paid"\s*\? ""/);
 });
+
+test("i completati dello stesso tavolo stanno in UN ticket, come quando erano aperti (02/12/2026)", () => {
+  const pag = leggi("src/pages/admin/orders.astro");
+  assert.match(pag, /gridDoneEl\.innerHTML = raggruppa\(spenti\)\.map\(gruppoHTML\)/, "i completati si mostravano uno per card");
+  // Il tavolo chiuso: card «done» (o «off» se tutto annullato), niente incasso,
+  // gli annullati fuori dal totale, e ogni ordine tiene «rimetti in corso».
+  assert.match(pag, /const chiuso = lista\.every\(\(o\) => o\.status === "done" \|\| o\.status === "cancelled"\)/);
+  assert.match(pag, /lista\.filter\(\(o\) => o\.status !== "cancelled"\)\.reduce/);
+  assert.match(pag, /<div class="grp-piede"><span class="cf-acts">\$\{refundIco\}\$\{rollbackFatto\}/);
+});
