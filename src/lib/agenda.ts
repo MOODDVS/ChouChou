@@ -12,6 +12,8 @@ export interface AgendaEvento {
   body_long_i18n?: Record<string, string> | null;
   image_url: string | null;
   gallery?: string[] | null;
+  /** Bottoni della pagina evento (admin → Réglages → Liens externes). */
+  links?: { label: string; url: string }[] | null;
   date_start: string;
   date_end: string | null;
 }
@@ -65,9 +67,9 @@ async function getAgendaTousNoCache(limite = 40): Promise<AgendaEvento[]> {
   try {
     let res: { data: any[] | null; error: { message?: string } | null } = await supabaseAdmin
       .from("agenda_events")
-      .select("id, title, title_i18n, body, body_i18n, body_long_i18n, image_url, gallery, date_start, date_end")
+      .select("id, title, title_i18n, body, body_i18n, body_long_i18n, image_url, gallery, links, date_start, date_end")
       .eq("active", true);
-    if (res.error && /title_i18n|body_i18n|body_long_i18n|gallery/i.test(res.error.message ?? "")) {
+    if (res.error && /title_i18n|body_i18n|body_long_i18n|gallery|links/i.test(res.error.message ?? "")) {
       res = await supabaseAdmin
         .from("agenda_events")
         .select("id, title, body, image_url, date_start, date_end")
@@ -83,6 +85,9 @@ async function getAgendaTousNoCache(limite = 40): Promise<AgendaEvento[]> {
       body_long_i18n: r.body_long_i18n ?? null,
       image_url: r.image_url ?? null,
       gallery: Array.isArray(r.gallery) ? r.gallery.filter(Boolean) : null,
+      links: Array.isArray(r.links)
+        ? r.links.filter((l: any) => l && typeof l.url === "string" && l.url.trim())
+        : null,
       date_start: r.date_start,
       date_end: r.date_end ?? null,
     }));

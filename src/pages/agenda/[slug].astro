@@ -56,8 +56,24 @@ const reserveUrl = getLocalizedUrl("/reservation", lang);
 const agendaUrl = getLocalizedUrl("/agenda", lang);
 const L = {
   back: en ? "Back to the agenda" : "Retour à l'agenda",
-  book: en ? "Book a table" : "Réserver une table",
 };
+
+// Bottoni: SOLO quelli scelti nell'admin (Réglages → Liens externes), niente
+// «Réserver» d'ufficio (07/12/2026). `#reserver` = la pagina réservation;
+// una pagina del sito resta nella lingua attiva; il resto (PDF, altri siti)
+// si apre in una scheda nuova.
+const bottoni = (ev.links ?? []).map((l) => {
+  const u = l.url.trim();
+  const interno = u === "#reserver" || (u.startsWith("/") && !u.startsWith("//"));
+  return {
+    label: l.label && l.label !== u ? l.label : u === "#reserver" ? (en ? "Book a table" : "Réserver une table") : u,
+    href: u === "#reserver" ? reserveUrl : u.startsWith("/") && !u.startsWith("//") ? getLocalizedUrl(u, lang) : u,
+    esterno: !interno,
+  };
+});
+// Una foto sola nella galleria: a tutta larghezza sotto il testo, intera,
+// invece di un riquadro quadrato solo in mezzo alla pagina.
+const fotoSola = gallery.length === 1 ? gallery[0] : null;
 ---
 
 <Layout title={titre + ", Comptoir Chouchou"} description={metaDesc} ogImage={ev.image_url ?? undefined} lightHeader={true}>
@@ -75,7 +91,13 @@ const L = {
           : (ev.body && <div class="ev-body ev-body--plain">{ev.body}</div>)}
       </div>
 
-      {gallery.length > 0 && (
+      {fotoSola && (
+        <figure class="ev-solo">
+          <img data-posto="css" src={fotoSola} alt={titre} loading="lazy" decoding="async" />
+        </figure>
+      )}
+
+      {gallery.length > 1 && (
         <div class="ev-gallery">
           {gallery.map((src, i) => (
             <a class="ev-gallery__item" href={src} data-idx={i} target="_blank" rel="noopener noreferrer">
@@ -86,10 +108,18 @@ const L = {
       )}
 
 
-      {!passe && <a class="ev-cta" href={reserveUrl}>{L.book} →</a>}
+      {!passe && bottoni.length > 0 && (
+        <div class="ev-ctas">
+          {bottoni.map((b) => (
+            b.esterno
+              ? <a class="ev-cta" href={b.href} target="_blank" rel="noopener noreferrer">{b.label} →</a>
+              : <a class="ev-cta" href={b.href}>{b.label} →</a>
+          ))}
+        </div>
+      )}
     </div>
 
-      {gallery.length > 0 && (
+      {gallery.length > 1 && (
         <div class="ev-lb" id="ev-lb" hidden aria-hidden="true">
           <button type="button" class="ev-lb__x" id="ev-lb-x" aria-label={en ? "Close" : "Fermer"}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
@@ -236,6 +266,15 @@ const L = {
     transition: opacity 0.2s ease;
   }
   .ev-cta:hover { opacity: 0.9; }
+  .ev-ctas { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 2.4rem; }
+  .ev-ctas .ev-cta { margin-top: 0; }
+
+  /* Immagini inserite nel testo lungo dall'admin: mai piu' larghe del testo. */
+  .ev-body :global(img) { display: block; max-width: 100%; height: auto; margin: 1.6rem auto; }
+
+  /* ---------- UNA FOTO SOLA : pleine largeur sous le texte ---------- */
+  .ev-solo { max-width: 920px; margin: clamp(2.4rem, 5vw, 3.4rem) auto 0; }
+  .ev-solo img { display: block; width: 100%; height: auto; }
 
   /* ---------- GALERIE PHOTOS DE L'ÉVÉNEMENT ---------- */
   .ev-gallery {
