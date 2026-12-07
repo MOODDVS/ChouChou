@@ -34,3 +34,8 @@
 .rte-ed [align="center"] { text-align: center; }
 .rte-ed [align="right"] { text-align: right; }
 .rte-ed ul[align="center"], .rte-ed ol[align="center"] { list-style-position: inside; margin-left: 0; }
+
+/* Le immagini della descrizione lunga degli eventi (07/12/2026): mai piu'
+   larghe del riquadro, e si vede quale e' scelta per cancellarla. */
+.rte-ed img { max-width: 100%; height: auto; vertical-align: middle; border-radius: 6px; }
+.rte-ed img:hover { outline: 2px solid color-mix(in srgb, var(--c-accent) 60%, transparent); }

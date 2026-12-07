@@ -172,3 +172,30 @@ test("gli elenchi arrivano nell'email col loro rientro", () => {
   const num = messaggioEmail("<ol><li>Primo</li></ol>", COLORI);
   assert.match(num, /<ol style="/);
 });
+
+// ---- Immagini nella descrizione lunga degli eventi (07/12/2026) ----
+test("le immagini passano solo dove si chiede", () => {
+  const img = '<p><img src="https://x.supabase.co/storage/v1/object/public/menu/noel.webp"></p>';
+  assert.equal(pulisciHtml(img, 5000), "<p></p>", "newsletter: come prima, l'immagine esce");
+  assert.equal(
+    pulisciHtml(img, 5000, { immagini: true }),
+    '<p><img src="https://x.supabase.co/storage/v1/object/public/menu/noel.webp" alt="" loading="lazy"></p>',
+  );
+});
+
+test("⚠️ di un'immagine resta solo src e alt, e src solo https o del sito", () => {
+  const o = { immagini: true };
+  assert.equal(pulisciHtml('<img src="https://a.be/x.jpg" onerror="alert(1)" style="x" alt="Noël">', 5000, o),
+    '<img src="https://a.be/x.jpg" alt="Noël" loading="lazy">');
+  assert.equal(pulisciHtml('<img src="/photos/x.webp">', 5000, o), '<img src="/photos/x.webp" alt="" loading="lazy">');
+  for (const cattivo of ["javascript:alert(1)", "data:image/svg+xml,<svg onload=alert(1)>", "http://a.be/x.jpg", "//evil.com/x.jpg", "x.jpg", ""]) {
+    assert.doesNotMatch(pulisciHtml(`<img src="${cattivo}">ok`, 5000, o), /<img/, cattivo);
+  }
+  assert.equal(pulisciHtml('<img src="https://a.be/x.jpg?a=1&amp;b=2">', 5000, o), '<img src="https://a.be/x.jpg?a=1&amp;b=2" alt="" loading="lazy">');
+  assert.doesNotMatch(pulisciHtml('<img src="https://a.be/x.jpg" alt="a&quot; onload=&quot;x">', 5000, o), /onload="/);
+});
+
+test("l'email non manda immagini nemmeno se arrivassero", () => {
+  const out = messaggioEmail('<p>Ciao <img src="https://a.be/x.jpg"></p>', { testo: "#000", accento: "#f00" });
+  assert.doesNotMatch(out, /<img/);
+});

@@ -175,7 +175,7 @@ const pubLangsJson = JSON.stringify({
       /* Righe link esterni */
       .lk-row { display: flex; gap: 0.5rem; margin-bottom: 0.5rem; align-items: center; }
       .lk-row .lk-label { max-width: 34%; }
-      .lk-del { flex: 0 0 auto; }
+      .lk-del, .lk-asset { flex: 0 0 auto; }
     </style>
     <AdminHead />
   </head>
@@ -254,6 +254,7 @@ const pubLangsJson = JSON.stringify({
           </div>
 
           <label class="f-lab">{t("ag.links")}</label>
+          <p class="f-hint">{t("ag.linksHint")}</p>
           <div id="f-links"></div>
           <button class="btn" id="f-link-add" type="button" style="margin-top:0.4rem">+ {t("ag.linkAdd")}</button>
 
@@ -498,6 +499,9 @@ const pubLangsJson = JSON.stringify({
           lista: tr("rte.lista"), listaNum: tr("rte.listaNum"), centra: tr("rte.centra"),
           link: tr("rte.link"), unlink: tr("rte.unlink"),
           promptLink: tr("rte.linkPrompt"),
+          // Solo qui, non nella newsletter: e' l'agenda che ha la libreria
+          // aperta e un sito che le mostra (07/12/2026).
+          immagine: tr("rte.image"),
         };
 
         const titDef = () => fLangs.querySelector(`.f-tx[data-lang="${PUB.def}"]`) as HTMLInputElement;
@@ -529,7 +533,16 @@ const pubLangsJson = JSON.stringify({
            anche la newsletter. Si ascolta il contenitore e non i riquadri,
            perche' `costruisciCampiLinguaEvento()` li rifa a ogni cambio di
            lingue pubblicate. */
-        collegaRte(fLongLangs, TITOLI_RTE);
+        collegaRte(fLongLangs, TITOLI_RTE, {
+          // Il tasto immagine apre la stessa libreria della foto e della
+          // galleria (con il suo «+ Ajouter»): l'immagine torna da
+          // `imgpick:pick`, piu' sotto, e va dove era il cursore.
+          sceltaImmagine: (inserisci) => {
+            rteInserisci = inserisci;
+            pickTarget = "rte";
+            window.dispatchEvent(new CustomEvent("imgpick:open"));
+          },
+        });
 
         // Tab della colonna destra (Descrizione / Galleria / Impostazioni)
         const evTabs = document.getElementById("ev-tabs") as HTMLDivElement;
@@ -542,7 +555,12 @@ const pubLangsJson = JSON.stringify({
 
         let editId: string | null = null;
         let galleria: string[] = [];
-        let pickTarget: "main" | "gallery" = "main";
+        /* Chi aspetta l'indirizzo dalla libreria: la foto, la galleria, un
+           editor della descrizione (con la sua funzione che inserisce) o il
+           campo URL di un bottone. */
+        let pickTarget: "main" | "gallery" | "rte" | "link" = "main";
+        let rteInserisci: ((url: string) => void) | null = null;
+        let linkTarget: HTMLInputElement | null = null;
 
         function renderGallery() {
           fGallery.innerHTML = galleria
@@ -572,14 +590,23 @@ const pubLangsJson = JSON.stringify({
         function addLinkRow(label = "", url = "") {
           const row = document.createElement("div");
           row.className = "lk-row";
-          row.innerHTML = `<input type="text" class="f-input lk-label" placeholder="${esc(tr("ag.linkLabel"))}" /><input type="text" class="f-input lk-url" placeholder="https://…" /><button type="button" class="i-btn lk-del">×</button>`;
+          /* «Assets», come i bottoni della newsletter e del pop-up: una
+             pagina del sito, un PDF, un'immagine o «Ouvrir la réservation».
+             Il bottone di prenotazione non c'e' piu' d'ufficio sulla pagina
+             dell'evento: se serve, si aggiunge qui (07/12/2026). */
+          row.innerHTML = `<input type="text" class="f-input lk-label" placeholder="${esc(tr("ag.linkLabel"))}" /><input type="text" class="f-input lk-url" placeholder="https://…" /><button type="button" class="btn lk-asset" title="${esc(tr("mk.chooseAsset"))}">${esc(tr("nav.assets"))}</button><button type="button" class="i-btn lk-del" aria-label="${esc(tr("ord.remove"))}">×</button>`;
           (row.querySelector(".lk-label") as HTMLInputElement).value = label;
           (row.querySelector(".lk-url") as HTMLInputElement).value = url;
           fLinks.appendChild(row);
         }
         fLinks.addEventListener("click", (e) => {
           const del = (e.target as HTMLElement).closest(".lk-del") as HTMLElement | null;
-          if (del) del.closest(".lk-row")?.remove();
+          if (del) { del.closest(".lk-row")?.remove(); return; }
+          const asset = (e.target as HTMLElement).closest(".lk-asset") as HTMLElement | null;
+          if (!asset) return;
+          linkTarget = asset.closest(".lk-row")?.querySelector<HTMLInputElement>(".lk-url") ?? null;
+          pickTarget = "link";
+          window.dispatchEvent(new CustomEvent("imgpick:open", { detail: { mode: "link", reserver: true } }));
         });
         document.getElementById("f-link-add")!.addEventListener("click", () => addLinkRow());
 
@@ -819,7 +846,18 @@ const pubLangsJson = JSON.stringify({
         window.addEventListener("imgpick:pick", (e) => {
           const url = (e as CustomEvent<{ url?: string }>).detail?.url ?? "";
           if (!url) return;
-          if (pickTarget === "gallery") {
+          if (pickTarget === "rte") {
+            rteInserisci?.(url);
+            rteInserisci = null;
+          } else if (pickTarget === "link") {
+            if (linkTarget) {
+              linkTarget.value = url;
+              // Etichetta vuota: si propone quella dell'azione scelta.
+              const lab = linkTarget.closest(".lk-row")?.querySelector<HTMLInputElement>(".lk-label");
+              if (lab && !lab.value.trim() && url === "#reserver") lab.value = tr("ag.linkBook");
+            }
+            linkTarget = null;
+          } else if (pickTarget === "gallery") {
             if (!galleria.includes(url)) galleria.push(url);
             renderGallery();
           } else {
@@ -843,7 +881,7 @@ const pubLangsJson = JSON.stringify({
           const bodyI18n: Record<string, string> = {};
           fLangs.querySelectorAll<HTMLTextAreaElement>(".f-bx").forEach((ta) => { const v = ta.value.trim(); if (v) bodyI18n[ta.dataset.lang ?? ""] = v; });
           const bodyLongI18n: Record<string, string> = {};
-          fLongLangs.querySelectorAll<HTMLElement>(".f-lx").forEach((ed) => { const html = (ed.innerHTML || "").trim(); if (html && (ed.textContent ?? "").trim()) bodyLongI18n[ed.dataset.lang ?? ""] = html; });
+          fLongLangs.querySelectorAll<HTMLElement>(".f-lx").forEach((ed) => { const html = (ed.innerHTML || "").trim(); if (html && ((ed.textContent ?? "").trim() || ed.querySelector("img"))) bodyLongI18n[ed.dataset.lang ?? ""] = html; });
           const rsvpMaxN = parseInt(fRsvpMax.value, 10);
           const payload = {
             id: editId ?? undefined,

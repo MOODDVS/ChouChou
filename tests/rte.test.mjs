@@ -122,3 +122,26 @@ test("⚠️ cercando il blocco ci si ferma al riquadro", () => {
   // Salendo oltre si finirebbe ad allineare il modale che lo contiene.
   assert.match(MOD, /while \(n && n !== ed\)/, "la risalita non si ferma piu' al riquadro dell'editor");
 });
+
+test("il tasto immagine c'e' solo se chi monta l'editor lo chiede (07/12/2026)", () => {
+  assert.doesNotMatch(markupRte({ titoli: TITOLI, segnaposto: "…" }), /data-cmd="immagine"/, "la newsletter non lo ha");
+  const html = markupRte({ titoli: { ...TITOLI, immagine: "Image" }, segnaposto: "…" });
+  assert.match(html, /data-cmd="link"[^]*data-cmd="immagine"[^]*data-cmd="unlink"/, "subito dopo il link");
+  assert.match(html, /aria-label="Image"/);
+  // Il punto del cursore si salva PRIMA di aprire la libreria.
+  assert.match(MOD, /cloneRange\(\)[^]*sceltaImmagine\(/);
+  assert.match(MOD, /insertImage/);
+});
+
+test("l'agenda apre la libreria per l'immagine e per i bottoni, e salva le immagini", () => {
+  const ag = readFileSync("src/pages/admin/agenda.astro", "utf8");
+  assert.match(ag, /immagine: tr\("rte\.image"\)/);
+  assert.match(ag, /sceltaImmagine: \(inserisci\)/);
+  assert.match(ag, /lk-asset/);
+  assert.match(ag, /mode: "link", reserver: true/);
+  assert.match(ag, /ed\.querySelector\("img"\)/, "una descrizione fatta di sola immagine non si perde");
+  const api = readFileSync("src/pages/api/admin/agenda.ts", "utf8");
+  assert.match(api, /pulisciHtml\(val, maxLen, \{ immagini: true \}\)/);
+  const mk = readFileSync("src/pages/admin/marketing.astro", "utf8");
+  assert.doesNotMatch(mk, /rte\.image/, "la newsletter resta senza immagini nel testo");
+});

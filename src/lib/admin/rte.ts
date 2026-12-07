@@ -1,9 +1,10 @@
 /**
  * EDITOR DI TESTO RICCO — il comportamento, in un posto solo.
  *
- * Grassetto, corsivo, H2, H3, link. Niente di piu': e' quello che serve per
- * una descrizione d'evento e per una newsletter, e ogni tasto in piu' e' un
- * tag in piu' da far sopravvivere a Outlook.
+ * Grassetto, corsivo, H2, H3, link (e immagini, solo dove si chiede).
+ * Niente di piu': e' quello che serve per una descrizione d'evento e per
+ * una newsletter, e ogni tasto in piu' e' un tag in piu' da far
+ * sopravvivere a Outlook.
  *
  * ⚠️ Era dentro `agenda.astro`. Quando la newsletter ha avuto bisogno dello
  * stesso editor (13/10/2026) la scelta era copiarlo o tirarlo fuori: due
@@ -33,10 +34,20 @@ export interface TitoliRte {
   /** Centra il blocco (e lo rimette a sinistra se gia' centrato). */
   centra: string;
   link: string;
+  /**
+   * Inserisce un'immagine (07/12/2026). FACOLTATIVO: il tasto compare solo
+   * se c'e' il titolo, cioe' solo dove chi monta l'editor ha anche un modo
+   * di sceglierla (vedi `collegaRte`). La newsletter non lo passa.
+   */
+  immagine?: string;
   unlink: string;
   /** La domanda quando si chiede l'indirizzo di un link. */
   promptLink: string;
 }
+
+/** Un'immagine a tratto: currentColor, prende il colore del tasto. */
+const ICONA_IMMAGINE =
+  '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5L6 20"/></svg>';
 
 const escAttr = (s: string) =>
   String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -79,6 +90,7 @@ export function markupRte(o: {
         b("listaNum", t.listaNum, "1─") +
         b("centra", t.centra, "≡") +
         b("link", t.link, "🔗") +
+        (t.immagine ? b("immagine", t.immagine, ICONA_IMMAGINE) : "") +
         b("unlink", t.unlink, "⤫") +
       `</div>` +
       `<div class="rte-ed${o.classi ? " " + o.classi : ""}" contenteditable="true" role="textbox" aria-multiline="true"${o.aria ? ` aria-label="${escAttr(o.aria)}"` : ""}${dati} data-ph="${escAttr(o.segnaposto)}"></div>` +
@@ -165,12 +177,57 @@ function esegui(ed: HTMLElement, cmd: string, promptLink: string): void {
 }
 
 /**
+ * L'IMMAGINE: si sceglie fuori (la libreria del pannello), si inserisce qui.
+ *
+ * ⚠️ IL PUNTO SI SALVA PRIMA. Scegliere un'immagine apre un modale, e il
+ * modale si prende il fuoco: quando torna l'indirizzo, la selezione
+ * nell'editor non c'e' piu' e l'immagine finirebbe in cima al testo (o da
+ * nessuna parte). Si fotografa il punto al tasto, e lo si rimette al ritorno.
+ */
+function inserisciImmagine(
+  ed: HTMLElement,
+  sceltaImmagine: (inserisci: (url: string) => void) => void,
+): void {
+  const sel = window.getSelection();
+  let punto: Range | null = null;
+  if (sel && sel.rangeCount > 0) {
+    const r = sel.getRangeAt(0);
+    if (ed.contains(r.commonAncestorContainer)) punto = r.cloneRange();
+  }
+  sceltaImmagine((url) => {
+    const u = String(url ?? "").trim();
+    if (!u) return;
+    ed.focus();
+    const s = window.getSelection();
+    if (s) {
+      s.removeAllRanges();
+      if (punto) s.addRange(punto);
+      else {
+        // Nessun punto: in fondo al testo.
+        const fine = document.createRange();
+        fine.selectNodeContents(ed);
+        fine.collapse(false);
+        s.addRange(fine);
+      }
+    }
+    document.execCommand("insertImage", false, u);
+  });
+}
+
+/**
  * Attacca i tasti (e l'incolla ripulito) a TUTTI gli editor dentro `radice`.
  *
  * Si ascolta la radice e non ogni editor, cosi' funziona anche con i
  * riquadri creati dopo (l'agenda li rifa a ogni cambio di lingue).
+ *
+ * `sceltaImmagine`: chi monta l'editor apre la SUA libreria e chiama
+ * `inserisci(url)` con l'immagine scelta. Senza, il tasto non fa niente.
  */
-export function collegaRte(radice: HTMLElement, titoli: TitoliRte): void {
+export function collegaRte(
+  radice: HTMLElement,
+  titoli: TitoliRte,
+  opz: { sceltaImmagine?: (inserisci: (url: string) => void) => void } = {},
+): void {
   // Senza questo l'Invio produce <div>, che non e' nella lista bianca: il
   // testo arriverebbe tutto attaccato.
   try {
@@ -187,7 +244,12 @@ export function collegaRte(radice: HTMLElement, titoli: TitoliRte): void {
     if (!b) return;
     e.preventDefault();
     const ed = b.closest(".rte")?.querySelector(".rte-ed") as HTMLElement | null;
-    if (ed && b.dataset.cmd) esegui(ed, b.dataset.cmd, titoli.promptLink);
+    if (!ed || !b.dataset.cmd) return;
+    if (b.dataset.cmd === "immagine") {
+      if (opz.sceltaImmagine) inserisciImmagine(ed, opz.sceltaImmagine);
+      return;
+    }
+    esegui(ed, b.dataset.cmd, titoli.promptLink);
   });
 
   /**
