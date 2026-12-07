@@ -55,9 +55,6 @@ const BRUNCH_FOTO = siteImg(IMGS, "site_brunch", IMGS["site_hero_1"] || "/chouch
 // Menu Chouchou du mois (statique). Modifier ici le menu, le mois et la description.
 const MENU_CHOUCHOU = {
   mois: en ? "December menu" : "Menu de décembre",
-  desc: en
-    ? "To close the year on a sweet note, a December menu full of winter flavours, creative and entirely homemade, with seasonal produce to share."
-    : "Pour clôturer l'année en douceur, un menu de décembre aux saveurs d'hiver, créatif et entièrement fait maison, avec des produits de saison à partager.",
   ou: en ? "or" : "ou",
   sections: [
     { t: en ? "Amuse-bouche" : "Mises en bouche", plats: [
@@ -84,15 +81,20 @@ const MENU_CHOUCHOU = {
 // Cosi la cifra resta modificabile dall'admin senza toccare file del motore.
 let MCHOU_PREZZO: string | null = null;
 let MCHOU_VINO: string | null = null;
+// Il testo sotto il titolo: la descrizione breve del menu fisso in RestoHub
+// (Menu → menu fisso → descrizione, una per lingua). Dal 07/12/2026: prima
+// era scritto qui. Vuota nella lingua della pagina → l'altra; vuota in tutte
+// e due → nessun testo.
+let MCHOU_DESC: string | null = null;
 try {
   const { data: setMenusRaw } = await supabaseAdmin
     .from("set_menus")
-    .select("name, name_i18n, price_cents, wine_supplement_cents, active, is_draft, date_from, date_to, sort_order, created_at")
+    .select("name, name_i18n, desc_i18n, price_cents, wine_supplement_cents, active, is_draft, date_from, date_to, sort_order, created_at")
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
   const oggiMenu = new Date().toISOString().slice(0, 10);
   type SetMenuRow = {
-    name?: string | null; name_i18n?: Record<string, string> | null;
+    name?: string | null; name_i18n?: Record<string, string> | null; desc_i18n?: Record<string, string> | null;
     price_cents?: number | null; wine_supplement_cents?: number | null;
     active?: boolean | null; is_draft?: boolean | null;
     date_from?: string | null; date_to?: string | null;
@@ -109,6 +111,8 @@ try {
   const scelto = attivi.find((m) => /chouchou|d[e\u00e9]cembre|december/.test(testoMenu(m))) ?? attivi[0];
   if (scelto && (scelto.price_cents ?? 0) > 0) MCHOU_PREZZO = prezzo(scelto.price_cents as number);
   if (scelto && scelto.wine_supplement_cents) MCHOU_VINO = prezzo(scelto.wine_supplement_cents);
+  const descrizioni = scelto?.desc_i18n ?? {};
+  MCHOU_DESC = (descrizioni[en ? "en" : "fr"] || descrizioni[en ? "fr" : "en"] || "").trim() || null;
 } catch { /* set_menus assente o non leggibile: la sezione resta senza prezzo */ }
 
 const SOIR_FOTO = siteImg(IMGS, "site_soir_chef", IMGS["site_hero_1"] || "/chouchou-restaurant.webp");
@@ -494,7 +498,7 @@ gruppi.forEach((g, i) => {
     <div class="mchou__in">
       <span class="mchou__script">{en ? "the Chouchou menu" : "le menu Chouchou"}</span>
       <p class="mchou__kicker">{MENU_CHOUCHOU.mois}</p>
-      <p class="mchou__desc">{MENU_CHOUCHOU.desc}</p>
+      {MCHOU_DESC && <p class="mchou__desc">{MCHOU_DESC}</p>}
       {MCHOU_PREZZO && (
         <p class="mchou__price">
           <span class="mchou__amount">{MCHOU_PREZZO}</span>

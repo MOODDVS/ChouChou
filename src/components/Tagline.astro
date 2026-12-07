@@ -1,21 +1,16 @@
 ---
 // Section « baseline » centrée, fond blanc, sous l'Agenda.
 // Grand claim en 3 lignes : Quicksand (gras, navy) + Birthstone (script,
-// magenta). Jeu de mots restaurant : « faim de bons moments ».
-import { getLangFromUrl } from "../i18n/ui";
-const lang = getLangFromUrl(Astro.url);
-const en = lang === "en";
-
-const L = en
-  ? { l1: "For all those", l2: "who hunger", l3: "for good moments" }
-  : { l1: "Pour tous ceux", l2: "qui ont faim", l3: "de bons moments" };
+// magenta) pour la dernière. La même phrase en français et en anglais
+// (Enzo, 07/12/2026) — avant : « Pour tous ceux / qui ont faim / de bons moments ».
+const L = { l1: "Eat well", l2: "Eat beautiful", l3: "Eat Chouchou" };
 ---
 
-<section class="tagline">
+<section class="tagline" lang="en">
   <p class="tl">
     <span class="tl-line tl-strong">{L.l1}</span>
-    <span class="tl-line tl-script">{L.l2}</span>
-    <span class="tl-line tl-strong">{L.l3}</span>
+    <span class="tl-line tl-strong">{L.l2}</span>
+    <span class="tl-line tl-script">{L.l3}</span>
   </p>
 </section>
 
