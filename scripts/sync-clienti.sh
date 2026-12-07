@@ -29,6 +29,7 @@ CLIENTI=(
   "$HOME/Developer/MareMonti"
   "$HOME/Developer/Regina"
   "$HOME/Developer/UnPostoAlSole"
+  "$HOME/Developer/Arion"
 )
 ENGINE_URL="https://github.com/MOODDVS/MOODD-Admin.git"
 BRANCH="main"
