@@ -95,7 +95,9 @@ function pulisciI18nHtml(v: unknown, maxLen: number): Record<string, string> {
   const out: Record<string, string> = {};
   for (const [k, val] of Object.entries(v as Record<string, unknown>)) {
     const code = String(k).toLowerCase().slice(0, 5);
-    const html = pulisciHtml(val, maxLen);
+    // Le immagini passano: la descrizione lunga le mostra sul sito
+    // (07/12/2026). La newsletter chiama `pulisciHtml` senza.
+    const html = pulisciHtml(val, maxLen, { immagini: true });
     if (code && html) out[code] = html;
   }
   return out;

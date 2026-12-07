@@ -63,12 +63,39 @@ export function schemaHrefSicuro(href: string): string | null {
 }
 
 /**
+ * ⚠️ L'INDIRIZZO DI UN'IMMAGINE (07/12/2026, descrizione lunga degli eventi).
+ *
+ * Piu' stretto di `schemaHrefSicuro`: solo `https:` o un percorso del sito.
+ * Niente `http:` (contenuto misto, il browser la blocca), niente `data:`
+ * (un'immagine intera dentro il testo, e la porta di `data:image/svg+xml`
+ * con dentro uno script), niente `//` (un percorso che sembra del sito e
+ * porta altrove).
+ */
+export function srcImmagineSicuro(src: string): string | null {
+  const s = src.trim();
+  if (/^https:\/\/[^\s"'<>]+$/i.test(s)) return s;
+  if (/^\/(?!\/)[^\s"'<>]*$/.test(s)) return s;
+  return null;
+}
+
+export interface OpzioniPulisci {
+  /**
+   * ⚠️ Le immagini passano SOLO dove si chiede: la descrizione lunga degli
+   * eventi le vuole, la newsletter no (un'immagine in mezzo al testo di
+   * un'email e' una richiesta a un server esterno per ogni destinatario, e
+   * meta' dei client la blocca comunque). Senza questa opzione `<img>` esce
+   * come prima.
+   */
+  immagini?: boolean;
+}
+
+/**
  * Ripulisce l'HTML che arriva da un editor (o da un incolla da Word).
  *
  * ⚠️ `maxLen` taglia alla fine: un testo enorme non e' solo brutto, e' una
  * email che i gestori di posta troncano a meta' o rifiutano.
  */
-export function pulisciHtml(grezzo: unknown, maxLen: number): string {
+export function pulisciHtml(grezzo: unknown, maxLen: number, opz: OpzioniPulisci = {}): string {
   let s = String(grezzo ?? "");
   if (!s) return "";
   s = s.replace(/\u0000/g, "");
@@ -80,6 +107,18 @@ export function pulisciHtml(grezzo: unknown, maxLen: number): string {
     if (!m) return "";
     const chiuso = m[1] === "/";
     const nome = m[2].toLowerCase();
+    if (nome === "img") {
+      if (!opz.immagini || chiuso) return "";
+      // Solo `src` (verificato) e `alt` (testo): niente `onerror`, niente
+      // `style`, niente `srcset` da controllare due volte.
+      const sm = /\ssrc\s*=\s*("([^"]*)"|'([^']*)'|([^\s>]+))/i.exec(m[3]);
+      const src = srcImmagineSicuro(sm ? (sm[2] ?? sm[3] ?? sm[4] ?? "") : "");
+      if (!src) return "";
+      const am = /\salt\s*=\s*("([^"]*)"|'([^']*)')/i.exec(m[3]);
+      const alt = (am ? (am[2] ?? am[3] ?? "") : "").slice(0, 200);
+      const a = (v: string) => v.replace(/&(?!(amp|lt|gt|quot|#39);)/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      return `<img src="${a(src)}" alt="${a(alt)}" loading="lazy">`;
+    }
     if (!TAG_HTML_OK.has(nome)) return "";                     // non consentito → via (testo resta)
     if (chiuso) return `</${nome}>`;
     if (nome === "br") return "<br>";
