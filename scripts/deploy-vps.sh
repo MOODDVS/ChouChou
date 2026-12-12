@@ -45,6 +45,9 @@ APPS=(
   # Regina: in prova su nuovo.restohub.cloud il 26/11/2026, sul dominio vero
   # la sera stessa. Il sito vive su www (il nudo fa 301 dal middleware).
   "regina|$HOME/Developer/Regina|/home/enzo/app-regina|regina|4326|https://www.restaurantregina.be"
+  # Arion (12/12/2026): direttamente sul dominio vero, senza prova su nuovo.
+  # Il sito vive su www (il nudo fa 301 dal middleware).
+  "arion|$HOME/Developer/Arion|/home/enzo/app-arion|arion|4327|https://www.arionbrussels.be"
   # admin.restohub.cloud (19/11/2026): la cabina di regia, repo RestoHubAdmin.
   # Non e' un cliente del motore: qui c'e' solo per il deploy.
   # Il controllo finale va su /login: la home senza accesso risponde 302.
