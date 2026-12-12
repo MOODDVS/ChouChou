@@ -88,6 +88,9 @@ export const PAGINE_FUORI_SITEMAP: readonly string[] = [
   // non in `FUORI_SITEMAP`, perche' si guarda l'ultimo pezzo: cosi' vale
   // anche per /en/links, /it/links e /nl/links in un colpo solo.
   "links",
+  // La carta in foto per i tablet in sala (components/MenuShowcase.astro):
+  // `noindex`, ci si arriva dal bottone «Showcase» del pannello.
+  "menu-gallery",
 ];
 
 /**

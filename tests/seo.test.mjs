@@ -147,6 +147,8 @@ test("le pagine di stampa e la pagina del QR restano fuori dalla sitemap", () =>
   for (const p of [
     "/print/menu/", "/print/setdetable/", "/print/lunch/",
     "/links/", "/en/links/", "/it/links/", "/nl/links/",
+    // la carta in foto per i tablet (MenuShowcase, 12/12/2026)
+    "/menu-gallery", "/menu-gallery/",
   ]) {
     assert.equal(inSitemap(`https://www.esempio.be${p}`), false, `${p} e' rimasta in sitemap`);
   }

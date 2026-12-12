@@ -11,7 +11,10 @@ import Modal from "../../components/admin/Modal.astro";
 import { CLIENT } from "../../config/client";
 import { verificaTokenLocale } from "../../lib/admin/adminAuth";
 import { caricaMenuPagina } from "../../lib/admin/caricaMenu";
-import { ambitoDiRichiesta } from "../../lib/admin/sede";
+import { ambitoDiRichiesta, elencoSedi, type Ambito } from "../../lib/admin/sede";
+import { qrSvg } from "../../lib/qrSvg";
+import { indirizzoPubblico } from "../../lib/indirizzoPubblico";
+import { urlConSede } from "../../lib/sedeUrl";
 import { adminLang } from "../../lib/admin/adminLang";
 import { adminT } from "../../i18n/admin";
 import { LINGUE_PUBBLICHE } from "../../lib/admin/superAdmin";
@@ -28,13 +31,30 @@ export const prerender = false;
 // piatti sul server. Altrimenti ssrMenu resta null e la pagina carica come
 // prima (nessun rischio).
 let ssrMenu: unknown = null;
+let ambitoPagina: Ambito | null = null;
 try {
   const token = Astro.cookies.get("mdd_at")?.value ?? "";
   const staff = token ? await verificaTokenLocale(token) : null;
-  if (staff) ssrMenu = await caricaMenuPagina(await ambitoDiRichiesta(Astro.request, staff));
+  if (staff) {
+    ambitoPagina = await ambitoDiRichiesta(Astro.request, staff);
+    ssrMenu = await caricaMenuPagina(ambitoPagina);
+  }
 } catch {
   ssrMenu = null;
 }
+
+// SHOWCASE (12/12/2026): la carta in foto per i tablet in sala,
+// `/menu-gallery` (components/MenuShowcase.astro). Il link (con la sede, se
+// se ne guarda una) e il suo QR, disegnato qui: il modale li mostra e basta.
+let showcaseLink = `${indirizzoPubblico(Astro.request)}/menu-gallery`;
+try {
+  if (ambitoPagina?.modo === "sede") {
+    const id = ambitoPagina.id;
+    const slug = (await elencoSedi()).find((s) => s.id === id)?.slug?.trim() || id;
+    showcaseLink = urlConSede(showcaseLink, slug);
+  }
+} catch { /* resta il link senza sede */ }
+const showcaseQr = qrSvg(showcaseLink);
 const ssrMenuJson = ssrMenu ? JSON.stringify(ssrMenu).replace(/</g, "\\u003c") : "";
 
 // Lingue del SITO PUBBLICO (per i campi traduzione dei piatti): { langs, def }.
@@ -574,6 +594,9 @@ const varianti = boot.features.includes("variants");
         <div class="topbar">
           <h1><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" /><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" /></svg>{t("nav.menu")}</h1>
           <div class="t-stats" id="t-stats"></div>
+          <button type="button" class="btn sc-apri" id="sc-apri">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="2" width="16" height="20" rx="2" /><path d="M8 7h8M8 11h8M8 15h5" /></svg>{t("menu.showcase")}
+          </button>
         </div>
         <div class="k-filtri" id="k-filtri"></div>
         <div class="actionsbar">
@@ -862,6 +885,39 @@ const varianti = boot.features.includes("variants");
     <div class="toast" id="toast"></div>
 
     <ImagePicker />
+
+    <!-- Showcase: link e QR della carta in foto per i tablet -->
+    <Modal id="sc-overlay" title={t("menu.showcaseTitle")} width="440px">
+      <p class="sc-aiuto">{t("menu.showcaseHelp")}</p>
+      <div class="sc-qr" set:html={showcaseQr} />
+      <p class="sc-link"><code id="sc-link">{showcaseLink}</code></p>
+      <Fragment slot="foot">
+        <button type="button" class="md-btn" id="sc-copia">{t("common.copy")}</button>
+        <a class="md-btn md-btn-primary" href={showcaseLink} target="_blank" rel="noopener">{t("menu.showcaseOpen")}</a>
+      </Fragment>
+    </Modal>
+    <style>
+      .sc-apri { margin-left: auto; display: inline-flex; align-items: center; gap: .5rem; }
+      .sc-apri svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .sc-aiuto { margin: 0 0 1rem; opacity: .85; }
+      .sc-qr { width: min(240px, 70vw); margin: 0 auto 1rem; padding: 10px; background: #fff; border-radius: 8px; }
+      .sc-qr :global(svg) { display: block; width: 100%; height: auto; }
+      .sc-link { margin: 0; text-align: center; word-break: break-all; font-size: .85rem; opacity: .8; }
+    </style>
+    <script>
+      // Il modale Showcase: apri, chiudi, copia il link.
+      const scOverlay = document.getElementById("sc-overlay");
+      const scApri = (aperto: boolean) => { if (scOverlay) scOverlay.hidden = !aperto; };
+      document.getElementById("sc-apri")?.addEventListener("click", () => scApri(true));
+      scOverlay?.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", () => scApri(false)));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") scApri(false); });
+      const scCopia = document.getElementById("sc-copia");
+      scCopia?.addEventListener("click", async () => {
+        const link = document.getElementById("sc-link")?.textContent ?? "";
+        try { await navigator.clipboard.writeText(link); scCopia.textContent = "✓"; setTimeout(() => { scCopia.textContent = scCopia.dataset.testo ?? ""; }, 1500); } catch { /* niente appunti: il link e' scritto sotto il QR */ }
+      });
+      if (scCopia) scCopia.dataset.testo = scCopia.textContent ?? "";
+    </script>
 
     <!-- Bottoni flottanti (come Résa/Commandes/Clients) -->
     <div class="mn-float mn-float-left" id="mn-float-left">
