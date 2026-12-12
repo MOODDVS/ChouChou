@@ -1,0 +1,428 @@
+---
+/**
+ * LA CARTA IN FOTO — `/menu-gallery`, pagina del MOTORE (12/12/2026).
+ *
+ * Nata sul sito di Arion (11/12/2026) per i tablet in sala: «serve al
+ * manager ad avere dei tablet nel caso le persone richiedono di vedere tutte
+ * le foto». Da oggi ogni cliente la riceve col sync: il showcase del suo
+ * ristorante.
+ *
+ * ⚠️ VESTITA DAL PANNELLO, NIENTE DA CONFIGURARE: colori dal tema dell'admin
+ * (`admin_theme`, gli stessi della pagina del QR al tavolo), logo negativo,
+ * nome, lingue pubbliche (Réglages). Le foto sono quelle dei piatti e delle
+ * bevande della carta (Menu → la foto di ogni voce): una voce senza foto qui
+ * non esce, una rubrica senza foto non ha il suo filtro.
+ * ⚠️ IL SITO DEL CLIENTE PUO' VESTIRLA COME SE', dal suo
+ * `src/pages/menu-gallery.astro` (merge=ours):
+ *   - `fontTitoli` / `fontTesto`: i suoi caratteri (es. `var(--font-arion-titoli)`);
+ *   - `colori`: i colori del sito invece del tema dell'admin (hex), anche solo
+ *     alcuni (es. `{ bg: "#222d1b", accent: "#cda157" }`);
+ *   - lo slot `logo`: il logo del sito (un SVG), invece di quello del pannello.
+ * ⚠️ I TESTI SU TESTATA E BOTTONI hanno il colore che si legge meglio su quel
+ * fondo (chiaro su scuro, scuro su chiaro): il tema dell'admin puo' avere il
+ * fondo chiaro e la barra scura (12/12/2026, Arion: lingue illeggibili).
+ * ⚠️ PAGINA A SE': niente testata/piede del sito, `noindex`, fuori dalla
+ * sitemap (`PAGINE_FUORI_SITEMAP`). Ci si arriva dal bottone «Showcase» in
+ * Menu (link e QR per il tablet).
+ * ⚠️ Una lingua sola per indirizzo: `?lang=en`. Senza, la lingua predefinita
+ * del pannello. I bottoni delle lingue tengono gli altri parametri (`sede`).
+ */
+import { ambitoPubblicoChiesto, leggi, leggiConfig } from "../lib/admin/sede";
+import { getMenu, type MenuCategoria } from "../lib/db";
+import { testoPiatto } from "../lib/i18nMenu";
+import { brandPubblico, coloreTema } from "../lib/brandPubblico";
+import { normalizzaLinguePubbliche } from "../lib/admin/superAdmin";
+import Fonts from "./Fonts.astro";
+
+type ChiaveColore = "bg" | "header" | "card" | "line" | "muted" | "text" | "accent";
+interface Props {
+  /** `font-family` dei titoli (default: i caratteri del motore). */
+  fontTitoli?: string;
+  /** `font-family` del testo, dei filtri e dei bottoni. */
+  fontTesto?: string;
+  /** Colori (hex) che passano davanti al tema dell'admin. */
+  colori?: Partial<Record<ChiaveColore, string>>;
+}
+const { fontTitoli = "var(--font-title), Georgia, serif", fontTesto = "var(--font-body), system-ui, sans-serif", colori = {} } = Astro.props;
+
+type Lingua = "fr" | "en" | "it" | "nl" | "es";
+const T: Record<string, Record<Lingua, string>> = {
+  titolo: { fr: "La carte en photos", en: "The menu in pictures", it: "Il menù in foto", nl: "De kaart in beeld", es: "La carta en fotos" },
+  h1a: { fr: "La carte", en: "The menu", it: "Il menù", nl: "De kaart", es: "La carta" },
+  h1b: { fr: "en photos", en: "in pictures", it: "in foto", nl: "in beeld", es: "en fotos" },
+  piatti: { fr: "Plats", en: "Dishes", it: "Piatti", nl: "Gerechten", es: "Platos" },
+  bevande: { fr: "Boissons", en: "Drinks", it: "Bevande", nl: "Dranken", es: "Bebidas" },
+  tutto: { fr: "Tout", en: "All", it: "Tutto", nl: "Alles", es: "Todo" },
+  filtri: { fr: "Catégories", en: "Categories", it: "Categorie", nl: "Categorieën", es: "Categorías" },
+  vuoto: { fr: "Pas encore de photos ici.", en: "No photos here yet.", it: "Ancora nessuna foto qui.", nl: "Hier nog geen foto's.", es: "Todavía no hay fotos aquí." },
+  lingua: { fr: "Langue", en: "Language", it: "Lingua", nl: "Taal", es: "Idioma" },
+  lente: { fr: "Photo agrandie", en: "Enlarged photo", it: "Foto ingrandita", nl: "Vergrote foto", es: "Foto ampliada" },
+  chiudi: { fr: "Fermer", en: "Close", it: "Chiudi", nl: "Sluiten", es: "Cerrar" },
+  prima: { fr: "Photo précédente", en: "Previous photo", it: "Foto precedente", nl: "Vorige foto", es: "Foto anterior" },
+  vista: { fr: "Affichage", en: "View", it: "Visualizzazione", nl: "Weergave", es: "Vista" },
+  griglia: { fr: "Grille", en: "Grid", it: "Griglia", nl: "Raster", es: "Cuadrícula" },
+  lista: { fr: "Liste", en: "List", it: "Lista", nl: "Lijst", es: "Lista" },
+  colonna: { fr: "Colonne", en: "Column", it: "Colonna", nl: "Kolom", es: "Columna" },
+  dopo: { fr: "Photo suivante", en: "Next photo", it: "Foto successiva", nl: "Volgende foto", es: "Foto siguiente" },
+};
+const LOCALE: Record<Lingua, string> = { fr: "fr-FR", en: "en-GB", it: "it-IT", nl: "nl-BE", es: "es-ES" };
+const NOTE = (x: string): x is Lingua => ["fr", "en", "it", "nl", "es"].includes(x);
+
+const ambito = await ambitoPubblicoChiesto(Astro.request);
+
+/* Le lingue del pannello; quella chiesta con ?lang=, se e' fra queste. */
+let lingue: Lingua[] = ["fr", "en"];
+let lang: Lingua = "fr";
+try {
+  const { valori } = await leggiConfig(ambito, ["public_languages", "public_lang_default"]);
+  const pub = normalizzaLinguePubbliche(valori.get("public_languages") ?? "", valori.get("public_lang_default") ?? "");
+  lingue = pub.langs.filter(NOTE);
+  if (!lingue.length) lingue = ["fr"];
+  lang = NOTE(pub.def) && lingue.includes(pub.def) ? pub.def : lingue[0];
+} catch { /* restano fr/en */ }
+const chiesta = (Astro.url.searchParams.get("lang") ?? "").toLowerCase();
+if (NOTE(chiesta) && lingue.includes(chiesta)) lang = chiesta;
+const t = (k: string) => T[k]?.[lang] ?? T[k]?.fr ?? k;
+const indirizzo = (l: Lingua) => {
+  const u = new URL(Astro.url);
+  u.searchParams.set("lang", l);
+  return `${u.pathname}${u.search}`;
+};
+
+const brand = await brandPubblico(ambito);
+const HEX = /^#[0-9a-f]{6}$/i;
+const C = (k: ChiaveColore) => (HEX.test(colori[k] ?? "") ? String(colori[k]) : coloreTema(brand.tema, k));
+/* Il testo su un fondo: il primo colore proposto che si legge (contrasto
+   WCAG 4,5:1); se nessuno, il migliore fra quelli e il bianco / il nero. */
+const lum = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrasto = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
+const leggibile = (fondo: string, ...proposte: string[]) =>
+  proposte.find((c) => contrasto(fondo, c) >= 4.5) ??
+  [...proposte, "#ffffff", "#111111"].reduce((m, c) => (contrasto(fondo, c) > contrasto(fondo, m) ? c : m));
+const stile = [
+  `--sc-bg:${C("bg")}`, `--sc-testa:${C("header")}`, `--sc-card:${C("card")}`, `--sc-linea:${C("line")}`,
+  `--sc-muto:${C("muted")}`, `--sc-testo:${leggibile(C("bg"), C("text"))}`, `--sc-accento:${C("accent")}`,
+  `--sc-testa-testo:${leggibile(C("header"), C("text"), C("accent"))}`,
+  `--sc-su-accento:${leggibile(C("accent"), C("bg"), C("header"))}`,
+  /* L'accento come TESTO sul fondo (titolo, bottone non scelto): se sul fondo
+     si legge poco (oro su chiaro), il colore del testo. */
+  `--sc-accento-testo:${contrasto(C("bg"), C("accent")) >= 3 ? C("accent") : leggibile(C("bg"), C("text"))}`,
+  `--sc-titoli:${fontTitoli}`, `--sc-font:${fontTesto}`,
+].join(";");
+const conLogoSito = Astro.slots.has("logo");
+
+type Voce = { src: string; nome: string; desc: string; prezzo: string; tipo: "food" | "drink"; cat: string };
+type Rubrica = { id: string; nome: string; tipo: "food" | "drink" };
+const voci: Voce[] = [];
+const rubriche: Rubrica[] = [];
+try {
+  const menu: MenuCategoria[] = await getMenu(ambito);
+  /* Il tipo di ogni rubrica: dal menu (`kind`), se no da `menu_categories`.
+     Nel dubbio e' cibo. */
+  const tipoDi = new Map<string, string>();
+  if (menu.some((c) => !c.kind)) {
+    try {
+      const { data } = await leggi("menu_categories", ambito, "name, kind");
+      for (const r of (data ?? []) as { name?: string; kind?: string }[]) if (r?.name) tipoDi.set(String(r.name), String(r.kind ?? "food"));
+    } catch { /* mappa vuota */ }
+  }
+  const prezzo = (c: number) => new Intl.NumberFormat(LOCALE[lang], { style: "currency", currency: "EUR" }).format(c / 100);
+  menu.forEach((c, i) => {
+    const tipo = (c.kind || tipoDi.get(c.category) || "food") === "drink" ? "drink" : "food";
+    const conFoto = c.items.filter((it) => String(it.image_url ?? "").trim());
+    if (!conFoto.length) return;
+    const id = `r${i}`;
+    rubriche.push({ id, nome: (c.name_i18n && (c.name_i18n[lang] || c.name_i18n.fr)) || c.category, tipo });
+    for (const it of conFoto) {
+      const tx = testoPiatto(it, lang);
+      voci.push({
+        src: String(it.image_url).trim(), nome: tx.name, desc: tx.description ?? "",
+        prezzo: Number(it.price_cents) > 0 ? prezzo(Number(it.price_cents)) : "", tipo, cat: id,
+      });
+    }
+  });
+} catch { /* database muto: la pagina dice che non ci sono foto */ }
+
+/* Si apre sui piatti; sulle bevande solo se i piatti non hanno foto. */
+const primo: "food" | "drink" = voci.some((v) => v.tipo === "food") || !voci.length ? "food" : "drink";
+---
+
+<!doctype html>
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content={C("header")} />
+    <title>{brand.nome ? `${brand.nome} — ${t("titolo")}` : t("titolo")}</title>
+    <link rel="icon" href={brand.favicon} />
+    <Fonts />
+  </head>
+  <body class="sc" style={stile} data-tab={primo}>
+    <header class="sc-testa">
+      {conLogoSito
+        ? <span class="sc-logo-sito"><slot name="logo" /></span>
+        : brand.logo
+          ? <img class="sc-logo" src={brand.logo} alt={brand.nome} width="160" height="48" />
+          : <span class="sc-nome">{brand.nome}</span>}
+      {lingue.length > 1 && (
+        <nav class="sc-lingue" aria-label={t("lingua")}>
+          {lingue.map((l) => <a href={indirizzo(l)} hreflang={l} lang={l} aria-current={l === lang ? "true" : undefined}>{l.toUpperCase()}</a>)}
+        </nav>
+      )}
+    </header>
+
+    <main class="sc-corpo">
+      {/* Il titolo resta per chi legge con la voce, nascosto alla vista
+          (12/12/2026, Enzo: «togli il titolo»). */}
+      <h1 class="sc-solo-voce">{t("h1a")} {t("h1b")}</h1>
+
+      {/* Una fila sola che resta in alto: Piatti / Bevande a sinistra, poi
+          le rubriche, che scorrono col dito. */}
+      <div class="sc-barra">
+        <div class="sc-tab" role="tablist">
+          <button type="button" role="tab" data-tab-vai="food" aria-selected={primo === "food" ? "true" : "false"}>{t("piatti")}</button>
+          <button type="button" role="tab" data-tab-vai="drink" aria-selected={primo === "drink" ? "true" : "false"}>{t("bevande")}</button>
+        </div>
+        <div class="sc-filtri" aria-label={t("filtri")}>
+          <button type="button" class="sc-chip" data-cat="" aria-pressed="true">{t("tutto")}</button>
+          {rubriche.map((r) => (
+            <button type="button" class="sc-chip" data-cat={r.id} data-tipo={r.tipo} aria-pressed="false" hidden={r.tipo !== primo}>{r.nome}</button>
+          ))}
+        </div>
+        {/* LA VISTA: griglia, lista (foto piccola + testo) o colonna (una foto
+            grande per riga). Il tablet si ricorda l'ultima scelta. */}
+        <div class="sc-vista" role="group" aria-label={t("vista")}>
+          <button type="button" data-vista-vai="griglia" aria-pressed="true" aria-label={t("griglia")} title={t("griglia")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7.5" height="7.5" /><rect x="13.5" y="3" width="7.5" height="7.5" /><rect x="3" y="13.5" width="7.5" height="7.5" /><rect x="13.5" y="13.5" width="7.5" height="7.5" /></svg>
+          </button>
+          <button type="button" data-vista-vai="lista" aria-pressed="false" aria-label={t("lista")} title={t("lista")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="5" height="5" /><rect x="3" y="15" width="5" height="5" /><path d="M11 6.5h10M11 17.5h10" /></svg>
+          </button>
+          <button type="button" data-vista-vai="colonna" aria-pressed="false" aria-label={t("colonna")} title={t("colonna")}>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="10" /><path d="M5 17h14M5 21h9" /></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="sc-griglia">
+        {voci.map((v) => (
+          <figure class="sc-voce" data-tipo={v.tipo} data-cat={v.cat} hidden={v.tipo !== primo}>
+            <a href={v.src} data-titolo={v.nome} data-prezzo={v.prezzo} data-desc={v.desc}>
+              <img src={v.src} width="800" height="1000" alt={v.nome} loading="lazy" decoding="async" />
+            </a>
+            <figcaption>
+              <span class="sc-voce-riga"><span class="sc-voce-nome">{v.nome}</span>{v.prezzo && <span class="sc-prezzo">{v.prezzo}</span>}</span>
+              {v.desc && <span class="sc-voce-desc">{v.desc}</span>}
+            </figcaption>
+          </figure>
+        ))}
+      </div>
+      <p class="sc-vuoto" hidden={voci.some((v) => v.tipo === primo)}>{t("vuoto")}</p>
+    </main>
+
+    <dialog class="sc-lente" id="sc-lente" aria-label={t("lente")}>
+      <div class="sc-lente-dentro">
+        <img width="1200" height="800" alt="" />
+        <div class="sc-lente-testo">
+          <p class="sc-lente-nome"></p>
+          <p class="sc-lente-prezzo"></p>
+          <p class="sc-lente-desc"></p>
+        </div>
+      </div>
+      <button type="button" class="sc-tasto sc-chiudi" data-chiudi aria-label={t("chiudi")}>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+      </button>
+      <button type="button" class="sc-tasto sc-prima" data-vai="-1" aria-label={t("prima")}>
+        <svg viewBox="0 0 28 12" aria-hidden="true"><path d="M28 6H2M7 1 2 6l5 5" /></svg>
+      </button>
+      <button type="button" class="sc-tasto sc-dopo" data-vai="1" aria-label={t("dopo")}>
+        <svg viewBox="0 0 28 12" aria-hidden="true"><path d="M0 6h26M21 1l5 5-5 5" /></svg>
+      </button>
+    </dialog>
+  </body>
+</html>
+
+<style is:global>
+  /* L'altezza della testata e' fissa (--sc-hd): i filtri si fermano sotto. */
+  .sc { --sc-hd: 84px; --sc-lato: max(20px, (100vw - 1440px) / 2); margin: 0; min-height: 100vh; background: var(--sc-bg); color: var(--sc-testo); font-family: var(--sc-font); font-weight: 500; -webkit-tap-highlight-color: transparent; }
+  .sc *, .sc *::before, .sc *::after { box-sizing: border-box; }
+  .sc [hidden] { display: none !important; }
+  .sc-testa { position: sticky; top: 0; z-index: 10; height: var(--sc-hd); display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 var(--sc-lato); background: var(--sc-testa); border-bottom: 1px solid var(--sc-linea); }
+  .sc-logo { display: block; width: auto; height: auto; max-height: 52px; max-width: 180px; object-fit: contain; }
+  .sc-nome { font-family: var(--sc-titoli); font-size: 26px; color: var(--sc-testa-testo); }
+  .sc-logo-sito { display: block; width: 130px; color: var(--sc-accento); }
+  .sc-logo-sito svg { display: block; width: 100%; height: auto; }
+  .sc-lingue { display: flex; gap: 6px; }
+  .sc-lingue a { min-width: 48px; min-height: 44px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--sc-testa-testo) 35%, transparent); border-radius: 2px; color: var(--sc-testa-testo); text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: .12em; }
+  .sc-lingue a[aria-current="true"] { background: var(--sc-accento); border-color: var(--sc-accento); color: var(--sc-su-accento); }
+
+  .sc-corpo { padding: 0 var(--sc-lato) 80px; }
+  .sc-solo-voce { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* LA BARRA: Piatti / Bevande e le rubriche, ferma sotto la testata. */
+  .sc-barra { position: sticky; top: var(--sc-hd); z-index: 5; display: flex; align-items: center; gap: 16px; margin: 0 calc(-1 * var(--sc-lato)) 22px; padding: 18px var(--sc-lato); background: var(--sc-bg); }
+  .sc-tab { flex: none; display: flex; gap: 8px; padding-right: 16px; border-right: 1px solid var(--sc-linea); }
+  .sc-tab button { min-height: 44px; padding: 0 20px; border: 1px solid var(--sc-accento-testo); border-radius: 2px; background: transparent; color: var(--sc-accento-testo); cursor: pointer; font-family: var(--sc-font); font-size: 13px; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  .sc-tab button[aria-selected="true"] { background: var(--sc-accento); border-color: var(--sc-accento); color: var(--sc-su-accento); }
+  .sc-filtri { flex: 1; min-width: 0; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+  .sc-filtri::-webkit-scrollbar { display: none; }
+  .sc-chip { flex: none; min-height: 44px; padding: 0 18px; border: 1px solid var(--sc-linea); border-radius: 2px; background: transparent; color: var(--sc-testo); cursor: pointer; font-family: var(--sc-font); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .sc-chip[aria-pressed="true"] { background: var(--sc-testo); border-color: var(--sc-testo); color: var(--sc-bg); }
+
+  .sc-griglia { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .sc-voce { position: relative; margin: 0; overflow: hidden; background: var(--sc-card); }
+  .sc-voce a { display: block; aspect-ratio: 4 / 5; }
+  .sc-voce img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .sc-voce figcaption {
+    position: absolute; inset: auto 0 0 0; pointer-events: none;
+    padding: 44px 14px 12px; color: #fff; background: linear-gradient(to top, rgba(0, 0, 0, .78) 0%, rgba(0, 0, 0, .45) 55%, rgba(0, 0, 0, 0) 100%);
+  }
+  .sc-voce-riga { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .sc-voce-nome { font-family: var(--sc-titoli); font-size: 18px; line-height: 1.2; }
+  .sc-voce-desc { display: none; margin-top: 4px; font-size: 14px; line-height: 1.45; opacity: .85; }
+
+  /* LA VISTA */
+  .sc-vista { flex: none; display: flex; gap: 6px; padding-left: 16px; border-left: 1px solid var(--sc-linea); }
+  .sc-vista button { width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--sc-linea); border-radius: 2px; background: transparent; color: var(--sc-testo); cursor: pointer; }
+  .sc-vista button[aria-pressed="true"] { background: var(--sc-testo); border-color: var(--sc-testo); color: var(--sc-bg); }
+  .sc-vista svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+  /* Colonna: una foto grande per riga, col testo. */
+  .sc[data-vista="colonna"] .sc-griglia { grid-template-columns: 1fr !important; max-width: 760px; margin: 0 auto; gap: 18px; }
+  .sc[data-vista="colonna"] .sc-voce a { aspect-ratio: 4 / 3; }
+  .sc[data-vista="colonna"] .sc-voce-nome { font-size: 24px; }
+  .sc[data-vista="colonna"] .sc-prezzo { font-size: 15px; }
+  .sc[data-vista="colonna"] .sc-voce-desc { display: block; }
+  /* Lista: foto piccola a sinistra, nome, prezzo e descrizione a destra. */
+  .sc[data-vista="lista"] .sc-griglia { grid-template-columns: 1fr 1fr !important; gap: 0 32px; }
+  .sc[data-vista="lista"] .sc-voce { display: grid; grid-template-columns: 112px 1fr; gap: 16px; align-items: center; padding: 14px 0; background: transparent; border-bottom: 1px solid var(--sc-linea); overflow: visible; }
+  .sc[data-vista="lista"] .sc-voce a { aspect-ratio: 1; overflow: hidden; }
+  .sc[data-vista="lista"] .sc-voce figcaption { position: static; padding: 0; background: none; color: var(--sc-testo); }
+  .sc[data-vista="lista"] .sc-prezzo { color: var(--sc-accento-testo); font-size: 15px; }
+  .sc[data-vista="lista"] .sc-voce-desc { display: block; color: var(--sc-muto); opacity: 1; }
+  .sc-prezzo { font-size: 13px; font-weight: 700; white-space: nowrap; color: var(--sc-accento); }
+  .sc-vuoto { margin: 24px 0; font-size: 18px; color: var(--sc-muto); }
+  @media (max-width: 1100px) { .sc-griglia { grid-template-columns: repeat(3, 1fr); } }
+  /* iPad mini in verticale (744–768 px) e piu' stretti: due colonne. */
+  @media (max-width: 900px) { .sc[data-vista="lista"] .sc-griglia { grid-template-columns: 1fr !important; } }
+  @media (max-width: 800px) { .sc-griglia { grid-template-columns: 1fr 1fr; gap: 10px; } }
+  @media (max-width: 700px) {
+    .sc { --sc-hd: 68px; }
+    .sc-logo { max-height: 40px; max-width: 130px; }
+    .sc-lingue a { min-width: 40px; }
+    .sc-barra { padding-top: 14px; padding-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+    /* Su telefono: Piatti / Bevande e la vista sopra, le rubriche sotto. */
+    .sc-tab { border-right: 0; }
+    .sc-vista { margin-left: auto; padding-left: 0; border-left: 0; }
+    .sc-vista button { width: 40px; height: 40px; }
+    .sc-filtri { order: 3; flex-basis: 100%; }
+    .sc-tab { padding-right: 10px; gap: 6px; }
+    .sc-tab button { padding: 0 14px; letter-spacing: .1em; }
+  }
+
+  /* LA LENTE: foto grande con nome, prezzo e descrizione. */
+  .sc-lente { border: 0; padding: 0; width: 100vw; height: 100vh; max-width: 100vw; max-height: 100vh; background: transparent; color: #fff; overflow: hidden; }
+  .sc-lente[open] { display: grid; place-items: center; }
+  .sc-lente::backdrop { background: rgba(0, 0, 0, .92); }
+  .sc-lente-dentro { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: min(92vw, 1100px); }
+  .sc-lente img { max-width: 100%; max-height: 70vh; width: auto; height: auto; }
+  .sc-lente-testo { text-align: center; }
+  .sc-lente-testo p { margin: 0; }
+  .sc-lente-nome { font-family: var(--sc-titoli); font-size: 26px; }
+  .sc-lente-prezzo { margin-top: 4px !important; font-size: 15px; font-weight: 700; color: var(--sc-accento); }
+  .sc-lente-desc { margin-top: 8px !important; max-width: 40em; font-size: 17px; line-height: 1.5; opacity: .85; }
+  .sc-tasto { position: absolute; width: 56px; height: 56px; border: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; color: var(--sc-su-accento); background: var(--sc-accento); }
+  .sc-tasto svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+  .sc-chiudi { top: 20px; right: 20px; }
+  .sc-prima { left: 20px; top: 50%; translate: 0 -50%; }
+  .sc-dopo { right: 20px; top: 50%; translate: 0 -50%; }
+  @media (max-width: 700px) {
+    .sc-prima, .sc-dopo { top: auto; bottom: 20px; translate: none; }
+    .sc-prima { left: calc(50% - 68px); }
+    .sc-dopo { right: calc(50% - 68px); }
+  }
+</style>
+
+<script>
+  /* I FILTRI: Piatti / Bevande, poi la rubrica, senza ricaricare la pagina. */
+  const corpo = document.body;
+  const voci = [...document.querySelectorAll<HTMLElement>(".sc-voce")];
+  const chips = [...document.querySelectorAll<HTMLButtonElement>(".sc-chip")];
+  const tabs = [...document.querySelectorAll<HTMLButtonElement>("[data-tab-vai]")];
+  const vuoto = document.querySelector<HTMLElement>(".sc-vuoto");
+  let tab = corpo.dataset.tab || "food";
+  let cat = "";
+
+  const applica = () => {
+    tabs.forEach((t) => t.setAttribute("aria-selected", String(t.dataset.tabVai === tab)));
+    chips.forEach((c) => {
+      c.hidden = !!c.dataset.tipo && c.dataset.tipo !== tab;
+      c.setAttribute("aria-pressed", String((c.dataset.cat ?? "") === cat));
+    });
+    let visibili = 0;
+    voci.forEach((v) => {
+      const si = v.dataset.tipo === tab && (!cat || v.dataset.cat === cat);
+      v.hidden = !si;
+      if (si) visibili++;
+    });
+    if (vuoto) vuoto.hidden = visibili > 0;
+  };
+  tabs.forEach((t) => t.addEventListener("click", () => { tab = t.dataset.tabVai || "food"; cat = ""; applica(); window.scrollTo({ top: 0 }); }));
+  chips.forEach((c) => c.addEventListener("click", () => { cat = c.dataset.cat ?? ""; applica(); window.scrollTo({ top: 0 }); }));
+
+  /* LA VISTA: griglia / lista / colonna, ricordata dal tablet. */
+  const bottoniVista = [...document.querySelectorAll<HTMLButtonElement>("[data-vista-vai]")];
+  const vista = (v: string) => {
+    if (!["griglia", "lista", "colonna"].includes(v)) v = "griglia";
+    corpo.dataset.vista = v;
+    bottoniVista.forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.vistaVai === v)));
+    try { localStorage.setItem("sc-vista", v); } catch { /* niente memoria: va bene lo stesso */ }
+  };
+  bottoniVista.forEach((b) => b.addEventListener("click", () => vista(b.dataset.vistaVai ?? "griglia")));
+  try { vista(localStorage.getItem("sc-vista") ?? "griglia"); } catch { vista("griglia"); }
+
+  /* LA LENTE: le frecce (← →, o il dito) passano alle altre foto visibili. */
+  const lente = document.getElementById("sc-lente") as HTMLDialogElement | null;
+  const img = lente?.querySelector("img");
+  const testo = (sel: string, v: string) => { const el = lente?.querySelector<HTMLElement>(sel); if (el) { el.textContent = v; el.hidden = !v; } };
+  let gruppo: HTMLAnchorElement[] = [];
+  let qui = 0;
+  const mostra = (i: number) => {
+    if (!img || !gruppo.length) return;
+    qui = (i + gruppo.length) % gruppo.length;
+    const a = gruppo[qui];
+    img.src = a.href;
+    img.alt = a.dataset.titolo ?? "";
+    testo(".sc-lente-nome", a.dataset.titolo ?? "");
+    testo(".sc-lente-prezzo", a.dataset.prezzo ?? "");
+    testo(".sc-lente-desc", a.dataset.desc ?? "");
+  };
+  document.querySelector(".sc-griglia")?.addEventListener("click", (e) => {
+    const a = (e.target as Element).closest<HTMLAnchorElement>(".sc-voce a");
+    if (!a || !lente || typeof lente.showModal !== "function") return;
+    e.preventDefault();
+    gruppo = voci.filter((v) => !v.hidden).map((v) => v.querySelector("a")).filter((x): x is HTMLAnchorElement => !!x);
+    lente.querySelectorAll<HTMLElement>("[data-vai]").forEach((b) => (b.hidden = gruppo.length < 2));
+    mostra(gruppo.indexOf(a));
+    lente.showModal();
+  });
+  lente?.addEventListener("click", (e) => {
+    const t = e.target as Element;
+    const vai = t.closest<HTMLElement>("[data-vai]");
+    if (vai) { mostra(qui + Number(vai.dataset.vai)); return; }
+    if (t.closest("[data-chiudi]") || t === lente) lente.close();
+  });
+  lente?.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowRight") mostra(qui + 1);
+    if (e.key === "ArrowLeft") mostra(qui - 1);
+  });
+  let x0 = 0;
+  lente?.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; }, { passive: true });
+  lente?.addEventListener("touchend", (e) => {
+    const dx = e.changedTouches[0].clientX - x0;
+    if (Math.abs(dx) > 50) mostra(qui + (dx < 0 ? 1 : -1));
+  }, { passive: true });
+</script>

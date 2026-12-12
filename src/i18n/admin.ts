@@ -1672,6 +1672,10 @@ const DIZIONARIO: Dizionario = {
   "cli.emailOrPhoneReq": { fr: "Email ou téléphone requis.", en: "Email or phone required.", it: "Email o telefono richiesto.", nl: "E-mail of telefoon vereist.", es: "Correo o teléfono obligatorio." },
 
   // ===== Pagina Menu =====
+  "menu.showcase":      { fr: "Showcase", en: "Showcase", it: "Showcase", nl: "Showcase", es: "Showcase" },
+  "menu.showcaseTitle": { fr: "La carte en photos", en: "The menu in pictures", it: "Il menù in foto", nl: "De kaart in beeld", es: "La carta en fotos" },
+  "menu.showcaseHelp":  { fr: "Toutes les photos des plats et des boissons, à ouvrir sur une tablette en salle. Scannez le QR avec la tablette.", en: "All the photos of the dishes and drinks, to open on a tablet in the dining room. Scan the QR with the tablet.", it: "Tutte le foto dei piatti e delle bevande, da aprire su un tablet in sala. Inquadra il QR con il tablet.", nl: "Alle foto's van de gerechten en dranken, om te openen op een tablet in de zaal. Scan de QR met de tablet.", es: "Todas las fotos de los platos y bebidas, para abrir en una tablet en sala. Escanea el QR con la tablet." },
+  "menu.showcaseOpen":  { fr: "Ouvrir", en: "Open", it: "Apri", nl: "Openen", es: "Abrir" },
   "menu.searchPh":      { fr: "Rechercher un plat…", en: "Search a dish…", it: "Cerca un piatto…", nl: "Zoek een gerecht…", es: "Buscar un plato…" },
   "menu.addDish":       { fr: "Ajouter un plat", en: "Add a dish", it: "Aggiungi un piatto", nl: "Gerecht toevoegen", es: "Añadir un plato" },
   "menu.addDrink":      { fr: "Ajouter une boisson", en: "Add a drink", it: "Aggiungi una bibita", nl: "Drank toevoegen", es: "Añadir una bebida" },

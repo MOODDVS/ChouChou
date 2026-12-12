@@ -1,0 +1,14 @@
+---
+/**
+ * LA CARTA IN FOTO per i tablet in sala (12/12/2026): il corpo e' nel
+ * motore, `components/MenuShowcase.astro` (colori, logo e lingue dal
+ * pannello). Il sito di un cliente puo' riscrivere QUESTO file per passare
+ * i suoi caratteri:
+ *
+ *   <MenuShowcase fontTitoli="var(--font-...)" fontTesto="var(--font-...)" />
+ */
+import MenuShowcase from "../components/MenuShowcase.astro";
+
+export const prerender = false;
+---
+<MenuShowcase />
