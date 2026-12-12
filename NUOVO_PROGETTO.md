@@ -147,6 +147,7 @@ usa la stessa non parte e il messaggio parla di `EADDRINUSE`, non di porte:
 | 4324 | `mare-monti.be` (Mare e Monti) |
 | 4325 | `www.educazionenapoletana.be` |
 | 4326 | `www.restaurantregina.be` (Regina) |
+| 4327 | `www.arionbrussels.be` (Arion) |
 | 4330 | `admin.restohub.cloud` |
 
 ### Aggiornare un cliente gia' sul VPS (dopo `sync-clienti.sh`)
