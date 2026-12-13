@@ -581,7 +581,13 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       .sv-fa-mot.is-on { border: 2px solid var(--c-accent); }
       .sv-fa-pickup { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.82rem; color: var(--c-muted); cursor: pointer; line-height: 1.35; }
       .sv-fa-pickup b { color: var(--c-text); }
-      .sv-fa-pickup input { width: 18px; height: 18px; margin: 0.1rem 0 0; flex: none; accent-color: var(--c-accent); }
+      /* ⚠️ `.md-box input` (piu' sotto) da' a ogni input del modale larghezza
+         100% e padding: la casella diventava una colonna e spingeva il testo
+         fuori dal riquadro. Qui serve piu' specificita'. */
+      .md-box .sv-fa-pickup input[type="checkbox"] {
+        width: 18px; height: 18px; min-width: 18px; padding: 0; margin: 0.1rem 0 0; flex: none; accent-color: var(--c-accent);
+      }
+      .sv-fa-pickup > span { flex: 1; min-width: 0; }
       .sv-fa-info { font-size: 0.82rem; line-height: 1.45; background: var(--c-input); border-radius: 8px; padding: 0.55rem 0.7rem; color: var(--c-muted); }
       .sv-fa-info b { color: var(--c-text); }
       .sv-fa-btns { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
