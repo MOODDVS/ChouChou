@@ -26,6 +26,7 @@ import { ambitoDiRiga } from "../../lib/admin/sede";
 import { appConfigIn } from "../../lib/appConfigCache";
 import { sorgenteDaRef } from "../../lib/sorgenteRegole";
 import { aPagine } from "../../lib/aPagine";
+import { normalizzaFascia, dentroFasce, fasceDi, type FasciaChiusa } from "../../lib/fasceChiuse";
 
 export const prerender = false;
 
@@ -273,6 +274,26 @@ async function chiusurePermanenti(ambito: Ambito): Promise<{ svc: string[]; zone
   }
 }
 
+/** Le fasce orarie chiuse (#105) di una data. Tabella assente (migrazione
+ *  non lanciata) o errore: nessuna fascia — come le altre chiusure, una
+ *  lettura che fallisce non deve impedire di prenotare. */
+async function fasceDelGiorno(date: string, ambito: Ambito): Promise<FasciaChiusa[]> {
+  try {
+    const { data, error } = await leggiTab("service_closure_ranges", ambito, "service_key, start_time, end_time, reason, pickup")
+      .eq("date", date);
+    if (error) return [];
+    const out: FasciaChiusa[] = [];
+    for (const r of (data ?? []) as { service_key: string; start_time: string; end_time: string; reason: string; pickup: boolean }[]) {
+      const f = normalizzaFascia(r.start_time, r.end_time);
+      if (!f) continue;
+      out.push({ service_key: String(r.service_key), da: f.da, a: f.a, reason: r.reason === "closed" ? "closed" : "full", pickup: r.pickup !== false });
+    }
+    return out;
+  } catch {
+    return [];
+  }
+}
+
 /** Jour spécial che copre la data.
  *  { chiuso:true }                     → giorno fermé (special closed)
  *  { aperto:true, ranges:[[da,a],…] }  → special ouvert con orari PROPRI (minuti)
@@ -504,6 +525,9 @@ export const GET: APIRoute = async ({ url, request }) => {
 
   // Jour spécial "ouvert": il widget adatta i services alle sue fasce orarie
   const speciale = await specialeDelGiorno(date, ambito);
+  // Fasce orarie chiuse dentro i service (#105): il widget le toglie
+  // («closed») o le mostra piene («full»).
+  const fasce = await fasceDelGiorno(date, ambito);
 
   return json({
     reservations: (data ?? []).map((r) => ({
@@ -517,6 +541,7 @@ export const GET: APIRoute = async ({ url, request }) => {
     special_open: Boolean(speciale?.aperto),
     special_ranges: speciale?.aperto ? speciale.ranges : null,
     special_services: speciale?.aperto ? speciale.servizi : null,
+    service_ranges: fasce.map((f) => ({ key: f.service_key, from: f.da, to: f.a, reason: f.reason })),
   });
 };
 
@@ -621,6 +646,14 @@ async function verificaCreneau(
   const zoneClosed = [...new Set([...(chzone.data ?? []).map((r) => String(r.zone)), ...perm.zone])];
   if (p.service_key && svcClosed.includes(p.service_key)) return "servizioChiuso";
   if (p.zone && zoneClosed.includes(p.zone)) return "sezioneChiusa";
+  // Fascia oraria chiusa dentro il service (#105), «full» o «closed» che sia:
+  // vale anche con l'auto-accept spento (e' una decisione del ristoratore,
+  // non la capienza). Senza service (prenotazione vecchia), ogni fascia.
+  {
+    const fasce = await fasceDelGiorno(p.date, ambito);
+    const delServizio = p.service_key ? fasceDi(fasce, p.service_key) : fasce;
+    if (dentroFasce(slotMin, delServizio)) return "fasciaChiusa";
+  }
 
   // Auto-accept spento: orari e chiusure valgono (sopra), la CAPIENZA no —
   // si accetta tutto come demande PENDING e decide il ristoratore.

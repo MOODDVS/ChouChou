@@ -2,6 +2,7 @@ import { DateTime } from "luxon";
 import { supabaseAdmin } from "./db";
 import { cacheOr, cacheDelPrefisso } from "./cache";
 import { type ConfigGiorno } from "./slots";
+import { normalizzaFascia } from "./fasceChiuse";
 import { fusoDi } from "./fuso";
 import { leggiOrari, applicaFiltro, leggi, leggiConfig, type Ambito } from "./admin/sede";
 import { fonteOrari, serviziDaConfig, finestreDaServizi, type ServizioOrari } from "./ordiniGiorniRegole";
@@ -187,6 +188,32 @@ async function datiServizi(ambito: Ambito, oggiIso: string): Promise<DatiServizi
   });
 }
 
+/** Le fasce orarie chiuse (#105) che valgono anche per il ritiro, per data,
+ *  da oggi in poi. ⚠️ Lette a parte da `datiServizi`: valgono QUALUNQUE sia
+ *  la fonte degli orari di ritiro (orari d'apertura o service), perche' il
+ *  ristoratore che chiude «dalle 19 alle 21» lo intende anche per l'asporto
+ *  quando ha spuntato la casella. Tabella assente (migrazione non lanciata):
+ *  nessuna fascia, mai un errore. */
+async function fasceRitiroPerData(ambito: Ambito, oggiIso: string): Promise<Map<string, { da: string; a: string }[]>> {
+  return cacheOr(`sched:ritiro:fasce:${perAmbito(ambito)}:${oggiIso}`, async () => {
+    const perData = new Map<string, { da: string; a: string }[]>();
+    try {
+      const { data, error } = await leggi("service_closure_ranges", ambito, "date, start_time, end_time")
+        .gte("date", oggiIso)
+        .eq("pickup", true);
+      if (error) return perData;
+      for (const r of (data ?? []) as { date: string; start_time: string; end_time: string }[]) {
+        const f = normalizzaFascia(r.start_time, r.end_time);
+        if (!f) continue;
+        const d = String(r.date);
+        if (!perData.has(d)) perData.set(d, []);
+        perData.get(d)!.push(f);
+      }
+    } catch { /* nessuna fascia */ }
+    return perData;
+  });
+}
+
 /** Da chiamare quando cambia qualcosa che decide gli orari di ritiro (la
  *  fonte, i service, una chiusura): altrimenti per un minuto il sito propone
  *  uno slot che il ristoratore ha appena chiuso. */
@@ -205,6 +232,18 @@ export function scadeOrariRitiro(): void {
  * d'accordo, o il cliente sceglie uno slot che il checkout rifiuta.
  */
 export async function configRitiro(ora: DateTime, ambito: Ambito): Promise<ConfigGiorno | null> {
+  const cfg = await configRitiroSenzaFasce(ora, ambito);
+  if (!cfg) return null;
+  const fuso = await fusoDi(ambito);
+  const iso = ora.setZone(fuso).toFormat("yyyy-MM-dd");
+  try {
+    const fasce = (await fasceRitiroPerData(ambito, DateTime.now().setZone(fuso).toFormat("yyyy-MM-dd"))).get(iso);
+    if (fasce?.length) return { ...cfg, fasce_chiuse: fasce };
+  } catch { /* nessuna fascia */ }
+  return cfg;
+}
+
+async function configRitiroSenzaFasce(ora: DateTime, ambito: Ambito): Promise<ConfigGiorno | null> {
   const base = await configGiornoEffettiva(ora, ambito);
   if (!base) return null;
   const fuso = await fusoDi(ambito);

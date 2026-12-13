@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { senzaFasce } from "./fasceChiuse";
 // ⚠️ `./db` NON si importa qui in cima. Creare il client Supabase pretende
 // SUPABASE_URL e SUPABASE_SERVICE_KEY e, se mancano, quel modulo LANCIA
 // all'import. Questo file e' quasi tutto calcolo puro (slot, orari), e con
@@ -170,6 +171,10 @@ export interface ConfigGiorno {
   prep_time_minutes: number;
   slot_duration_minutes: number;
   exceptional_closures: string[];
+  /** Fasce orarie chiuse dal ristoratore per questo giorno (#105): gli orari
+   *  che ci cadono dentro spariscono, sia a pranzo sia a cena. `da` incluso,
+   *  `a` escluso. Assente = nessuna. */
+  fasce_chiuse?: { da: string; a: string }[];
 }
 
 export interface SlotGiorno {
@@ -228,5 +233,9 @@ export function calcolaSlotGiorno(
         })
       : [];
 
-  return { lunch, dinner };
+  // Le fasce chiuse si tolgono QUI, nel punto da cui passano tutti (sito,
+  // checkout, ordine a mano, palmare): cosi' nessuno propone un orario che
+  // un altro poi rifiuta.
+  const fasce = config.fasce_chiuse ?? [];
+  return { lunch: senzaFasce(lunch, fasce), dinner: senzaFasce(dinner, fasce) };
 }

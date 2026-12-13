@@ -71,6 +71,7 @@ export const CLASSIFICA: Record<string, Appartenenza> = {
   reservations: "sede",
   restaurant_tables: "sede",
   service_closures: "sede",
+  service_closure_ranges: "sede", // #105, le fasce chiuse dentro un service
   zone_closures: "sede",
   admin_notes: "sede",
   google_reviews: "sede",       // tre schede Google, tre flussi

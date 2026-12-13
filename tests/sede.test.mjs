@@ -446,7 +446,8 @@ test("le tabelle riattribuite dal SQL sono esattamente quelle «sede»", () => {
   // `table_calls` (#83, 16/10/2026): stessa storia di `print_tickets`.
   // `table_rounds` (#87) e `table_payments` (#88, 18/10/2026): il conto
   // aperto, nato a multi-sede fatto — nessuna riga storica da riattribuire.
-  const SENZA_STORICO = ["location_config", "location_settings", "location_secrets", "menu_sold_out", "print_tickets", "table_calls", "table_rounds", "table_payments"];
+  // `service_closure_ranges` (#105, 13/12/2026): idem, nata dopo.
+  const SENZA_STORICO = ["location_config", "location_settings", "location_secrets", "menu_sold_out", "print_tickets", "table_calls", "table_rounds", "table_payments", "service_closure_ranges"];
   const attese = di("sede").filter((t) => !SENZA_STORICO.includes(t)).sort();
 
   assert.deepEqual(nelSql, attese,

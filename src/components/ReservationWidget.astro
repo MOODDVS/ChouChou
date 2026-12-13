@@ -305,6 +305,7 @@ const { telWidget, inPage = false, sede = "" } = Astro.props;
       import { PREFISSI } from "../lib/prefissi";
       import { urlConSede } from "../lib/sedeUrl";
       import { CLIENT } from "../config/client";
+      import { dentroFasce, fasceDi, type FasciaChiusa } from "../lib/fasceChiuse";
 
       // ⚠️ IL PUNTO VIAGGIA CON OGNI CHIAMATA.
       //
@@ -335,7 +336,7 @@ const { telWidget, inPage = false, sede = "" } = Astro.props;
         timezone: string;
       }
       type Resa = { heure: string; people: number; zone: string | null; service_key: string | null };
-      type Giorno = { rese: Resa[]; svcClosed: string[]; zoneClosed: string[]; spOpen: boolean; spRanges: [number, number][] | null; spServices: string[] | null };
+      type Giorno = { rese: Resa[]; svcClosed: string[]; zoneClosed: string[]; spOpen: boolean; spRanges: [number, number][] | null; spServices: string[] | null; fasce: FasciaChiusa[] };
 
       const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
@@ -427,6 +428,9 @@ const { telWidget, inPage = false, sede = "" } = Astro.props;
         if (closedSet.has(isoSel)) return [];
         const dg = dayCache.get(isoSel);
         const svcClosed = ignoraChiusure ? [] : (dg?.svcClosed ?? []);
+        // Fasce orarie chiuse «Fermé» (#105): quegli orari spariscono. Le
+        // «Complet» restano e si vedono piene (vedi `pieno` in render()).
+        const fasce = ignoraChiusure ? [] : (dg?.fasce ?? []);
         // Jour spécial "ouvert": scavalca i giorni dei services e, se ha orari
         // propri, limita ogni service all'intersezione con le sue fasce
         const spOpen = dg?.spOpen ?? false;
@@ -449,8 +453,9 @@ const { telWidget, inPage = false, sede = "" } = Astro.props;
                   .filter(([f1, f2]) => f2 > f1)
               : [[sv.da, sv.a]];
             const slots: number[] = [];
+            const fermate = fasceDi(fasce, sv.key, "closed");
             for (const [fda, fa] of finestre) {
-              for (let m = fda; m <= fa; m += sv.slot) if (m >= s && !slots.includes(m)) slots.push(m);
+              for (let m = fda; m <= fa; m += sv.slot) if (m >= s && !slots.includes(m) && !dentroFasce(m, fermate)) slots.push(m);
             }
             slots.sort((x, y) => x - y);
             return { ...sv, slots };
@@ -471,9 +476,13 @@ const { telWidget, inPage = false, sede = "" } = Astro.props;
             spOpen: Boolean(j.special_open),
             spRanges: (j.special_ranges ?? null) as [number, number][] | null,
             spServices: (j.special_services ?? null) as string[] | null,
+            fasce: ((j.service_ranges ?? []) as { key: string; from: string; to: string; reason: string }[]).map((f) => ({
+              service_key: String(f.key), da: String(f.from), a: String(f.to),
+              reason: f.reason === "closed" ? "closed" : "full", pickup: false,
+            })),
           });
         } catch {
-          dayCache.set(iso, { rese: [], svcClosed: [], zoneClosed: [], spOpen: false, spRanges: null, spServices: null });
+          dayCache.set(iso, { rese: [], svcClosed: [], zoneClosed: [], spOpen: false, spRanges: null, spServices: null, fasce: [] });
         }
       }
 
@@ -570,7 +579,11 @@ const { telWidget, inPage = false, sede = "" } = Astro.props;
         const holdNuovo = att?.hold ?? 90;
         const zonaSel = CFG.zoneChoice ? ($("rw-zones").querySelector(".is-on")?.textContent ?? "").trim() : "";
         const postiZona = zonaSel ? CFG.zones.find((z) => z.name === zonaSel)?.seats ?? 0 : 0;
+        // Fasce «Complet» del ristoratore (#105): orari visibili ma pieni,
+        // qualunque sia la capienza e anche con l'auto-accept spento.
+        const fascePiene = att ? fasceDi(giorno?.fasce ?? [], att.key, "full") : [];
         const pieno = (sMin: number): boolean => {
+          if (dentroFasce(sMin, fascePiene)) return true;
           // Auto-accept spento: si accetta tutto come demande (mai "complet")
           if (CFG.autoAccept === false) return false;
           if (!capienza) return false;
