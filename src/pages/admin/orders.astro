@@ -177,6 +177,12 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       }
       .card-nastro svg { width: 15px; height: 15px; flex: 0 0 auto; display: block; }
       .card-nastro--sala { background: var(--c-accent); color: var(--c-bg); }
+      /* Chi l'ha preso, in fondo al nastro (filtri per provenienza). */
+      .nastro-da { margin-left: auto; display: inline-flex; align-items: center; gap: 0.3rem; opacity: 0.85; }
+      .nastro-da svg { width: 13px; height: 13px; }
+      /* I filtri per provenienza: la pastiglia e' quella condivisa
+         (filters.css), qui solo il posto sotto la testata. */
+      .o-prov { margin: -1rem 0 1.5rem; }
       /* Il conto aperto (conto-aperto.md): gli invii, chi ha preso cosa. */
       .grid-conti { margin-bottom: 1.5rem; }
       .conto-meta { justify-content: space-between; }
@@ -1099,6 +1105,14 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
             </div>
           </div>
         </div>
+        {/* DA DOVE VENGONO (15/12/2026, Enzo): sito, palmare, QR. Nascosta
+            finche' gli ordini del giorno vengono da un posto solo. */}
+        <div class="rh-filters o-prov" id="o-prov" role="group" aria-label={t("ord.fFrom")} hidden>
+          <button type="button" class="rh-filter is-active" data-p="" title={t("ord.fAll")} aria-label={t("ord.fAll")}><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><rect x="14" y="14" width="7" height="7" rx="1" /></svg><span class="n"></span></button>
+          <button type="button" class="rh-filter" data-p="sito"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><line x1="3" y1="12" x2="21" y2="12" /><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18" /></svg>{t("ord.fSite")}<span class="n"></span></button>
+          <button type="button" class="rh-filter" data-p="palmare"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2" /><line x1="11" y1="18" x2="13" y2="18" /></svg>{t("ord.fPalmare")}<span class="n"></span></button>
+          <button type="button" class="rh-filter" data-p="qr"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1" /><rect x="14" y="3" width="7" height="7" rx="1" /><rect x="3" y="14" width="7" height="7" rx="1" /><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4" /></svg>{t("ord.fQr")}<span class="n"></span></button>
+        </div>
         <div class="state" id="state">{t("sup.loading")}</div>
         {/* ⚠️ UNA COLONNA SOLA, come prima (16/10/2026). Le due colonne
             «Retraits / Salle» costringevano a guardare in due posti per sapere
@@ -1293,7 +1307,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       /* ⚠️ `ordiniRegole` non importa NIENTE: per questo si puo' portare nel
          browser. Il servizio lo decide una regola sola, condivisa con il
          server — scritta due volte, le due meta' si allontanano. */
-      import { alTavolo, aConsegna, chiaviTicket } from "../../lib/ordiniRegole";
+      import { alTavolo, aConsegna, chiaviTicket, provenienzaOrdine, type Provenienza } from "../../lib/ordiniRegole";
       import { indirizzoDaRiga, rigaIndirizzo, linkMappa } from "../../lib/consegnaRegole";
       import { adminT, ADMIN_LOCALE, type AdminLang } from "../../i18n/adminClient";
       /* ⚠️ I conti dei soldi NON si riscrivono qui: la colonna della Accueil,
@@ -1352,6 +1366,9 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
         payment_method?: string | null;
         /** #29 — 'web' (dal sito) o 'manual' (creato dall'admin): il nastro. */
         source?: string | null;
+        /** #90 — chi l'ha preso (palmare): il filtro «Palmare». */
+        taken_by_id?: string | null;
+        taken_by_name?: string | null;
         /** #82 — da asporto ('pickup', o assente) oppure al tavolo ('table'). */
         service?: string | null;
         /** Come si chiamava QUEL tavolo quel giorno: e’ cio’ che si dice a voce. */
@@ -1448,6 +1465,8 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
          su 7 giorni: senza questa vista, un ordine di ieri si cercava a mano
          col calendario. */
       let soloIncassare = false;
+      // Il filtro per provenienza: "" = tutti.
+      let filtroProv: Provenienza | "" = "";
       const dataBrussels = (iso: string): string =>
         new Date(iso).toLocaleDateString(LOC, { weekday: "short", day: "2-digit", month: "2-digit", timeZone: TZ_LOCALE });
 
@@ -1853,11 +1872,20 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
 
         /* IL NASTRO: sala (corallo, col tavolo) o ritiro (dal sito o creato
            a mano). `alTavolo` decide, come per il ticket e il semaforo. */
+        /* Da dove viene, in fondo al nastro: «Palmare · Luca» o «QR». Il sito
+           lo dice gia' il nastro («En ligne»). */
+        const prov = provenienzaOrdine(o);
+        const chi = (o.taken_by_name ?? "").trim();
+        const da = prov === "qr"
+          ? `<span class="nastro-da">${ICONA_QR}${esc(tr("ord.fQr"))}</span>`
+          : prov === "palmare" && chi
+          ? `<span class="nastro-da">${esc(tr("ord.fPalmare"))} · ${esc(chi)}</span>`
+          : "";
         const nastro = aTavolo
-          ? `<div class="card-nastro card-nastro--sala"><span>${esc(tr("ord.room"))}${o.table_label ? ` · ${esc(o.table_label)}` : ""}</span></div>`
+          ? `<div class="card-nastro card-nastro--sala"><span>${esc(tr("ord.room"))}${o.table_label ? ` · ${esc(o.table_label)}` : ""}</span>${da}</div>`
           : consegna
-          ? `<div class="card-nastro card-nastro--consegna">${ICON_PIN}<span>${esc(tr("ord.ribbonDelivery"))}</span></div>`
-          : `<div class="card-nastro card-nastro--ritiro">${ICON_SACCHETTO}<span>${esc(tr(o.source === "manual" ? "ord.ribbonPickup" : "ord.ribbonWeb"))}</span></div>`;
+          ? `<div class="card-nastro card-nastro--consegna">${ICON_PIN}<span>${esc(tr("ord.ribbonDelivery"))}</span>${da}</div>`
+          : `<div class="card-nastro card-nastro--ritiro">${ICON_SACCHETTO}<span>${esc(tr(o.source === "manual" ? "ord.ribbonPickup" : "ord.ribbonWeb"))}</span>${da}</div>`;
         return `
           <div class="card${cardCls}" data-id="${o.id}">
             ${nastro}
@@ -2192,6 +2220,10 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
           if (!daInc.length) soloIncassare = false;
           unpaidBtn?.classList.toggle("is-active", soloIncassare && !ricerca);
 
+          // In ricerca e in «Da incassare» il filtro non conta: la riga sparisce.
+          const provRiga = document.getElementById("o-prov");
+          if (provRiga && (ricerca || soloIncassare)) provRiga.hidden = true;
+
           if (soloIncassare && !ricerca) {
             oggiBtn?.classList.remove("is-active");
             dateBtn?.classList.remove("is-active");
@@ -2234,9 +2266,12 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
           labelEl.textContent = ""; // la data è nei bottoni (Oggi / datepicker)
 
           // Ordini del giorno visualizzato, dal ritiro più vicino al più lontano
-          const ordOggi = sorgente
+          const delGiorno = sorgente
             .filter((o) => dayKeyBrussels(o.pickup_time) === key)
             .sort((a, b) => (a.pickup_time < b.pickup_time ? -1 : 1));
+          // Il filtro per provenienza: conti sul giorno intero, lista filtrata.
+          aggiornaProv(delGiorno);
+          const ordOggi = filtroProv ? delGiorno.filter((o) => provenienzaOrdine(o) === filtroProv) : delGiorno;
 
           // I pending MANUALI (link di pagamento inviato) stanno tra gli attivi.
           // ⚠️ I due elenchi sono l'uno il complemento dell'altro
@@ -2277,6 +2312,36 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
           gridDoneEl.innerHTML = raggruppa(spenti).map(gruppoHTML).join("");
           doneTitleEl.style.display = spenti.length > 0 ? "block" : "none";
         }
+
+        // --- Filtri per provenienza (sito / palmare / QR) ---
+        /* I numeri del giorno su ogni pastiglia; una pastiglia a zero sparisce
+           (tranne quella accesa), e la riga intera finche' gli ordini vengono
+           da un posto solo: un locale senza sala non vede niente di nuovo. */
+        /* ⚠️ L'elemento si cerca QUI, non in una costante di fuori: `render()`
+           gira anche prima che quella riga dello script sia arrivata. */
+        function aggiornaProv(giorno: Order[]) {
+          const provEl = document.getElementById("o-prov");
+          if (!provEl) return;
+          const n: Record<string, number> = { "": giorno.length, sito: 0, palmare: 0, qr: 0 };
+          for (const o of giorno) n[provenienzaOrdine(o)]++;
+          const posti = ["sito", "palmare", "qr"].filter((k) => n[k] > 0).length;
+          provEl.hidden = posti < 2 && !filtroProv;
+          provEl.querySelectorAll<HTMLButtonElement>("[data-p]").forEach((b) => {
+            const k = b.dataset.p ?? "";
+            const on = k === filtroProv;
+            b.classList.toggle("is-active", on);
+            b.setAttribute("aria-pressed", String(on));
+            b.hidden = !on && k !== "" && n[k] === 0;
+            const c = b.querySelector(".n");
+            if (c) c.textContent = String(n[k]);
+          });
+        }
+        document.getElementById("o-prov")?.addEventListener("click", (e) => {
+          const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-p]");
+          if (!b) return;
+          filtroProv = (b.dataset.p ?? "") as Provenienza | "";
+          render();
+        });
 
         // --- Campo ricerca ---
         const oSearch = document.getElementById("o-search") as HTMLInputElement | null;

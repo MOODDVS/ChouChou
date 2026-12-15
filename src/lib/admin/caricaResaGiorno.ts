@@ -1,3 +1,4 @@
+import { normalizzaFascia } from "../fasceChiuse";
 import { leggi, aggiorna, type Ambito } from "./sede";
 import { copertiDelGiorno } from "./resaConti";
 import { appConfigIn } from "../appConfigCache";
@@ -24,6 +25,8 @@ export interface ResaGiorno {
   couverts: number;
   closures?: { service_key: string; reason: string }[];
   zone_closures?: { zone: string; reason: string }[];
+  /** Fasce orarie chiuse dentro i service (#105), per le pillole del giorno. */
+  ranges?: { id: string; service_key: string; from: string; to: string; reason: string }[];
   special_open?: boolean; // jour spécial "ouvert": scavalca i giorni dei services
   special_services?: string[] | null; // lista servizi attivi del giorno speciale (null = tutti)
   hold_minutes?: number;
@@ -248,11 +251,27 @@ export async function caricaResaGiorno(date: string, ambito: Ambito): Promise<Re
     if (id && nome) tablesMap[id] = nome;
   }
 
+  // Fasce orarie chiuse (#105): una lettura a se', col suo ripiego — senza la
+  // migrazione la tabella non c'e' e il giorno deve caricarsi lo stesso.
+  let ranges: NonNullable<ResaGiorno["ranges"]> = [];
+  try {
+    const rq = await leggi("service_closure_ranges", ambito, "id, service_key, start_time, end_time, reason")
+      .eq("date", date)
+      .order("start_time", { ascending: true });
+    if (!rq.error) {
+      for (const r of (rq.data ?? []) as { id: string; service_key: string; start_time: string; end_time: string; reason: string }[]) {
+        const f = normalizzaFascia(r.start_time, r.end_time);
+        if (f) ranges.push({ id: String(r.id), service_key: String(r.service_key), from: f.da, to: f.a, reason: r.reason === "closed" ? "closed" : "full" });
+      }
+    }
+  } catch { ranges = []; }
+
   return {
     reservations: data ?? [],
     couverts,
     tables_map: tablesMap,
     closures,
+    ranges,
     zone_closures: zoneClosures,
     special_open: specialOpen,
     special_services: specialOpen ? specialServices : null,

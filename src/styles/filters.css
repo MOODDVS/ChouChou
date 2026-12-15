@@ -41,6 +41,10 @@
 .rh-filter.is-on,
 .rh-filter.is-active,
 .m-tab.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
+/* Il conteggio dentro la pastiglia («Sito 3»). Era scritto uguale in Menu e
+   in Assets; ora anche in Ordini, quindi sta qui. L'icona e' `.t-ico`
+   (tabs.css). */
+.rh-filter .n { font-size: 0.75rem; opacity: 0.75; margin-left: 0.3rem; }
 
 /* Separatore dentro la riga di filtri: serve quando nella stessa riga
    convivono DUE dimensioni (il periodo e la sede, in Statistiche) e senza

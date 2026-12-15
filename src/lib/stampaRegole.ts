@@ -328,6 +328,11 @@ export interface OrdineDaStampare {
    *  Enzo). ⚠️ Senza la cifra il fattorino esce sapendo CHE deve farsi
    *  pagare ma non QUANTO, e al telefono col banco ci perde la consegna. */
   daIncassareCents?: number | null;
+  /** Ordine GIA' PAGATO (contanti, carta, online, QR): in alto «PAGATO» col
+   *  totale (Enzo, 15/12/2026). ⚠️ Prima un ticket pagato non diceva niente:
+   *  il runner di Educazione Napoletana vedeva un sacchetto senza fascia nera
+   *  e senza cifra, e doveva fidarsi che l'assenza volesse dire «pagato». */
+  pagato?: boolean;
   /** Quando l'ordine esce da piu' stampanti. ⚠️ Senza questo, chi prepara
    *  legge un ticket che SEMBRA tutto l'ordine ed e' un terzo: peggio di
    *  nessun ticket, perche' non sa che manca qualcosa. */
@@ -475,6 +480,7 @@ export function ordineDaRiga(o: RigaOrdine, ora: string): OrdineDaStampare {
     // farsi pagare.
     daIncassare: String(o.status ?? "") === "pending" && inCassa(o.payment_method),
     daIncassareCents: Number(o.total_cents) > 0 ? Number(o.total_cents) : null,
+    pagato: String(o.status ?? "") === "paid" || String(o.status ?? "") === "done",
   };
 }
 
@@ -569,6 +575,15 @@ export function ticketCucina(o: OrdineDaStampare): RigaTicket[] {
     if (o.daIncassareCents) {
       righe.push({ testo: euroTicket(o.daIncassareCents), taglia: "gigante", grassetto: true, centrato: true, inverso: true });
     }
+  } else if (o.pagato) {
+    // ⚠️ PAGATO col totale (15/12/2026), allo stesso posto della fascia ma
+    // NON in negativo: il nero resta l'allarme «fatti pagare». Qui si dice
+    // solo che i soldi sono entrati, e quanti. `largo` = 24 colonne:
+    // «PAGATO · 141,50 EUR» ne occupa 19.
+    righe.push({
+      testo: o.daIncassareCents ? `PAGATO · ${euroTicket(o.daIncassareCents)}` : "PAGATO",
+      taglia: "largo", grassetto: true, centrato: true, linea: true,
+    });
   }
 
   // ---- I piatti ----

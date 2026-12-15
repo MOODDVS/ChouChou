@@ -535,6 +535,68 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       .sv-fut-date { font-weight: 700; font-size: 0.9rem; min-width: 90px; }
       .sv-fut-info { flex: 1; color: var(--c-muted); font-size: 0.85rem; }
       .sv-fut-info b { color: var(--c-text); font-weight: 700; }
+      /* Fasce orarie chiuse dentro un service (#105) */
+      .sv-fasce { flex-basis: 100%; display: flex; flex-direction: column; gap: 0.5rem; }
+      .sv-fasce:empty { display: none; }
+      .sv-fa-barra { display: grid; gap: 2px; height: 18px; }
+      .sv-fa-barra span { background: color-mix(in srgb, var(--c-accent) 55%, transparent); border-radius: 2px; }
+      .sv-fa-barra span.is-chiuso { background: repeating-linear-gradient(135deg, #d24d55 0 3px, color-mix(in srgb, #d24d55 25%, transparent) 3px 6px); }
+      .sv-fa-ore { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--c-muted); margin-top: -0.2rem; }
+      .sv-fa-chip {
+        display: flex; align-items: center; gap: 0.6rem;
+        background: var(--c-input); border: 1px solid var(--c-line); border-radius: 10px; padding: 0.3rem 0.3rem 0.3rem 0.8rem;
+      }
+      .sv-fa-ore-chip { font-weight: 700; font-size: 0.92rem; }
+      .sv-fa-motivo { font-size: 0.75rem; font-weight: 700; color: #d24d55; flex: 1; }
+      .sv-fa-motivo.is-closed { color: var(--c-muted); }
+      .sv-fa-x {
+        width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent;
+        color: #d24d55; font-size: 1rem; cursor: pointer;
+      }
+      .sv-fa-x:hover { background: color-mix(in srgb, #d24d55 15%, transparent); }
+      .sv-fa-add {
+        align-self: flex-start; background: none; border: 0; padding: 0.3rem 0; cursor: pointer;
+        color: var(--c-accent); font-family: var(--font-body); font-weight: 700; font-size: 0.85rem;
+      }
+      .sv-fa-add:hover { text-decoration: underline; }
+      .sv-fa-form {
+        display: flex; flex-direction: column; gap: 0.7rem;
+        border: 1px solid var(--c-line); border-radius: 12px; padding: 0.9rem; background: var(--c-card, var(--c-input));
+      }
+      .sv-fa-tit { font-family: var(--font-title); font-weight: 700; font-size: 1rem; }
+      .sv-fa-ore-sel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+      .sv-fa-campo { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-muted); }
+      .sv-fa-ore-sel select {
+        height: 42px; border-radius: 8px; border: 1px solid var(--c-line); background: var(--c-input);
+        color: var(--c-text); font-family: var(--font-body); font-size: 1rem; font-weight: 700; padding: 0 0.6rem;
+      }
+      .sv-fa-motivi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+      .sv-fa-mot {
+        display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left;
+        background: var(--c-input); border: 1px solid var(--c-line); border-radius: 10px; padding: 0.5rem 0.7rem;
+        color: var(--c-text); font-family: var(--font-body); cursor: pointer;
+      }
+      .sv-fa-mot b { font-size: 0.9rem; }
+      .sv-fa-mot span { font-size: 0.75rem; color: var(--c-muted); }
+      .sv-fa-mot.is-on { border: 2px solid var(--c-accent); }
+      .sv-fa-pickup { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.82rem; color: var(--c-muted); cursor: pointer; line-height: 1.35; }
+      .sv-fa-pickup b { color: var(--c-text); }
+      /* ⚠️ `.md-box input` (piu' sotto) da' a ogni input del modale larghezza
+         100% e padding: la casella diventava una colonna e spingeva il testo
+         fuori dal riquadro. Qui serve piu' specificita'. */
+      .md-box .sv-fa-pickup input[type="checkbox"] {
+        width: 18px; height: 18px; min-width: 18px; padding: 0; margin: 0.1rem 0 0; flex: none; accent-color: var(--c-accent);
+      }
+      .sv-fa-pickup > span { flex: 1; min-width: 0; }
+      .sv-fa-info { font-size: 0.82rem; line-height: 1.45; background: var(--c-input); border-radius: 8px; padding: 0.55rem 0.7rem; color: var(--c-muted); }
+      .sv-fa-info b { color: var(--c-text); }
+      .sv-fa-btns { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
+      .sv-fa-btns button {
+        min-height: 40px; border-radius: 999px; padding: 0 1rem; font-family: var(--font-body); font-weight: 700; font-size: 0.85rem; cursor: pointer;
+      }
+      .sv-fa-annulla { background: transparent; border: 1px solid var(--c-line); color: var(--c-text); }
+      .sv-fa-ok { background: var(--c-accent); border: 1px solid var(--c-accent); color: var(--c-bg); }
+      .sv-fa-ok:disabled { opacity: 0.5; cursor: not-allowed; }
 
       /* Il guscio dei modali sta in `src/styles/modal.css` (.md-*): qui non
          resta nessun `.overlay`/`.modal`, tutti convertiti al componente. */
@@ -1193,6 +1255,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       import { PREFISSI, separaPrefisso } from "../../lib/prefissi";
       import { CLIENT } from "../../config/client";
       import { adminT, ADMIN_LOCALE, type AdminLang } from "../../i18n/adminClient";
+      import { dentroFasce, minutiDi as minFascia } from "../../lib/fasceChiuse";
 
       const LANG = (document.documentElement.lang || "fr") as AdminLang;
       const tr = adminT(LANG);
@@ -1365,6 +1428,8 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       }
       // Chiusure di servizio del giorno mostrato (pillole + bottone cloche)
       let chiusureOggi: { service_key: string; reason: string }[] = [];
+      // Fasce orarie chiuse del giorno mostrato (#105): pillole accanto alle chiusure.
+      let fasceOggi: { id: string; service_key: string; from: string; to: string; reason: string }[] = [];
       let spOpenOggi = false; // jour spécial "ouvert" del giorno mostrato
       let spServiziOggi: string[] | null = null; // lista servizi del giorno speciale (null = tutti)
       /** Service attivo in un jour spécial "ouvert", per i servizi che qui
@@ -1388,13 +1453,20 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
               return `<span class="d-closed-pill">${esc(nome)} — <span class="dc-full">${RAGIONE_FR[c.reason] ?? esc(c.reason)}</span><span class="dc-short">${RAGIONE_SHORT[c.reason] ?? RAGIONE_FR[c.reason] ?? esc(c.reason)}</span><button type="button" class="d-closed-x" data-tipo="service" data-k="${esc(c.service_key)}" data-r="${esc(c.reason)}" aria-label="${tr("home.reopenNote")}">×</button></span>`;
             })
             .join("") +
+          fasceOggi
+            .map((f) => {
+              const nome = nomeServizio(f.service_key, LANG);
+              const mot = f.reason === "closed" ? tr("res.rangeClosed") : tr("res.full");
+              return `<span class="d-closed-pill">${esc(nome)} ${esc(f.from)}–${esc(f.to)} — <span class="dc-full">${mot}</span><span class="dc-short">${mot}</span><button type="button" class="d-closed-x" data-tipo="range" data-fid="${esc(f.id)}" aria-label="${esc(tr("res.rangeReopen"))}">×</button></span>`;
+            })
+            .join("") +
           chiusureZoneOggi
             .map(
               (c) =>
                 `<span class="d-closed-pill">${esc(c.zone)} — <span class="dc-full">${RAGIONE_FR[c.reason] ?? esc(c.reason)}</span><span class="dc-short">${RAGIONE_SHORT[c.reason] ?? RAGIONE_FR[c.reason] ?? esc(c.reason)}</span><button type="button" class="d-closed-x" data-tipo="zone" data-k="${esc(c.zone)}" data-r="${esc(c.reason)}" aria-label="${tr("home.reopenNote")}">×</button></span>`
             )
             .join("");
-        (document.getElementById("fab-serv") as HTMLElement).classList.toggle("has-closed", chiusureOggi.length > 0);
+        (document.getElementById("fab-serv") as HTMLElement).classList.toggle("has-closed", chiusureOggi.length > 0 || fasceOggi.length > 0);
         (document.getElementById("fab-zone") as HTMLElement).classList.toggle("has-closed", chiusureZoneOggi.length > 0);
       }
       let rese: Resa[] = [];
@@ -1711,6 +1783,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             reservations: Resa[];
             closures?: { service_key: string; reason: string }[];
             zone_closures?: { zone: string; reason: string }[];
+            ranges?: { id: string; service_key: string; from: string; to: string; reason: string }[];
             special_open?: boolean;
             special_services?: string[] | null;
             hold_minutes?: number;
@@ -1735,6 +1808,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           rese = j.reservations;
           if (!silenzioso) suggeriti.clear(); // ricalcola i suggerimenti per il giorno
           chiusureOggi = j.closures ?? [];
+          fasceOggi = j.ranges ?? [];
           spOpenOggi = Boolean(j.special_open);
           spServiziOggi = (j.special_services ?? null) as string[] | null;
           chiusureZoneOggi = j.zone_closures ?? [];
@@ -1975,6 +2049,86 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         let svData = giorno; // data su cui agisce il modale (anche futura)
         let svLista: { service_key: string; reason: string }[] = [];
         let svPerm: string[] = []; // services fermés «jusqu'à réouverture»
+        // Fasce orarie chiuse dentro i service (#105) della data del modale,
+        // e il service su cui e' aperto il modulo «Fermer une plage».
+        type SvFascia = { id: string; service_key: string; from: string; to: string; reason: string; pickup: boolean };
+        let svFasce: SvFascia[] = [];
+        let svFasceMancanti = false;
+        let svForm: { key: string; da: number; a: number; reason: "full" | "closed"; pickup: boolean } | null = null;
+
+        /** Gli orari prenotabili di un service (stesso passo del widget). */
+        function svOrari(sv: { da: number; a: number; slot: number }): number[] {
+          const out: number[] = [];
+          for (let m = sv.da; m <= sv.a; m += sv.slot) out.push(m);
+          return out;
+        }
+        /** "18:30, 18:45 · 21:00 – 22:30": gli orari raggruppati in tratti. */
+        function svTratti(orari: number[], passo: number): string {
+          const tratti: [number, number][] = [];
+          for (const m of orari) {
+            const u = tratti[tratti.length - 1];
+            if (u && m - u[1] === passo) u[1] = m; else tratti.push([m, m]);
+          }
+          return tratti.map(([x, y]) => (x === y ? slotHHMM(x) : `${slotHHMM(x)} – ${slotHHMM(y)}`)).join(" · ");
+        }
+        const daFasce = (fs: SvFascia[]) => fs.map((f) => ({ da: f.from, a: f.to }));
+
+        /** Il blocco delle fasce di un service: barra, fasce chiuse, modulo. */
+        function svBloccoFasce(sv: { key: string; da: number; a: number; slot: number }, attivo: boolean): string {
+          const mie = svFasce.filter((f) => f.service_key === sv.key);
+          if (!attivo && !mie.length) return "";
+          const orari = svOrari(sv);
+          const barra = mie.length
+            ? `<div class="sv-fa-barra" role="img" aria-label="${esc(mie.map((f) => `${f.from} – ${f.to}`).join(", "))}" style="grid-template-columns: repeat(${orari.length}, minmax(0, 1fr))">${orari
+                .map((m) => `<span class="${dentroFasce(m, daFasce(mie)) ? "is-chiuso" : ""}"></span>`)
+                .join("")}</div><div class="sv-fa-ore"><span>${slotHHMM(sv.da)}</span><span>${slotHHMM(sv.a)}</span></div>`
+            : "";
+          const chips = mie
+            .map(
+              (f) => `<div class="sv-fa-chip">
+                  <span class="sv-fa-ore-chip">${esc(f.from)} – ${esc(f.to)}</span>
+                  <span class="sv-fa-motivo${f.reason === "closed" ? " is-closed" : ""}">${f.reason === "closed" ? tr("res.rangeClosed") : tr("res.full")}</span>
+                  <button type="button" class="sv-fa-x" data-fid="${esc(f.id)}" aria-label="${esc(tr("res.rangeReopen"))} ${esc(f.from)} – ${esc(f.to)}" title="${esc(tr("res.rangeReopen"))}">✕</button>
+                </div>`
+            )
+            .join("");
+          let modulo = "";
+          if (attivo && svForm && svForm.key === sv.key) {
+            const f = svForm;
+            const opDa = orari.filter((m) => m < sv.a).map((m) => `<option value="${m}"${m === f.da ? " selected" : ""}>${slotHHMM(m)}</option>`).join("");
+            const opA = orari.concat(orari.includes(sv.a) ? [] : [sv.a]).filter((m) => m > f.da).map((m) => `<option value="${m}"${m === f.a ? " selected" : ""}>${slotHHMM(m)}</option>`).join("");
+            // Cosa resta prenotabile con questa fascia in piu', e chi ha gia'
+            // prenotato dentro (solo per il giorno mostrato: le altre date non
+            // sono caricate).
+            const tutte = daFasce(mie).concat([{ da: slotHHMM(f.da), a: slotHHMM(f.a) }]);
+            const restano = orari.filter((m) => !dentroFasce(m, tutte));
+            const gia = svData === giorno
+              ? rese.filter((r) => (r.status === "confirmed" || r.status === "seated") && r.service_key === sv.key && dentroFasce(minFascia(String(r.heure).slice(0, 5)), [{ da: slotHHMM(f.da), a: slotHHMM(f.a) }]))
+              : [];
+            modulo = `<div class="sv-fa-form">
+                <div class="sv-fa-tit">${tr("res.rangeTitle")}</div>
+                <div class="sv-fa-ore-sel">
+                  <label class="sv-fa-campo">${tr("res.rangeFrom")}<select class="sv-fa-da">${opDa}</select></label>
+                  <label class="sv-fa-campo">${tr("res.rangeTo")}<select class="sv-fa-a">${opA}</select></label>
+                </div>
+                <div class="f-label">${tr("res.rangeReason")}</div>
+                <div class="sv-fa-motivi">
+                  <button type="button" class="sv-fa-mot${f.reason === "full" ? " is-on" : ""}" data-r="full" aria-pressed="${f.reason === "full"}"><b>${tr("res.full")}</b><span>${tr("res.rangeFullHelp")}</span></button>
+                  <button type="button" class="sv-fa-mot${f.reason === "closed" ? " is-on" : ""}" data-r="closed" aria-pressed="${f.reason === "closed"}"><b>${tr("res.rangeClosed")}</b><span>${tr("res.rangeClosedHelp")}</span></button>
+                </div>
+                <label class="sv-fa-pickup"><input type="checkbox" class="sv-fa-pk"${f.pickup ? " checked" : ""} /><span><b>${tr("res.rangePickup")}</b><br />${tr("res.rangePickupHelp")}</span></label>
+                <div class="sv-fa-info">${restano.length ? `${tr("res.rangeStillOpen")} <b>${svTratti(restano, sv.slot)}</b>` : tr("res.rangeNoneLeft")}${gia.length ? `<br />${tr("res.rangeExisting")} <b>${gia.map((r) => `${String(r.heure).slice(0, 5)} ${esc(String(r.last_name ?? r.first_name ?? ""))}`).join(", ")}</b>` : ""}</div>
+                <div class="sv-fa-btns">
+                  <button type="button" class="sv-fa-annulla">${tr("common.cancel")}</button>
+                  <button type="button" class="sv-fa-ok"${restano.length ? "" : " disabled"}>${tr("res.rangeConfirm")} ${slotHHMM(f.da)} – ${slotHHMM(f.a)}</button>
+                </div>
+              </div>`;
+          }
+          const add = attivo && !(svForm && svForm.key === sv.key) && !svFasceMancanti
+            ? `<button type="button" class="sv-fa-add" data-k="${esc(sv.key)}">${mie.length ? tr("res.rangeAddOther") : tr("res.rangeAdd")}</button>`
+            : "";
+          return `<div class="sv-fasce">${barra}${chips}${modulo}${add}</div>`;
+        }
 
         function svRender() {
           const spOpen = svData === giorno ? spOpenOggi : false;
@@ -2026,6 +2180,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
                   ${stato}
                   ${switchHtml}
                   <div class="sv-actions">${raisons}${permBtn}</div>
+                  ${svBloccoFasce(sv, !perm && !chiusa && !passato)}
                 </div>`;
             })
             .join("");
@@ -2037,11 +2192,15 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             const j = await res.json();
             svLista = j.closures ?? [];
             svPerm = (j.permanent ?? []) as string[];
+            svFasce = (j.ranges ?? []) as SvFascia[];
+            svFasceMancanti = Boolean(j.ranges_missing);
           } catch {
             svLista = [];
+            svFasce = [];
           }
           if (svData === giorno) {
             chiusureOggi = svLista;
+            fasceOggi = svFasce;
             aggiornaChiusureUI();
           }
           svRender();
@@ -2050,15 +2209,24 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         async function svFutureCarica() {
           try {
             const res = await fetch("/api/admin/service-closures?future=1", { headers });
-            const j = (await res.json()) as { closures?: { date: string; service_key: string; reason: string }[] };
-            const lista = j.closures ?? [];
-            svFutureBox.innerHTML = lista.length
-              ? lista
+            const j = (await res.json()) as {
+              closures?: { date: string; service_key: string; reason: string }[];
+              ranges?: { id: string; date: string; service_key: string; from: string; to: string; reason: string }[];
+            };
+            // Servizi interi e fasce in una lista sola, per data: chi la legge
+            // vuole sapere «cosa e' chiuso quel giorno», non in che tabella sta.
+            const righe = [
+              ...(j.closures ?? []).map((c) => ({ date: c.date, ord: "", html: `<span class="sv-fut-info"><b>${esc(nomeServizio(c.service_key, LANG))}</b> · ${tr("res.rangeWhole")} — ${RAGIONE_FR[c.reason] ?? esc(c.reason)}</span>
+                        <button type="button" class="i-btn b-annule" data-date="${c.date}" data-k="${c.service_key}" title="${tr("home.reopenNote")}">${ICO_TRASH}</button>` })),
+              ...(j.ranges ?? []).map((f) => ({ date: f.date, ord: f.from, html: `<span class="sv-fut-info"><b>${esc(nomeServizio(f.service_key, LANG))}</b> · ${esc(f.from)} – ${esc(f.to)} — ${f.reason === "closed" ? tr("res.rangeClosed") : tr("res.full")}</span>
+                        <button type="button" class="i-btn b-annule" data-date="${f.date}" data-fid="${esc(f.id)}" title="${tr("res.rangeReopen")}">${ICO_TRASH}</button>` })),
+            ].sort((x, y) => (x.date === y.date ? x.ord.localeCompare(y.ord) : x.date.localeCompare(y.date)));
+            svFutureBox.innerHTML = righe.length
+              ? righe
                   .map(
-                    (c) => `<div class="sv-fut-row">
-                        <span class="sv-fut-date">${fmtFr(c.date)}</span>
-                        <span class="sv-fut-info"><b>${esc(nomeServizio(c.service_key, LANG))}</b> — ${RAGIONE_FR[c.reason] ?? esc(c.reason)}</span>
-                        <button type="button" class="i-btn b-annule" data-date="${c.date}" data-k="${c.service_key}" title="${tr("home.reopenNote")}">${ICO_TRASH}</button>
+                    (r) => `<div class="sv-fut-row">
+                        <span class="sv-fut-date">${fmtFr(r.date)}</span>
+                        ${r.html}
                       </div>`
                   )
                   .join("")
@@ -2070,6 +2238,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
 
         function svImpostaData(iso: string) {
           svData = iso;
+          svForm = null;
           svDateIn.dataset.iso = iso;
           svDateIn.value = fmtFr(iso);
           (document.getElementById("sv-auj") as HTMLButtonElement).classList.toggle("is-on", iso === isoOggi());
@@ -2155,6 +2324,11 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           svFutDisarma();
           const dataDel = b.dataset.date ?? "";
           const key = b.dataset.k ?? "";
+          const fid = b.dataset.fid ?? "";
+          if (fid) {
+            void conAttesa(b, () => svRiapriFascia(fid));
+            return;
+          }
           void conAttesa(b, async () => {
             try {
               await fetch(`/api/admin/service-closures?date=${dataDel}&service_key=${key}`, {
@@ -2185,6 +2359,98 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           if (t.type !== "checkbox" || !t.dataset.k) return;
           // Spento = chiuso (ragione di default: Complet)
           void svSalva(t.dataset.k, t.checked ? null : "full");
+        });
+        // ---- Fasce orarie chiuse (#105) ----
+        async function svRiapriFascia(fid: string) {
+          try {
+            const res = await fetch(`/api/admin/service-closures?range_id=${encodeURIComponent(fid)}`, {
+              method: "POST",
+              headers: { ...headers, "X-Method-Override": "DELETE" },
+            });
+            if (!res.ok) {
+              const j = await res.json().catch(() => ({}));
+              toast((j as { error?: string }).error ?? tr("common.saveErr"), "err");
+              return;
+            }
+          } catch {
+            toast(tr("res.connErr"), "err");
+            return;
+          }
+          svFasce = svFasce.filter((f) => f.id !== fid);
+          fasceOggi = fasceOggi.filter((f) => f.id !== fid);
+          aggiornaChiusureUI();
+          svRender();
+          void svFutureCarica();
+        }
+        async function svSalvaFascia() {
+          const f = svForm;
+          if (!f) return;
+          try {
+            const res = await fetch("/api/admin/service-closures", {
+              method: "POST",
+              headers: { ...headers, "Content-Type": "application/json" },
+              body: JSON.stringify({ date: svData, service_key: f.key, reason: f.reason, range: { from: slotHHMM(f.da), to: slotHHMM(f.a), pickup: f.pickup } }),
+            });
+            const j = await res.json();
+            if (!res.ok) {
+              toast(j.error ?? tr("common.saveErr"), "err");
+              return;
+            }
+            svFasce = svFasce.concat([j.range as SvFascia]).sort((x, y) => x.from.localeCompare(y.from));
+            if (svData === giorno) {
+              fasceOggi = svFasce;
+              aggiornaChiusureUI();
+            }
+            svForm = null;
+            toast(tr("res.rangeSaved"), "ok");
+          } catch {
+            toast(tr("res.connErr"), "err");
+            return;
+          }
+          svRender();
+          void svFutureCarica();
+        }
+        svList.addEventListener("change", (e) => {
+          const el = e.target as HTMLElement;
+          if (!svForm) return;
+          if (el.classList.contains("sv-fa-da")) {
+            const da = Number((el as HTMLSelectElement).value);
+            svForm.da = da;
+            if (svForm.a <= da) {
+              const sv = nmServizi().find((s) => s.key === svForm!.key);
+              svForm.a = Math.min(da + (sv?.slot ?? 30) * 4, sv?.a ?? da + 120);
+              if (svForm.a <= da) svForm.a = da + (sv?.slot ?? 30);
+            }
+            svRender();
+          } else if (el.classList.contains("sv-fa-a")) {
+            svForm.a = Number((el as HTMLSelectElement).value);
+            svRender();
+          } else if (el.classList.contains("sv-fa-pk")) {
+            svForm.pickup = (el as HTMLInputElement).checked;
+          }
+        });
+        svList.addEventListener("click", (e) => {
+          const tg = e.target as HTMLElement;
+          const add = tg.closest(".sv-fa-add") as HTMLElement | null;
+          if (add) {
+            const sv = nmServizi().find((s) => s.key === add.dataset.k);
+            if (!sv) return;
+            // Proposta di partenza: la prima ora libera, per un'ora (4 passi
+            // da 15') o fino alla fine del service.
+            const libere = svOrari(sv).filter((m) => m < sv.a && !dentroFasce(m, daFasce(svFasce.filter((f) => f.service_key === sv.key))));
+            const da = libere[0] ?? sv.da;
+            svForm = { key: sv.key, da, a: Math.min(da + sv.slot * 4, sv.a), reason: "full", pickup: true };
+            if (svForm.a <= da) svForm.a = da + sv.slot;
+            svRender();
+            return;
+          }
+          if (tg.closest(".sv-fa-annulla")) { svForm = null; svRender(); return; }
+          const mot = tg.closest(".sv-fa-mot") as HTMLElement | null;
+          if (mot && svForm) { svForm.reason = mot.dataset.r === "closed" ? "closed" : "full"; svRender(); return; }
+          const ok = tg.closest(".sv-fa-ok") as HTMLButtonElement | null;
+          if (ok) { void conAttesa(ok, svSalvaFascia); return; }
+          const x = tg.closest(".sv-fa-x") as HTMLElement | null;
+          if (x) { void conAttesa(x, () => svRiapriFascia(x.dataset.fid ?? "")); return; }
         });
         svList.addEventListener("click", (e) => {
           const pb = (e.target as HTMLElement).closest(".sv-permbtn") as HTMLElement | null;
@@ -2227,6 +2493,17 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           const x = (e.target as HTMLElement).closest(".d-closed-x") as HTMLElement | null;
           if (!x) return;
           const k = x.dataset.k ?? "";
+          if (x.dataset.tipo === "range") {
+            const fid = x.dataset.fid ?? "";
+            void (async () => {
+              try {
+                const res = await fetch(`/api/admin/service-closures?range_id=${encodeURIComponent(fid)}`, { method: "POST", headers: { ...headers, "X-Method-Override": "DELETE" } });
+                if (res.ok) fasceOggi = fasceOggi.filter((f) => f.id !== fid);
+              } catch { /* la pillola resta */ }
+              aggiornaChiusureUI();
+            })();
+            return;
+          }
           void (async () => {
             try {
               const permanente = x.dataset.r === "permanent";

@@ -778,9 +778,36 @@ test("da incassare: la cifra sotto, nella stessa fascia nera (13/11/2026)", () =
   assert.ok(i > 0);
   assert.equal(righe[i + 1].testo, "41,50 EUR");
   assert.equal(righe[i + 1].inverso, true);
-  // pagato online: nessuna fascia, nessuna cifra
+  // pagato online: nessuna fascia nera, ma «PAGATO» col totale (15/12/2026)
   const pagato = ticketCucina(ordineDaRiga({ ...RIGA, status: "paid", payment_method: "online", total_cents: 4150 }, "20:15"));
-  assert.ok(!pagato.some((r) => r.testo === "41,50 EUR"));
+  assert.ok(!pagato.some((r) => r.testo === "DA INCASSARE"));
+  assert.ok(!pagato.some((r) => r.inverso && r.testo.includes("41,50")), "un ordine pagato e' finito nella fascia nera");
+});
+
+test("pagato: «PAGATO» col totale in alto, mai in negativo (Educazione, 15/12/2026)", () => {
+  // Asporto del palmare incassato subito in contanti: prima il ticket non
+  // diceva ne' quanto ne' che era pagato.
+  for (const metodo of ["cash", "card", "online", "link"]) {
+    const o = ordineDaRiga({ ...RIGA, status: "paid", payment_method: metodo, total_cents: 2350 }, "19:30");
+    assert.equal(o.pagato, true);
+    const righe = ticketCucina(o);
+    const r = righe.find((x) => x.testo === "PAGATO · 23,50 EUR");
+    assert.ok(r, `manca «PAGATO · 23,50 EUR» (${metodo})`);
+    assert.notEqual(r.inverso, true, "«PAGATO» in negativo si confonde con «DA INCASSARE»");
+    assert.ok(colonneDi(r.taglia) >= r.testo.length, "la riga PAGATO non sta nella larghezza");
+    // In alto, prima dei piatti.
+    assert.ok(righe.indexOf(r) < righe.findIndex((x) => /^1x |^2x /.test(x.testo)));
+  }
+  // Da incassare: resta la fascia nera, niente «PAGATO».
+  const daInc = ticketCucina(ordineDaRiga({ ...RIGA, total_cents: 2350 }, "19:30"));
+  assert.ok(daInc.some((x) => x.testo === "DA INCASSARE"));
+  assert.ok(!daInc.some((x) => x.testo.startsWith("PAGATO")));
+  // Il conto aperto (invio in attesa, `tab`): ne' l'uno ne' l'altro.
+  const tab = ordineDaRiga({ ...RIGA, status: "pending", payment_method: "tab", total_cents: 2350 }, "19:30");
+  assert.equal(tab.pagato, false);
+  assert.ok(!ticketCucina(tab).some((x) => x.testo.startsWith("PAGATO") || x.testo === "DA INCASSARE"));
+  // Tutto offerto (0 €): «PAGATO» senza cifra.
+  assert.ok(ticketCucina(ordineDaRiga({ ...RIGA, status: "paid", payment_method: "cash", total_cents: 0 }, "19:30")).some((x) => x.testo === "PAGATO"));
 });
 
 test("il blocco cliente in doppia altezza, l'indirizzo in due righe intere (13/11/2026)", () => {

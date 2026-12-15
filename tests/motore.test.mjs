@@ -100,6 +100,7 @@ const ROTTE_DEL_MOTORE = {
   "src/pages/index.astro": "coming soon brand-aware: un'installazione senza sito non deve dare un 404",
   "src/pages/en/index.astro": "reindirizza alla coming soon",
   "src/pages/manifest.webmanifest.ts": "manifest PWA, generato dai dati del cliente",
+  "src/pages/menu-gallery.astro": "Showcase: la carta in foto per i tablet in sala (12/12/2026), coi colori del pannello; un cliente la puo' riscrivere col suo look",
   "src/pages/legal/privacy.astro": "testo legale generico, linkato dal widget di prenotazione",
   "src/pages/legal/terms.astro": "idem",
   "src/pages/order/cancel.astro": "l'admin manda questo link al cliente: annulla col token dell'ordine",
