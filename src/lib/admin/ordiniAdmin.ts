@@ -80,7 +80,11 @@ export async function elencoOrdiniAdmin(ambito: Ambito, finestra: FinestraOrdini
   const EXTRA_89 = ", ready_at";
   // #101 (l'annuncio rimandato all'apertura): ancora un passo davanti.
   const EXTRA_101 = ", announce_at";
-  let [princ, pend, cassa] = await leggiOrdini(CAMPI_BASE + EXTRA_50 + EXTRA_82 + EXTRA_84 + EXTRA_85 + EXTRA_86 + EXTRA_89 + EXTRA_101);
+  // #90 (chi l'ha preso): per il filtro «Palmare». Senza, il palmare al
+  // tavolo cade sotto «QR» — come la lista di ieri, che non lo sapeva.
+  const EXTRA_90 = ", taken_by_id, taken_by_name";
+  let [princ, pend, cassa] = await leggiOrdini(CAMPI_BASE + EXTRA_50 + EXTRA_82 + EXTRA_84 + EXTRA_85 + EXTRA_86 + EXTRA_89 + EXTRA_101 + EXTRA_90);
+  if (princ.error) [princ, pend, cassa] = await leggiOrdini(CAMPI_BASE + EXTRA_50 + EXTRA_82 + EXTRA_84 + EXTRA_85 + EXTRA_86 + EXTRA_89 + EXTRA_101);
   if (princ.error) [princ, pend, cassa] = await leggiOrdini(CAMPI_BASE + EXTRA_50 + EXTRA_82 + EXTRA_84 + EXTRA_85 + EXTRA_86 + EXTRA_89);
   if (princ.error) [princ, pend, cassa] = await leggiOrdini(CAMPI_BASE + EXTRA_50 + EXTRA_82 + EXTRA_84 + EXTRA_85 + EXTRA_86);
   if (princ.error) [princ, pend, cassa] = await leggiOrdini(CAMPI_BASE + EXTRA_50 + EXTRA_82 + EXTRA_84 + EXTRA_85);

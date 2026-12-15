@@ -14,7 +14,7 @@ import { readFileSync } from "node:fs";
 // ⚠️ Si importa `ordiniRegole`, NON `ordiniOpzioni`: il secondo arriva a
 // `db.ts`, che in vitest lancia all'import — e un file di prova che non parte
 // viene contato come «0 test», cioe' verde. Vedi ENGINE.md.
-import { acceso, RIPIEGO_ORDINI, RIPIEGO_ORDINI_SCELTA, CHIAVI_ORDINI, inCassa, metodoCambiabile, METODI_CASSA_SCELTA } from "../src/lib/ordiniRegole.ts";
+import { acceso, RIPIEGO_ORDINI, RIPIEGO_ORDINI_SCELTA, CHIAVI_ORDINI, inCassa, metodoCambiabile, METODI_CASSA_SCELTA, provenienzaOrdine } from "../src/lib/ordiniRegole.ts";
 import { SONO_IL_MOTORE } from "./ambiente.mjs";
 
 const leggi = (f) => readFileSync(f, "utf8");
@@ -886,4 +886,18 @@ test("senza seduta (walk-in cancellato): stesso tavolo a breve distanza = un tic
   assert.equal(k.get("j"), "o:j", "senza tavolo: da solo");
   assert.equal(k.get("k"), "o:k", "il conto aperto ha la sua scheda");
   assert.equal(k.get("l"), "o:l", "l'asporto non si unisce");
+});
+
+/* I FILTRI DELLA PAGINA ORDINI (15/12/2026): sito, palmare, QR. Il cameriere
+   al tavolo scrive con `source` di default, come il QR: se `palmare` non si
+   guardasse prima, i suoi ordini finirebbero sotto «QR». */
+test("provenienza: sito, palmare, QR", () => {
+  assert.equal(provenienzaOrdine({ source: "web", service: "pickup" }), "sito");
+  assert.equal(provenienzaOrdine({ source: "web", service: "delivery" }), "sito");
+  assert.equal(provenienzaOrdine({}), "sito");
+  assert.equal(provenienzaOrdine({ source: "web", service: "table" }), "qr");
+  assert.equal(provenienzaOrdine({ source: "web", service: "table", taken_by_name: "Luca" }), "palmare");
+  assert.equal(provenienzaOrdine({ service: "table", taken_by_id: "u1", taken_by_name: null }), "palmare");
+  assert.equal(provenienzaOrdine({ source: "manual", service: "pickup" }), "palmare");
+  assert.equal(provenienzaOrdine({ source: "web", service: "pickup", taken_by_name: "  " }), "sito");
 });

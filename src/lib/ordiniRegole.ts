@@ -364,6 +364,22 @@ export function alTavolo(valore: unknown): boolean {
   return servizioDi(valore) === "table";
 }
 
+/* ───────── Da dove viene un ordine (i filtri della pagina Ordini) ─────────
+ *
+ * `palmare` — preso dallo staff: un cameriere col palmare (#90, `taken_by_*`)
+ *             o un ordine creato a mano (`source = 'manual'`, «+ Ordine»).
+ * `qr`      — ordinato dal cliente al tavolo, col QR.
+ * `sito`    — tutto il resto: asporto e consegna dal sito.
+ *
+ * ⚠️ Il cameriere scrive al tavolo con `source` di default ('web'), come il
+ * QR: a distinguerli e' solo chi l'ha preso. Per questo `palmare` si guarda
+ * PRIMA di `alTavolo`. */
+export type Provenienza = "sito" | "palmare" | "qr";
+export function provenienzaOrdine(o: { source?: string | null; service?: string | null; taken_by_id?: string | null; taken_by_name?: string | null }): Provenienza {
+  if (o.taken_by_id || (o.taken_by_name ?? "").trim() || o.source === "manual") return "palmare";
+  return alTavolo(o.service) ? "qr" : "sito";
+}
+
 /* ───────── Come si paga in sala ─────────
  *
  * ⚠️ DUE MODI, UNO SOLO COSTRUITO, e la differenza non e' un'impostazione
