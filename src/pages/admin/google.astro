@@ -656,7 +656,7 @@ const t = adminT(lang);
                   <span class="p-photo-prev" id="p-photo-prev"></span>
                   <button type="button" class="p-photo-btn" id="p-photo-up">{t("cli.uploadPhoto")}</button>
                   <button type="button" class="p-photo-btn" id="p-photo-lib">{t("menu.library")}</button>
-                  <button type="button" class="p-photo-btn" id="p-photo-clear" style="display:none">{t("gg.postRemovePhoto")}</button>
+                  <button type="button" class="p-photo-btn" id="p-photo-clear" hidden>{t("gg.postRemovePhoto")}</button>
                   <input type="file" id="p-photo-file" accept="image/jpeg,image/png" style="display:none" />
                   <span class="p-photo-state" id="p-photo-state"></span>
                 </div>
@@ -1338,7 +1338,7 @@ const t = adminT(lang);
           }
           function renderPhoto() {
             if (prev) prev.innerHTML = pPhoto ? `<img src="${esc(pPhoto)}" alt="" />` : ICO_IMG;
-            if (clearBtn) clearBtn.style.display = pPhoto ? "" : "none";
+            if (clearBtn) clearBtn.hidden = !pPhoto;
           }
           renderPhoto();
           typesEl?.addEventListener("click", (e) => { const b = (e.target as HTMLElement).closest(".p-type") as HTMLElement | null; if (!b?.dataset.pt) return; pType = b.dataset.pt; applyType(); });
@@ -1496,7 +1496,7 @@ const t = adminT(lang);
           function aggiornaCampiPaese(): void {
             const code = (aCountry?.value || "").trim().toUpperCase();
             const mostra = PAESI_REGIONE.has(code) || (provDaGoogle && code === paeseIniziale);
-            if (provField) provField.style.display = mostra ? "" : "none";
+            if (provField) provField.hidden = !mostra;
             if (addrRow) addrRow.classList.toggle("senza-prov", !mostra);
             if (aProv && !mostra) aProv.value = ""; // niente valore fantasma se il campo è nascosto
           }

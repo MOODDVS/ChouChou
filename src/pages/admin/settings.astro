@@ -800,6 +800,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
          cassa), quello prima diventa l'ultimo e la sua riga resterebbe a
          penzolare sopra il titolo del gruppo dopo. */
       .ord-gruppo > .field:last-child,
+      .ord-gruppo > .field:has(+ .field[hidden]:last-child),
       .ord-gruppo > .field:has(+ .field[style*="none"]:last-child) {
         border-bottom: 0;
         padding-bottom: 0;
@@ -1635,7 +1636,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 <label>{t("set.ord.futureDays")}<span class="lab-hint">{t("set.ord.futureDaysHint")}</span></label>
                 <label class="switch"><input type="checkbox" id="o-future" /><span class="track"></span></label>
               </div>
-              <div class="field" id="o-future-days-row" style="display:none">
+              <div class="field" id="o-future-days-row" hidden>
                 <label>{t("set.ord.futureDaysMax")}<span class="lab-hint">{t("set.ord.futureDaysMaxHint")}</span></label>
                 <div class="prep-btns" id="o-future-days" role="group" aria-label={t("set.ord.futureDaysMax")}>
                   {[2, 7, 14, 30].map((g) => (
@@ -1651,7 +1652,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                   niente, e il salvataggio lo rifiuta invece di lasciare un
                   ristorante muto senza che nessun errore lo dica. */}
               <div class="field">
-                <label>{t("set.ord.payOnline")}<span class="lab-hint">{t("set.ord.payOnlineHint")}</span><span class="lab-hint" id="o-stripe-off" style="display:none">{t("set.ord.stripeOff")}</span></label>
+                <label>{t("set.ord.payOnline")}<span class="lab-hint">{t("set.ord.payOnlineHint")}</span><span class="lab-hint" id="o-stripe-off" hidden>{t("set.ord.stripeOff")}</span></label>
                 <label class="switch"><input type="checkbox" id="o-pay-online" /><span class="track"></span></label>
               </div>
               {/* «Encaisser sur» (5/11/2026): compare solo con DUE conti Stripe
@@ -1676,7 +1677,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
               {/* ⚠️ Compare solo quando ha senso: se i coupon sono spenti, o se
                   non si paga in cassa, questa domanda non vuol dire niente e
                   sarebbe un interruttore che non fa mai niente. */}
-              <div class="field" id="o-coupons-onsite-row" style="display:none">
+              <div class="field" id="o-coupons-onsite-row" hidden>
                 <label>{t("set.ord.couponsOnsite")}<span class="lab-hint">{t("set.ord.couponsOnsiteHint")}</span></label>
                 <label class="switch"><input type="checkbox" id="o-coupons-onsite" /><span class="track"></span></label>
               </div>
@@ -1692,7 +1693,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 <label>{t("set.ord.tips")}<span class="lab-hint">{t("set.ord.tipsHint")}</span></label>
                 <label class="switch"><input type="checkbox" id="o-tips" /><span class="track"></span></label>
               </div>
-              <div class="field field--soglie" id="o-tips-row" style="display:none">
+              <div class="field field--soglie" id="o-tips-row" hidden>
                 <label>{t("set.ord.tipsValues")}<span class="lab-hint">{t("set.ord.tipsValuesHint")}</span></label>
                 <div class="mance-dx">
                   <div class="prep-btns" id="o-tips-type" role="group" aria-label={t("set.ord.tipsValues")}>
@@ -1786,14 +1787,14 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           <div class="section" data-tab="cuisine" style="display:none">
             <h2>{t("set.ord.salleTitle")}</h2>
             <div class="field">
-              <label>{t("set.ord.table")}<span class="lab-hint">{t("set.ord.tableHint")}</span><span class="lab-hint" id="o-table-notables" style="display:none">{t("set.ord.tableNoTables")}</span></label>
+              <label>{t("set.ord.table")}<span class="lab-hint">{t("set.ord.tableHint")}</span><span class="lab-hint" id="o-table-notables" hidden>{t("set.ord.tableNoTables")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table" /><span class="track"></span></label>
             </div>
             {/* SCEGLIERE IL TAVOLO (`orders_table_choose`): compare solo se il
                 piano ha dei tavoli — senza piano non c'e' niente da scegliere.
                 Spento, il cliente da' solo il nome, come in una sala senza
                 piano, e il QR e' uno solo. */}
-            <div class="field" id="o-table-choose-row" style="display:none">
+            <div class="field" id="o-table-choose-row" hidden>
               <label>{t("set.ord.tableChoose")}<span class="lab-hint">{t("set.ord.tableChooseHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-choose" /><span class="track"></span></label>
             </div>
@@ -1805,15 +1806,15 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 l'unica risposta e' l'apertura. Con «Services»: quali (pillole,
                 piu' «Tout») e quanto dopo la fine (l'ultimo arrivo non e' l'ora
                 in cui ci si alza). Il calcolo e' UNO: `configSala`. */}
-            <div class="field" id="o-table-hours-row" style="display:none">
+            <div class="field" id="o-table-hours-row" hidden>
               <label>{t("set.ord.tableHours")}<span class="lab-hint">{t("set.ord.tableHoursHint")}</span></label>
               <div class="prep-btns" id="o-table-hours" role="group" aria-label={t("set.ord.tableHours")}>
                 <button type="button" class="prep-btn" data-fonte="hours" aria-pressed="false"><span class="m">{t("set.ord.slotSourceHours")}</span></button>
                 <button type="button" class="prep-btn" data-fonte="services" aria-pressed="false"><span class="m">{t("set.ord.slotSourceServices")}</span></button>
               </div>
             </div>
-            <div class="field field--destra" id="o-table-services-row" style="display:none">
-              <label>{t("set.ord.tableServices")}<span class="lab-hint">{t("set.ord.tableServicesHint")}</span><span class="lab-hint" id="o-table-services-orphan" style="display:none">{t("set.ord.tableServicesOrphan")}</span></label>
+            <div class="field field--destra" id="o-table-services-row" hidden>
+              <label>{t("set.ord.tableServices")}<span class="lab-hint">{t("set.ord.tableServicesHint")}</span><span class="lab-hint" id="o-table-services-orphan" hidden>{t("set.ord.tableServicesOrphan")}</span></label>
               <div class="dyn-col">
                 <div class="qr-scelte" id="o-table-services"></div>
                 <div class="qr-azioni">
@@ -1821,7 +1822,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 </div>
               </div>
             </div>
-            <div class="field" id="o-table-extend-row" style="display:none">
+            <div class="field" id="o-table-extend-row" hidden>
               <label>{t("set.ord.tableExtend")}<span class="lab-hint">{t("set.ord.tableExtendHint")}</span></label>
               <div class="prep-btns" id="o-table-extend" role="group" aria-label={t("set.ord.tableExtend")}>
                 {[0, 30, 60, 90].map((m) => (
@@ -1834,11 +1835,11 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 la scelta del tavolo: senza tavolo il conto vivrebbe solo nel
                 telefono del cliente. Sotto, a conto acceso, la finestra che
                 raggruppa gli invii in un ticket solo (`orders_table_batch`). */}
-            <div class="field" id="o-table-tab-row" style="display:none">
+            <div class="field" id="o-table-tab-row" hidden>
               <label>{t("set.ord.tableTab")}<span class="lab-hint">{t("set.ord.tableTabHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-tab" /><span class="track"></span></label>
             </div>
-            <div class="field" id="o-table-batch-row" style="display:none">
+            <div class="field" id="o-table-batch-row" hidden>
               <label>{t("set.ord.tableBatch")}<span class="lab-hint">{t("set.ord.tableBatchHint")}</span></label>
               <div class="prep-btns" id="o-table-batch" role="group" aria-label={t("set.ord.tableBatch")}>
                 {[0, 1, 2, 5].map((m) => (
@@ -1852,7 +1853,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 (`manceInSala`): arriva gia' risolto dal server. Tipo e valori
                 sono quelli di Paiements, uno solo per tutto il punto. Col conto
                 aperto si lascia pagando l'addizione. Solo a sala accesa. */}
-            <div class="field" id="o-table-tips-row" style="display:none">
+            <div class="field" id="o-table-tips-row" hidden>
               <label>{t("set.ord.tableTips")}<span class="lab-hint">{t("set.ord.tableTipsHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-tips" /><span class="track"></span></label>
             </div>
@@ -1860,14 +1861,14 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 «Payer et commander», un secondo bottone per pagare al banco.
                 L'ordine parte in cucina subito, «à encaisser». ⚠️ Non e'
                 «Paiement sur place» di Paiements: quello e' dell'asporto. */}
-            <div class="field" id="o-table-counter-row" style="display:none">
+            <div class="field" id="o-table-counter-row" hidden>
               <label>{t("set.ord.tableCounter")}<span class="lab-hint">{t("set.ord.tableCounterHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-counter" /><span class="track"></span></label>
             </div>
             {/* «Appeler le serveur». ⚠️ Anche questa solo a sala accesa: la
                 campanella vive sulla pagina del tavolo, e senza quella pagina
                 non c'e' niente da toccare. */}
-            <div class="field" id="o-table-call-row" style="display:none">
+            <div class="field" id="o-table-call-row" hidden>
               <label>{t("set.ord.tableCall")}<span class="lab-hint">{t("set.ord.tableCallHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-call" /><span class="track"></span></label>
             </div>
@@ -1878,11 +1879,11 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 tutto l'admin, non con una tendina qui e dei bottoni la'. */}
             {/* Il ticket a ogni chiamata (`orders_table_call_print`): come
                 l'attesa, compare solo con la campanella accesa. */}
-            <div class="field" id="o-table-call-print-row" style="display:none">
+            <div class="field" id="o-table-call-print-row" hidden>
               <label>{t("set.ord.tableCallPrint")}<span class="lab-hint">{t("set.ord.tableCallPrintHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-call-print" /><span class="track"></span></label>
             </div>
-            <div class="field" id="o-table-call-wait-row" style="display:none">
+            <div class="field" id="o-table-call-wait-row" hidden>
               <label>{t("set.ord.tableCallWait")}<span class="lab-hint">{t("set.ord.tableCallWaitHint")}</span></label>
               <div class="prep-btns" id="o-table-call-wait" role="group" aria-label={t("set.ord.tableCallWait")}>
                 {[1, 3, 5, 10].map((m) => (
@@ -1892,7 +1893,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
             </div>
             {/* ⚠️ Compare solo a sala accesa: a chi fa solo asporto, «avvisare
                 quando e' pronto» non vuol dire niente. */}
-            <div class="field" id="o-table-notify-row" style="display:none">
+            <div class="field" id="o-table-notify-row" hidden>
               <label>{t("set.ord.tableNotify")}<span class="lab-hint">{t("set.ord.tableNotifyHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-notify" /><span class="track"></span></label>
             </div>
@@ -1915,7 +1916,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 Assets › QR codes, che mostra l'unico + quelle. Togliere un QR
                 dalla scelta non lo spegne. Senza scelta del tavolo (sala senza
                 piano o scelta spenta) esiste solo il QR generico. */}
-            <div class="field" id="o-table-link-row" style="display:none">
+            <div class="field" id="o-table-link-row" hidden>
               <label>{t("set.ord.qrUnicoTitle")}<span class="lab-hint">{t("set.ord.tableLinkHint")}</span></label>
               <div class="dyn-col qr-link">
                 <input type="text" id="o-table-link" readonly data-noauto="1" />
@@ -1991,7 +1992,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                   <label class="dyn-lbl">{t("set.ord.notifyEmail")}</label>
                   <div class="kemails" id="kemails"></div>
                   <button type="button" class="kemail-add" id="kemail-add">{t("set.gen.addEmail")}</button>
-                  <span class="cf-hint" id="kemail-herit" style="display:none">{t("set.cui.kitchenInherited")}</span>
+                  <span class="cf-hint" id="kemail-herit" hidden>{t("set.cui.kitchenInherited")}</span>
                 </div>
               </div>
             </div>
@@ -2010,7 +2011,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
             </div>
             <div class="nf-row">
               <div class="nf-txt">
-                <strong>{t("set.nf.dailyTitle")} <span class="nf-badge" id="nf-badge" style="display:none">{t("set.nf.enabled")}</span></strong>
+                <strong>{t("set.nf.dailyTitle")} <span class="nf-badge" id="nf-badge" hidden>{t("set.nf.enabled")}</span></strong>
                 <span>{t("set.nf.dailyDesc")}</span>
               </div>
               <div class="nf-field nf-f-hour">
@@ -2025,10 +2026,10 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
             </div>
             <div class="nf-row">
               <div class="nf-txt">
-                <strong>{t("set.nf.pushTitle")} <span class="nf-badge" id="nf-push-badge" style="display:none">{t("set.nf.enabled")}</span></strong>
+                <strong>{t("set.nf.pushTitle")} <span class="nf-badge" id="nf-push-badge" hidden>{t("set.nf.enabled")}</span></strong>
                 <span>{t("set.nf.pushDesc")}</span>
               </div>
-              <button type="button" class="kemail-add" id="nf-push-test" style="display:none">{t("set.nf.test")}</button>
+              <button type="button" class="kemail-add" id="nf-push-test" hidden>{t("set.nf.test")}</button>
               <label class="switch nf-sw"><input type="checkbox" id="nf-push" aria-label={t("set.nf.pushAria")} /><span class="track"></span></label>
             </div>
             <p class="nf-msg" id="nf-msg"></p>
@@ -2224,8 +2225,8 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
     <!-- Pulsante flottante del tab Team: stesso di «+ Cliente» / «+ Ordine».
          Lo mostra `mostraTab` solo sul tab Team; la barra «Salva» li' non
          c'e', quindi i due flottanti non si accavallano mai. -->
-    <button class="fab-add fab-pill" id="tm-add" type="button" style="display:none" title={t("set.tm.addContact")}><span class="fab-plus">+</span>{t("set.tm.contactWord")}</button>
-    <button class="fab-add fab-pill" id="dc-add" type="button" style="display:none" title={t("as.addDoc")}><span class="fab-plus">+</span>{t("as.docWord")}</button>
+    <button class="fab-add fab-pill" id="tm-add" type="button" hidden title={t("set.tm.addContact")}><span class="fab-plus">+</span>{t("set.tm.contactWord")}</button>
+    <button class="fab-add fab-pill" id="dc-add" type="button" hidden title={t("as.addDoc")}><span class="fab-plus">+</span>{t("as.docWord")}</button>
 
     <AdminNav current="settings" />
 
@@ -2646,7 +2647,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           { v: 1 }, { v: 2 }, { v: 3 }, { v: 4 }, { v: 5 }, { v: 6 }, { v: 0 },
         ].map((d, i) => ({ v: d.v, l: RS_DAY_LABELS[i] ?? "" }));
         function aggiornaAddServizio() {
-          rServiceAdd.style.display = rServicesBox.querySelectorAll(".rs-row").length >= 5 ? "none" : "";
+          rServiceAdd.hidden = rServicesBox.querySelectorAll(".rs-row").length >= 5;
         }
         function aggiungiRigaServizio(label = "", da = "", a = "", hold = "", slot = "", days: number[] | null = null) {
           if (rServicesBox.querySelectorAll(".rs-row").length >= 5) return;
@@ -2821,7 +2822,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           if (soc && !(enabled && sel.includes("business"))) soc.style.display = "none";
         }
         function applicaOptOn() {
-          rOptsBox.style.display = rOptsOn.checked ? "" : "none";
+          rOptsBox.hidden = !rOptsOn.checked;
           applicaOpzioniAnteprima();
         }
         rOptsBox.addEventListener("click", (e) => {
@@ -2840,7 +2841,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const rReviewNote = document.getElementById("r-review-note") as HTMLParagraphElement;
         let rSogliaGoogle = 4;
         function applicaReview() {
-          rReviewBox.style.display = rReviewOn.checked ? "" : "none";
+          rReviewBox.hidden = !rReviewOn.checked;
           rReviewMin.querySelectorAll<HTMLElement>(".rl-btn").forEach((b) => b.classList.toggle("is-on", Number(b.dataset.n) === rSogliaGoogle));
           const n = rSogliaGoogle;
           const privato = n <= 1 ? "" : `${n - 1 === 1 ? "1 ★" : `1–${n - 1} ★`} : ${tr("set.res.reviewPrivate")}`;
@@ -3045,7 +3046,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         }
 
         function renderAnteprima() {
-          (document.getElementById("rw-zone-field") as HTMLElement).style.display = rZoneChoice.checked ? "" : "none";
+          (document.getElementById("rw-zone-field") as HTMLElement).hidden = !rZoneChoice.checked;
           const isoGiorno = rwDate.dataset.iso ?? rwIsoPiuGiorni(0);
           const datiGiorno = rwReseDel(isoGiorno);
           const znChiuse = datiGiorno?.zoneChiuse ?? [];
@@ -3091,7 +3092,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
             .filter((sv) => sv.slots.length > 0);
           if (rwServIdx >= servizi.length) rwServIdx = 0;
           const stabs = document.getElementById("rw-stabs") as HTMLDivElement;
-          stabs.style.display = servizi.length > 1 ? "" : "none";
+          stabs.hidden = !(servizi.length > 1);
           stabs.innerHTML = servizi
             .map(
               (sv, i) =>
@@ -3203,7 +3204,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
             (document.getElementById("rw-val-pers") as HTMLElement).textContent ?? "";
           const zoneField = document.getElementById("rw-zone-field") as HTMLElement;
           (document.getElementById("rw-rc-zone") as HTMLElement).textContent =
-            zoneField.style.display === "none" ? "" : rwZones.querySelector(".is-on")?.textContent ?? "";
+            zoneField.hidden ? "" : rwZones.querySelector(".is-on")?.textContent ?? "";
         }
         function aggiornaDone() {
           const t = T();
@@ -3271,7 +3272,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           if (!sl) return;
           rwSlots.querySelectorAll(".rw-slot").forEach((el) => el.classList.toggle("is-on", el === sl));
           const stabsEl = document.getElementById("rw-stabs") as HTMLElement;
-          const labAttivo = stabsEl.style.display === "none" ? "" : stabsEl.querySelector(".is-on")?.textContent ?? "";
+          const labAttivo = stabsEl.hidden ? "" : stabsEl.querySelector(".is-on")?.textContent ?? "";
           (document.getElementById("rw-val-heure") as HTMLElement).textContent =
             labAttivo ? `${labAttivo} · ${sl.textContent}` : sl.textContent ?? "";
           apriAcc(null);
@@ -3538,7 +3539,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const nfBadge = document.getElementById("nf-badge") as HTMLSpanElement | null;
         const nfAggiorna = () => {
           if (nfSw) nfSw.checked = nfOn;
-          if (nfBadge) nfBadge.style.display = nfOn ? "" : "none";
+          if (nfBadge) nfBadge.hidden = !nfOn;
         };
         nfAggiorna();
         nfSw?.addEventListener("change", async () => {
@@ -3607,8 +3608,8 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const nfPushBadge = document.getElementById("nf-push-badge") as HTMLSpanElement | null;
         function nfPushStato(on: boolean) {
           if (nfPush) nfPush.checked = on;
-          if (nfPushTest) nfPushTest.style.display = on ? "" : "none";
-          if (nfPushBadge) nfPushBadge.style.display = on ? "" : "none";
+          if (nfPushTest) nfPushTest.hidden = !on;
+          if (nfPushBadge) nfPushBadge.hidden = !on;
         }
         async function nfPushCorrente(): Promise<PushSubscription | null> {
           if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
@@ -3695,7 +3696,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         // niente. Senza dirlo sembra un dato suo, e chi salva senza toccarlo
         // se lo porta a casa come eccezione per sempre.
         const kHerit = document.getElementById("kemail-herit") as HTMLElement | null;
-        if (kHerit) kHerit.style.display = dati.kitchen_email_ereditata ? "" : "none";
+        if (kHerit) kHerit.hidden = !dati.kitchen_email_ereditata;
 
         // ---- Tab Ordini: come si paga ----
         // ⚠️ I ripieghi non si scrivono qui. Il server rende gia' gli
@@ -3769,7 +3770,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         if (swFuturo) swFuturo.checked = giorniRitiro > 0;
         accendiGruppo("#o-future-days", "giorni", String(giorniRitiro > 0 ? giorniRitiro : 7));
         const aggiornaRigaGiorni = () => {
-          if (rigaGiorni) rigaGiorni.style.display = swFuturo?.checked ? "" : "none";
+          if (rigaGiorni) rigaGiorni.hidden = !swFuturo?.checked;
         };
         aggiornaRigaGiorni();
         swFuturo?.addEventListener("change", aggiornaRigaGiorni);
@@ -3846,7 +3847,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const swManceSala = document.getElementById("o-table-tips") as HTMLInputElement | null;
         const aggiornaRigaMance = () => {
           const servono = Boolean(swMance?.checked) || Boolean(swManceSala?.checked && (document.getElementById("o-table") as HTMLInputElement | null)?.checked);
-          if (rigaMance) rigaMance.style.display = servono ? "" : "none";
+          if (rigaMance) rigaMance.hidden = !servono;
         };
         aggiornaRigaMance();
         swMance?.addEventListener("change", aggiornaRigaMance);
@@ -3860,7 +3861,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         met("o-table-notify", "orders_table_notify");
         // «Questa sala non ha tavoli»: un fatto, scritto dove si decide.
         const senzaTavoli = document.getElementById("o-table-notables") as HTMLElement | null;
-        if (senzaTavoli) senzaTavoli.style.display = dati.sala_con_tavoli === false ? "" : "none";
+        if (senzaTavoli) senzaTavoli.hidden = !(dati.sala_con_tavoli === false);
         // La riga dei coupon in cassa esiste solo dove la domanda ha senso, e
         // segue i due interruttori da cui dipende, anche mentre li si tocca.
         const rigaCouponCassa = document.getElementById("o-coupons-onsite-row") as HTMLElement | null;
@@ -3868,7 +3869,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const swOnsite = document.getElementById("o-pay-onsite") as HTMLInputElement | null;
         const aggiornaRigaCoupon = () => {
           if (!rigaCouponCassa) return;
-          rigaCouponCassa.style.display = swCoupons?.checked && swOnsite?.checked ? "" : "none";
+          rigaCouponCassa.hidden = !(swCoupons?.checked && swOnsite?.checked);
         };
         // La riga dell'avviso segue la sala, anche mentre la si tocca.
         const rigaAvviso = document.getElementById("o-table-notify-row") as HTMLElement | null;
@@ -3878,16 +3879,16 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const swChiamata = document.getElementById("o-table-call") as HTMLInputElement | null;
         const rigaManceSala = document.getElementById("o-table-tips-row") as HTMLElement | null;
         const aggiornaRigaAvviso = () => {
-          if (rigaChiamata) rigaChiamata.style.display = swTavolo?.checked ? "" : "none";
-          if (rigaManceSala) rigaManceSala.style.display = swTavolo?.checked ? "" : "none";
+          if (rigaChiamata) rigaChiamata.hidden = !swTavolo?.checked;
+          if (rigaManceSala) rigaManceSala.hidden = !swTavolo?.checked;
           const rigaBanco = document.getElementById("o-table-counter-row");
-          if (rigaBanco) rigaBanco.style.display = swTavolo?.checked ? "" : "none";
+          if (rigaBanco) rigaBanco.hidden = !swTavolo?.checked;
           // L'attesa ha senso solo se la campanella c'e'.
-          if (rigaAttesa) rigaAttesa.style.display = swTavolo?.checked && swChiamata?.checked ? "" : "none";
+          if (rigaAttesa) rigaAttesa.hidden = !(swTavolo?.checked && swChiamata?.checked);
           const rigaTicketChiamata = document.getElementById("o-table-call-print-row");
-          if (rigaTicketChiamata) rigaTicketChiamata.style.display = swTavolo?.checked && swChiamata?.checked ? "" : "none";
+          if (rigaTicketChiamata) rigaTicketChiamata.hidden = !(swTavolo?.checked && swChiamata?.checked);
           if (!rigaAvviso) return;
-          rigaAvviso.style.display = swTavolo?.checked ? "" : "none";
+          rigaAvviso.hidden = !swTavolo?.checked;
         };
         aggiornaRigaAvviso();
         swTavolo?.addEventListener("change", aggiornaRigaAvviso);
@@ -3906,7 +3907,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const avvisoOrfani = document.getElementById("o-table-services-orphan") as HTMLElement | null;
         accendiGruppo("#o-table-hours", "fonte", dati.sala_fonte ?? "hours");
         accendiGruppo("#o-table-extend", "minuti", String(dati.sala_prolunga ?? 0));
-        if (avvisoOrfani) avvisoOrfani.style.display = dati.sala_servizi_orfani ? "" : "none";
+        if (avvisoOrfani) avvisoOrfani.hidden = !dati.sala_servizi_orfani;
         const pillolaServizio = (key: string, orari: string[], accesa: boolean) => {
           const b = document.createElement("button");
           b.type = "button";
@@ -3947,9 +3948,9 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const aggiornaOrariSala = () => {
           const conServizi = Boolean(swTavolo?.checked) && elencoSala.length > 0;
           const daiServizi = document.querySelector<HTMLButtonElement>("#o-table-hours .prep-btn.active")?.dataset.fonte === "services";
-          if (rigaOrariSala) rigaOrariSala.style.display = conServizi ? "" : "none";
-          if (rigaServiziSala) rigaServiziSala.style.display = conServizi && daiServizi ? "" : "none";
-          if (rigaMargineSala) rigaMargineSala.style.display = conServizi && daiServizi ? "" : "none";
+          if (rigaOrariSala) rigaOrariSala.hidden = !conServizi;
+          if (rigaServiziSala) rigaServiziSala.hidden = !(conServizi && daiServizi);
+          if (rigaMargineSala) rigaMargineSala.hidden = !(conServizi && daiServizi);
         };
         aggiornaOrariSala();
         swTavolo?.addEventListener("change", aggiornaOrariSala);
@@ -3964,8 +3965,8 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         accendiGruppo("#o-table-batch", "minuti", String(dati.conto_finestra ?? 1));
         const aggiornaConto = () => {
           const puo = Boolean(swTavolo?.checked && dati.sala_con_tavoli && (swSceltaConto?.checked ?? true));
-          if (rigaConto) rigaConto.style.display = puo ? "" : "none";
-          if (rigaFinestra) rigaFinestra.style.display = puo && swConto?.checked ? "" : "none";
+          if (rigaConto) rigaConto.hidden = !puo;
+          if (rigaFinestra) rigaFinestra.hidden = !(puo && swConto?.checked);
         };
         aggiornaConto();
         for (const el of [swTavolo, swSceltaConto, swConto]) el?.addEventListener("change", aggiornaConto);
@@ -4096,12 +4097,12 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           // ⚠️ Senza link (vista «tutte le sedi») nessuna di queste righe
           // compare: un campo vuoto con «Copier» accanto copierebbe il niente.
           const acceso = Boolean(swTavolo?.checked && dati.link_tavolo);
-          if (rigaScelta) rigaScelta.style.display = swTavolo?.checked && dati.sala_con_tavoli ? "" : "none";
+          if (rigaScelta) rigaScelta.hidden = !(swTavolo?.checked && dati.sala_con_tavoli);
           /* ⚠️ Se il cliente non sceglie il tavolo (sala senza piano, o scelta
              spenta) esiste SOLO il QR generico: un cartoncino «Table 7»
              porterebbe a una pagina che il tavolo non lo chiede. */
           const sceltaTavolo = Boolean(dati.sala_con_tavoli && (swScelta?.checked ?? true));
-          if (rigaLink) rigaLink.style.display = acceso ? "" : "none";
+          if (rigaLink) rigaLink.hidden = !acceso;
           if (rigaSez) rigaSez.style.display = acceso && sceltaTavolo && (dati.qr_sezioni ?? []).length > 0 ? "" : "none";
           if (rigaTav) rigaTav.style.display = acceso && sceltaTavolo && (dati.qr_tavoli ?? []).length > 0 ? "" : "none";
         }
@@ -4132,7 +4133,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         // ⚠️ Acceso ma inutile: senza conto Stripe il pagamento con carta non
         // si puo' offrire, e l'interruttore da solo sembrerebbe dire di si'.
         const avvisoStripe = document.getElementById("o-stripe-off") as HTMLElement | null;
-        if (avvisoStripe) avvisoStripe.style.display = dati.stripe_pronto === false ? "" : "none";
+        if (avvisoStripe) avvisoStripe.hidden = !(dati.stripe_pronto === false);
         for (const k of CHIAVI_LINK) {
           const el = lnkEls.get(k);
           if (el) el.value = dati.links?.[k] ?? "";
@@ -4232,7 +4233,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         if (listaContact.length === 0) aggiungiRigaEmailContact();
         else listaContact.forEach((e: string) => aggiungiRigaEmailContact(e));
 
-        stateEl.style.display = "none";
+        stateEl.hidden = true;
         contentEl.style.display = "grid";
 
         // Bottone flottante: appare alla prima modifica
@@ -4701,9 +4702,9 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
       // I due pulsanti flottanti (Team, Documenti) seguono il tab. Su quei
       // due tab la barra «Salva» non c'e', quindi non si accavallano mai.
       const fabTeam = document.getElementById("tm-add");
-      if (fabTeam) fabTeam.style.display = t === "team" ? "" : "none";
+      if (fabTeam) fabTeam.hidden = !(t === "team");
       const fabDoc = document.getElementById("dc-add");
-      if (fabDoc) fabDoc.style.display = t === "documents" ? "" : "none";
+      if (fabDoc) fabDoc.hidden = !(t === "documents");
       const bar = document.querySelector<HTMLElement>(".save-bar");
       if (bar) bar.style.display = t === "general" || t === "horaire" || t === "reservations" || t === "cuisine" || t === "liens" || t === "notifications" ? "" : "none";
       try {

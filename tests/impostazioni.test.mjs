@@ -207,7 +207,7 @@ test("la pagina distingue un'email cucina ereditata da una propria", () => {
   // cancellazione si puo' tornare indietro, ma la cosa va comunque detta.
   assert.match(API, /kitchen_email_ereditata: ambito\.modo === "sede" && !sovrascritte\.has\("kitchen_email"\)/,
     "la GET non dice piu' se l'email cucina e' ereditata");
-  assert.match(PAGINA, /kitchen_email_ereditata \? "" : "none"/,
+  assert.match(PAGINA, /kHerit\.hidden = !dati\.kitchen_email_ereditata/,
     "la pagina non mostra piu' l'avviso di valore ereditato");
 });
 

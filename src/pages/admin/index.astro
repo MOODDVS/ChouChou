@@ -4091,7 +4091,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         });
 
         // Cards visibili subito; Notes e tile si popolano in parallelo.
-        stateEl.style.display = "none";
+        stateEl.hidden = true;
         cardsEl.style.display = "grid";
         // La fascia della giornata compare col resto: le sue tre colonne si
         // accendono una per una, quando i loro dati arrivano.
@@ -5189,9 +5189,9 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
                 // La legenda nomina i COLORI, e solo quelli che esistono: una
                 // voce «commandes» senza barre e' una domanda in piu'.
                 const kCov = document.getElementById("j-k-cov");
-                if (kCov) kCov.style.display = vedeCov ? "" : "none";
+                if (kCov) kCov.hidden = !vedeCov;
                 const kOrd = document.getElementById("j-k-ord");
-                if (kOrd) kOrd.style.display = vedeOrd ? "" : "none";
+                if (kOrd) kOrd.hidden = !vedeOrd;
 
                 // Il picco: l'ora piu' piena di OGGI. Sui COPERTI quando ci
                 // sono, perche' l'affluenza sono le persone; gli ordini da
@@ -5535,7 +5535,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
            */
           const guastoGoogle = (testo: string) => {
             const nb = document.getElementById("j-g-nb");
-            if (nb) nb.style.display = "";
+            if (nb) nb.hidden = false;
             const r = document.getElementById("j-g-rating");
             if (r) r.textContent = "—";
             const st = document.getElementById("j-g-stars");

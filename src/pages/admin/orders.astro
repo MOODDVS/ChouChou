@@ -1079,7 +1079,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
             </button>
             <span class="o-search-wrap">
               <input type="text" id="o-search" class="o-search" placeholder={t("ord.searchPh")} autocomplete="off" />
-              <button type="button" class="o-search-x" id="o-search-x" aria-label={t("ord.clearSearch")} style="display:none">×</button>
+              <button type="button" class="o-search-x" id="o-search-x" aria-label={t("ord.clearSearch")} hidden>×</button>
             </span>
             <p class="prep-lab">{t("home.prep")}<span class="prep-note" id="prep-note"></span></p>
             <div class="prep-btns" role="group" aria-label={t("ord.prepTime")}>
@@ -2348,7 +2348,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
         const oSearchX = document.getElementById("o-search-x") as HTMLButtonElement | null;
         const aggiornaRicerca = () => {
           ricerca = (oSearch?.value ?? "").trim().toLowerCase();
-          if (oSearchX) oSearchX.style.display = ricerca ? "" : "none";
+          if (oSearchX) oSearchX.hidden = !ricerca;
           render();
         };
         oSearch?.addEventListener("input", aggiornaRicerca);
@@ -3806,12 +3806,12 @@ let ncLang: string = NC_LANG_DEFAULT;
           ncEditStatus = "";
           ncOrig = null;
           (document.getElementById("nc-title") as HTMLElement).textContent = tr("ord.newOrder");
-          (document.getElementById("nc-pay-lab") as HTMLElement).style.display = "";
+          (document.getElementById("nc-pay-lab") as HTMLElement).hidden = false;
           (document.querySelector(".nc-pay") as HTMLElement).style.display = "";
           // ⚠️ `data-off` viene dal server e dice che qui non si incassa: il
           // reset del modale non deve farlo riapparire.
           const ncLk = document.getElementById("nc-link") as HTMLElement;
-          ncLk.style.display = ncLk.dataset.off === "1" ? "none" : "";
+          ncLk.hidden = ncLk.dataset.off === "1";
           mostraStep(1);
           for (const id of ["nc-prenom", "nc-nom", "nc-email", "nc-tel", "nc-note"])
             (document.getElementById(id) as HTMLInputElement).value = "";
@@ -3833,7 +3833,7 @@ let ncLang: string = NC_LANG_DEFAULT;
           ncPayment = "";
           ["nc-cash", "nc-card", "nc-link"].forEach((id) => document.getElementById(id)?.classList.remove("is-on"));
           (document.getElementById("nc-lang-block") as HTMLElement).style.display = "block";
-          (document.getElementById("nc-send") as HTMLElement).style.display = "none";
+          (document.getElementById("nc-send") as HTMLElement).hidden = true;
           (document.getElementById("nc-email") as HTMLInputElement).placeholder = tr("ord.emailReq");
           (document.getElementById("nc-prenom") as HTMLInputElement).placeholder = tr("ord.firstNameReq");
           (document.getElementById("nc-tel") as HTMLInputElement).placeholder = tr("ord.phoneReq");
@@ -3925,9 +3925,9 @@ let ncLang: string = NC_LANG_DEFAULT;
           ncPayment = METODI_CASSA_SCELTA.includes(String(o.payment_method ?? ""))
             ? (String(o.payment_method) as "cash" | "card")
             : "";
-          (document.getElementById("nc-pay-lab") as HTMLElement).style.display = puoCambiarePay ? "" : "none";
+          (document.getElementById("nc-pay-lab") as HTMLElement).hidden = !puoCambiarePay;
           (document.querySelector(".nc-pay") as HTMLElement).style.display = puoCambiarePay ? "" : "none";
-          (document.getElementById("nc-link") as HTMLElement).style.display = "none";
+          (document.getElementById("nc-link") as HTMLElement).hidden = true;
           ["nc-cash", "nc-card"].forEach((idB) => {
             const bt = document.getElementById(idB) as HTMLElement;
             bt.classList.toggle("is-on", bt.dataset.pay === ncPayment);

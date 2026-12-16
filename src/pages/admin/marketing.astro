@@ -278,10 +278,10 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
             </div>
           </div>
 
-          <h2 class="n-htitle" id="nd-tit" style="display:none">{t("mk.drafts")}</h2>
+          <h2 class="n-htitle" id="nd-tit" hidden>{t("mk.drafts")}</h2>
           <div class="n-history" id="nd-list"></div>
 
-          <h2 class="n-htitle" id="np-tit" style="display:none">{t("mk.scheduled")}</h2>
+          <h2 class="n-htitle" id="np-tit" hidden>{t("mk.scheduled")}</h2>
           <div class="n-history" id="np-list"></div>
 
           <h2 class="n-htitle">{t("mk.lastSends")}</h2>
@@ -410,7 +410,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
           <span class="f-img-prev" id="n-img-prev"></span>
           <button type="button" class="btn" id="n-upload">{t("cli.uploadPhoto")}</button>
           <button type="button" class="btn" id="n-lib">{t("menu.library")}</button>
-          <button type="button" class="btn btn-danger" id="n-img-del" style="display:none">{t("ord.remove")}</button>
+          <button type="button" class="btn btn-danger" id="n-img-del" hidden>{t("ord.remove")}</button>
           <input type="file" id="n-file" accept=".jpg,.jpeg,.png,.webp,.gif" style="display:none" />
           <span class="f-hint" id="n-upload-state"></span>
         </div>
@@ -701,10 +701,10 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
 
       <Fragment slot="foot">
         <span class="m-err" id="gc-err"></span>
-        <button class="md-btn" id="gc-prev" type="button" style="display:none">‹ {t("mk.prev")}</button>
+        <button class="md-btn" id="gc-prev" type="button" hidden>‹ {t("mk.prev")}</button>
         <button class="md-btn" type="button" data-md-close>{t("common.cancel")}</button>
         <button class="md-btn md-btn-primary" id="gc-next" type="button">{t("mk.next")} ›</button>
-        <button class="md-btn md-btn-primary" id="gc-save" type="button" style="display:none">{t("us.gen")}</button>
+        <button class="md-btn md-btn-primary" id="gc-save" type="button" hidden>{t("us.gen")}</button>
       </Fragment>
     </Modal>
 
@@ -1061,7 +1061,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
               return;
             }
             popups = ((await res.json()) as { popups: Popup[] }).popups;
-            stateEl.style.display = "none";
+            stateEl.hidden = true;
             mostraTab(tabAttivo);
             render();
             // Tab di default diverso da popup (tab vietati): dati subito
@@ -1573,7 +1573,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
         function renderFotoNews() {
           const u = nImg.value.trim();
           nImgPrev.innerHTML = u ? `<img src="${esc(u)}" alt="" />` : ICO_IMG_POP;
-          nImgDel.style.display = u ? "" : "none";
+          nImgDel.hidden = !u;
         }
         nImgDel.addEventListener("click", () => { nImg.value = ""; renderFotoNews(); });
         nUpload.addEventListener("click", () => nFile.click());
@@ -1994,7 +1994,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
             draftsCache = ((j as { drafts?: typeof draftsCache }).drafts ?? []);
             const dtit = document.getElementById("nd-tit") as HTMLElement;
             const dbox = document.getElementById("nd-list") as HTMLElement;
-            dtit.style.display = draftsCache.length ? "" : "none";
+            dtit.hidden = !draftsCache.length;
             dbox.innerHTML = draftsCache.length
               ? `<div class="nn-grid">${draftsCache
                   .map((r) => `<div class="nn-card is-click" data-id="${r.id}" title="${tr("mk.resumeDraft")}"><div class="nn-tit">${esc(r.subject)}</div>${r.message ? `<div class="nn-msg">${esc(testoNudo(r.message))}</div>` : ""}${segPills(r.segment)}<div class="nn-foot"><span class="nn-quando">${tr("mk.draft")}</span><button class="np-del" type="button" title="${tr("common.delete")}">×</button></div></div>`)
@@ -2002,7 +2002,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
               : "";
             const tit = document.getElementById("np-tit") as HTMLElement;
             const box = document.getElementById("np-list") as HTMLElement;
-            tit.style.display = righe.length ? "" : "none";
+            tit.hidden = !righe.length;
             const tz = (document.querySelector(".ah-header") as HTMLElement | null)?.dataset.tz || "Europe/Brussels";
             const JOURS = Array.from({ length: 7 }, (_, i) => new Date(2021, 2, i + 1).toLocaleDateString(LOC, { weekday: "long" }));
             box.innerHTML = righe.length ? '<div class="nn-grid">' + righe
@@ -2884,7 +2884,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
 
           gcSendPicks.querySelectorAll(".pick").forEach((el) => el.classList.remove("is-on"));
           gcResend.style.display = c && c.paid === false && (c.payment_method ?? "") === "link" ? "" : "none";
-          gcSendBox.style.display = c ? "none" : "";
+          gcSendBox.hidden = Boolean(c);
           gcTitle.textContent = c ? tr("mk.editGift") : tr("mk.newGift");
           gcSave.textContent = c ? tr("common.save") : tr("us.gen");
           gcStep(1);
@@ -3144,9 +3144,9 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
             st.classList.toggle("is-on", sn === n);
             st.classList.toggle("done", sn < n);
           });
-          gcPrev.style.display = n > 1 ? "" : "none";
-          gcNext.style.display = n < 4 ? "" : "none";
-          gcSave.style.display = n === 4 ? "" : "none";
+          gcPrev.hidden = !(n > 1);
+          gcNext.hidden = !(n < 4);
+          gcSave.hidden = !(n === 4);
           gcNext.disabled = n === 1 && !gcValoreCents();
           gcErr.textContent = "";
           if (n === 4) gcBuildRecap();

@@ -776,7 +776,7 @@ test("la domanda sull'avviso compare solo a sala accesa", () => {
      niente: sarebbe un interruttore che non fa mai nulla, come i coupon in
      cassa senza la cassa. E segue la sala anche MENTRE la si tocca, non solo
      al caricamento. */
-  assert.match(SET_PAG, /rigaAvviso\.style\.display = swTavolo\?\.checked \? "" : "none"/);
+  assert.match(SET_PAG, /rigaAvviso\.hidden = !swTavolo\?\.checked/);
   assert.match(SET_PAG, /swTavolo\?\.addEventListener\("change", aggiornaRigaAvviso\)/,
     "la riga non segue l'interruttore mentre lo si tocca: bisognerebbe ricaricare la pagina");
   // E il fatto «questa sala non ha tavoli» e' scritto, non lasciato capire.
@@ -1452,7 +1452,7 @@ test("senza link la riga del QR non compare", () => {
   // Un campo vuoto con «Copier» accanto copierebbe il niente.
   const pag = nudo("src/pages/admin/settings.astro");
   assert.match(pag, /const acceso = Boolean\(swTavolo\?\.checked && dati\.link_tavolo\);/);
-  assert.match(pag, /if \(rigaLink\) rigaLink\.style\.display = acceso \? "" : "none";/);
+  assert.match(pag, /if \(rigaLink\) rigaLink\.hidden = !acceso;/);
 });
 
 test("le parole del link del QR esistono in tutte e cinque le lingue", () => {
@@ -2188,7 +2188,7 @@ test("la scelta del tavolo si puo' spegnere, e spenta la sala si comporta come s
   // Senza scelta, un QR solo.
   assert.match(nudo("src/pages/api/admin/qr.ts"), /cartonciniScelti\(base, tavoli, scelta, sala\.conTavoli\)/);
   // In Réglages la riga c'e' solo se il piano ha dei tavoli.
-  assert.match(nudo("src/pages/admin/settings.astro"), /rigaScelta\.style\.display = swTavolo\?\.checked && dati\.sala_con_tavoli \? "" : "none";/);
+  assert.match(nudo("src/pages/admin/settings.astro"), /rigaScelta\.hidden = !\(swTavolo\?\.checked && dati\.sala_con_tavoli\);/);
 });
 
 

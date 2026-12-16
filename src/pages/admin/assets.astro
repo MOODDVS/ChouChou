@@ -209,12 +209,12 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
           <button type="button" class="tab rh-filter" data-b="libre">{t("as.free")}<span class="n" id="n-lib"></span></button>
         </div>
         <div class="state" id="state">{t("sup.loading")}</div>
-        <div class="grid" id="grid" style="display:none"></div>
+        <div class="grid" id="grid" hidden></div>
         </section>
 
         <section data-tab="documents" style="display:none">
           <div class="state" id="doc-state">{t("sup.loading")}</div>
-          <div class="grid" id="doc-grid" style="display:none"></div>
+          <div class="grid" id="doc-grid" hidden></div>
         </section>
 
         {/* I QR CODES DEI TAVOLI: si vedono, si copiano, si stampano. Tre
@@ -238,7 +238,7 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
           {/* ⚠️ La STESSA scheda di tutti gli asset (`.card`: immagine, nome,
               etichette, bottoni tondi in fondo): un QR e' un asset come una
               foto, e deve sembrarlo. */}
-          <div class="grid" id="qr-griglia" style="display:none"></div>
+          <div class="grid" id="qr-griglia" hidden></div>
         </section>
         <style>
           #qr-filtri { align-items: center; }
@@ -257,7 +257,7 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
     <!-- Bottone flottante per aggiungere, uno per tab (come Clienti/Ordini/Marketing) -->
     <button class="fab-add fab-pill" id="add-btn" type="button" title={t("as.addImage")}><span class="fab-plus">+</span>{t("as.fabImage")}</button>
     <input type="file" id="add-file" accept=".jpg,.jpeg,.png,.webp,.gif" style="display:none" />
-    <button class="fab-add fab-pill" id="add-doc-btn" type="button" style="display:none" title={t("as.addDoc")}><span class="fab-plus">+</span>{t("as.fabDoc")}</button>
+    <button class="fab-add fab-pill" id="add-doc-btn" type="button" hidden title={t("as.addDoc")}><span class="fab-plus">+</span>{t("as.fabDoc")}</button>
     <input type="file" id="add-doc-file" accept=".pdf" style="display:none" />
     </div>
 
@@ -407,13 +407,13 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
             ? imgs.filter((i) => !i.tags.length)
             : imgs.filter((i) => i.tags.includes(filtro as "menu" | "marketing" | "site"));
         if (!vis.length) {
-          gridEl.style.display = "none";
-          stateEl.style.display = "";
+          gridEl.hidden = true;
+          stateEl.hidden = false;
           stateEl.textContent = tr("home.noImages");
           return;
         }
-        stateEl.style.display = "none";
-        gridEl.style.display = "";
+        stateEl.hidden = true;
+        gridEl.hidden = false;
         gridEl.innerHTML = vis.map(cardHTML).join("");
       }
 
@@ -424,7 +424,7 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
           imgs = ((await res.json()) as { images: Img[] }).images;
           render();
         } catch {
-          stateEl.style.display = "";
+          stateEl.hidden = false;
           stateEl.textContent = tr("sup.load.error");
         }
       }
@@ -434,13 +434,13 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
         const st = document.getElementById("doc-state") as HTMLDivElement;
         const grid = document.getElementById("doc-grid") as HTMLDivElement;
         if (!docs.length) {
-          grid.style.display = "none";
+          grid.hidden = true;
           st.style.display = "";
           st.textContent = tr("as.noDocs");
           return;
         }
         st.style.display = "none";
-        grid.style.display = "";
+        grid.hidden = false;
         grid.innerHTML = docs
           .map(
             (d) => `
@@ -521,7 +521,7 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
         edMsg.textContent = "";
         edState.textContent = "";
         const giaOttimizzata = ext.toLowerCase() === ".webp" && img.size < 400 * 1024;
-        edCompress.style.display = giaOttimizzata ? "none" : "";
+        edCompress.hidden = Boolean(giaOttimizzata);
         edCompress.disabled = false;
         if (giaOttimizzata) edState.textContent = tr("as.alreadyWebp");
         edOverlay.hidden = false;
@@ -539,7 +539,7 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
         edCompressa = null;
         edTitle.textContent = tr("as.renameDoc");
         (edImg.parentElement as HTMLElement).style.display = "none";
-        edCompress.style.display = "none";
+        edCompress.hidden = true;
         edMeta.textContent = `${tr("as.weight")} : ${peso(d.size)} · ${dataFr(d.created_at)}`;
         edName.value = spezzaNome(d.name).base;
         edExt.textContent = ".pdf";
@@ -895,8 +895,8 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
           // I QR si caricano la prima volta che si apre la scheda, non prima:
           // disegnarli costa, e chi apre Assets per una foto non li guarda.
           if (t === "qr" && !qrCaricati) void caricaQr();
-          addBtn.style.display = t === "images" ? "" : "none";
-          addDocBtn.style.display = t === "documents" ? "" : "none";
+          addBtn.hidden = !(t === "images");
+          addDocBtn.hidden = !(t === "documents");
           // Il FAB compare o sparisce cambiando tab: AdminNav rimisura sul
           // resize se va sollevato sopra l'isola nav.
           window.dispatchEvent(new Event("resize"));
@@ -952,9 +952,9 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
         let disegnaQr = () => {};
         async function caricaQr() {
           qrCaricati = true;
-          qrState.style.display = "";
+          qrState.hidden = false;
           qrState.textContent = tr("sup.loading");
-          qrGriglia.style.display = "none";
+          qrGriglia.hidden = true;
           qrStampa.hidden = true;
           try {
             const res = await fetch("/api/admin/qr", { headers });
@@ -1000,8 +1000,8 @@ function groupsForPage(p: string): [string, typeof SITE_IMAGE_SLOTS][] {
               qrGriglia.innerHTML = carteDelFiltro().map((x) => carta(x.c, x.i)).join("");
             };
             disegnaQr();
-            qrState.style.display = "none";
-            qrGriglia.style.display = "";
+            qrState.hidden = true;
+            qrGriglia.hidden = false;
             qrStampa.hidden = false;
           } catch {
             qrState.textContent = tr("res.connErr");
