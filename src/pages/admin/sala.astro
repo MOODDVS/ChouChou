@@ -1,0 +1,240 @@
+---
+/**
+ * LA SALA DEL BANCO — /admin/sala (15/12/2026, Enzo). IN PROVA.
+ *
+ * Il QR del cliente, il palmare dei camerieri e il banco scrivono tutti nella
+ * stessa SEDUTA del tavolo: qui il banco vede la stessa sala del palmare e ci
+ * lavora con gli stessi strumenti.
+ *
+ * ⚠️ NON E' UNA SECONDA SALA. A sinistra la pagina del palmare (/admin/salle,
+ * con `?banco=1`: la piantina non si gira), a destra la scheda del tavolo del
+ * palmare (/admin/salle/table): installare, ordinare, addizione, incasso,
+ * spostare. Tutte e due in una cornice dello stesso sito (il middleware lo
+ * permette SOLO a /admin/salle). Ogni regola cambiata nel palmare vale qui.
+ *
+ * Qui di suo c'e' solo la colonna «In arrivo»: le prenotazioni di oggi non
+ * ancora sedute, col loro tavolo.
+ *
+ * ⚠️ Non e' nel menu (`PAGINE_ADMIN`): si apre a mano finche' Enzo non la
+ * prova. Il palmare non la vede (`PAGINE_PALMARE` e' chiuso).
+ */
+import AdminHead from "../../components/admin/AdminHead.astro";
+import AdminHeader from "../../components/admin/AdminHeader.astro";
+import AdminFooter from "../../components/admin/AdminFooter.astro";
+import AdminNav from "../../components/admin/AdminNav.astro";
+import { adminLang } from "../../lib/admin/adminLang";
+import { adminT } from "../../i18n/admin";
+import { claimsDaToken } from "../../lib/admin/adminAuth";
+import { ambitoDiRichiesta, leggi } from "../../lib/admin/sede";
+import { fusoDi } from "../../lib/fuso";
+import { DateTime } from "luxon";
+import { CLIENT } from "../../config/client";
+
+export const prerender = false;
+
+const lang = await adminLang();
+const t = adminT(lang);
+const staff = await claimsDaToken(Astro.cookies.get("mdd_at")?.value ?? "");
+
+type Arrivo = { id: string; ora: string; nome: string; persone: number; tavoli: { id: string; nome: string }[]; stato: string };
+let arrivi: Arrivo[] = [];
+try {
+  const ambito = await ambitoDiRichiesta(Astro.request, staff);
+  const ora = DateTime.now().setZone(await fusoDi(ambito));
+  const [{ data: resRaw }, { data: tavRaw }] = await Promise.all([
+    leggi("reservations", ambito, "id, heure, people, first_name, last_name, tables, status")
+      .eq("date", ora.toFormat("yyyy-MM-dd"))
+      .in("status", ["pending", "confirmed"])
+      .order("heure", { ascending: true }),
+    leggi("restaurant_tables", ambito, "id, name"),
+  ]);
+  const nomi = new Map(((tavRaw ?? []) as unknown as { id: string; name: string }[]).map((x) => [String(x.id), String(x.name)]));
+  // Da mezz'ora fa in avanti: un ritardatario resta in lista.
+  const da = ora.minus({ minutes: 30 }).toFormat("HH:mm");
+  arrivi = ((resRaw ?? []) as unknown as Record<string, unknown>[])
+    .filter((r) => String(r.heure ?? "").slice(0, 5) >= da)
+    .map((r) => ({
+      id: String(r.id),
+      ora: String(r.heure ?? "").slice(0, 5),
+      nome: `${String(r.first_name ?? "")} ${String(r.last_name ?? "")}`.trim(),
+      persone: Number(r.people ?? 0) || 0,
+      tavoli: (Array.isArray(r.tables) ? r.tables : []).map((id) => ({ id: String(id), nome: nomi.get(String(id)) ?? "" })).filter((x) => x.nome),
+      stato: String(r.status ?? ""),
+    }));
+} catch { arrivi = []; }
+---
+
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{t("sal.title") + " — Admin " + CLIENT.nome}</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <style>
+      main.sa { display: flex; flex-direction: column; gap: 1rem; }
+      .sa-testa { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+      .sa-testa h1 { margin: 0; }
+      .sa-prova { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-accent); border: 1px solid var(--c-accent); border-radius: 999px; padding: 0.15rem 0.6rem; }
+      .sa-griglia { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 1rem; height: calc(100dvh - 230px); min-height: 520px; }
+      .sa-box { border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; background: var(--c-card); min-height: 0; }
+      .sa-box iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+      .sa-destra { display: flex; flex-direction: column; }
+      .sa-schede { padding: 0.75rem; border-bottom: 1px solid var(--c-line); flex: 0 0 auto; }
+      .sa-vista { flex: 1; min-height: 0; overflow-y: auto; }
+      .sa-vuoto { color: var(--c-muted); font-size: 0.9rem; padding: 1.5rem 1rem; text-align: center; }
+      .sa-arr { display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 0.8rem 1rem; border: 0; border-bottom: 1px solid var(--c-line); background: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; }
+      .sa-arr:hover { background: color-mix(in srgb, var(--c-accent) 8%, transparent); }
+      .sa-arr:disabled { cursor: default; background: none; }
+      .sa-ora { font-weight: 800; font-variant-numeric: tabular-nums; min-width: 3.2rem; }
+      .sa-chi { flex: 1; min-width: 0; }
+      .sa-chi small { display: block; color: var(--c-muted); font-size: 0.78rem; }
+      .sa-tav { font-weight: 800; color: var(--c-accent); white-space: nowrap; }
+      .sa-tav.is-senza { color: var(--c-muted); font-weight: 400; font-size: 0.8rem; }
+      @media (max-width: 1100px) { .sa-griglia { grid-template-columns: 1fr; height: auto; } .sa-sinistra { height: 70dvh; } .sa-destra { height: 80dvh; } }
+    </style>
+    <AdminHead />
+  </head>
+  <body>
+    <div id="app">
+      <AdminHeader />
+      <main class="sa">
+        <div class="sa-testa">
+          <h1>{t("sal.title")}</h1>
+          <span class="sa-prova">{t("sala.beta")}</span>
+        </div>
+        <div class="sa-griglia">
+          {/* La sala del palmare, piantina orizzontale. */}
+          <div class="sa-box sa-sinistra">
+            <iframe id="sa-mappa" src="/admin/salle?banco=1" title={t("sal.title")}></iframe>
+          </div>
+          <div class="sa-box sa-destra">
+            <div class="sa-schede"><div class="rh-filters" role="tablist">
+              <button type="button" class="rh-filter is-active" data-v="arrivi" role="tab">{t("sala.upcoming")}<span class="n">{arrivi.length}</span></button>
+              <button type="button" class="rh-filter" data-v="tavolo" role="tab" id="sa-tab-tavolo" hidden>{t("sala.table")} <b id="sa-tab-nome"></b></button>
+            </div></div>
+            <div class="sa-vista" data-vista="arrivi">
+              {arrivi.length === 0 ? (
+                <p class="sa-vuoto">{t("sala.noUpcoming")}</p>
+              ) : arrivi.map((a) => (
+                <button type="button" class="sa-arr" data-tavolo={a.tavoli[0]?.id ?? ""} data-nome={a.tavoli.map((x) => x.nome).join(" + ")} disabled={a.tavoli.length === 0}>
+                  <span class="sa-ora">{a.ora}</span>
+                  <span class="sa-chi">{a.nome || "—"}<small>{a.persone} {t("sala.people")}{a.stato === "pending" ? ` · ${t("sala.toConfirm")}` : ""}</small></span>
+                  {a.tavoli.length
+                    ? <span class="sa-tav">{a.tavoli.map((x) => x.nome).join(" + ")}</span>
+                    : <span class="sa-tav is-senza">{t("sala.noTable")}</span>}
+                </button>
+              ))}
+            </div>
+            <div class="sa-vista" data-vista="tavolo" hidden>
+              <iframe id="sa-tavolo" title={t("sala.table")}></iframe>
+            </div>
+          </div>
+        </div>
+      </main>
+      <AdminFooter />
+    </div>
+    <AdminNav />
+
+    <script>
+      import { supabaseBrowser } from "../../lib/supabaseBrowser";
+      import { collegaLogout } from "../../lib/admin/logout";
+
+      /* ⚠️ `#app` nasce nascosto (base.css) e si mostra solo con una sessione,
+         come in ogni pagina dell'admin: senza, la pagina restava vuota. */
+      collegaLogout(document.getElementById("logout-btn") as HTMLButtonElement | null);
+      void (async () => {
+        const { data } = await supabaseBrowser.auth.getSession();
+        if (!data.session) { window.location.replace("/admin/login"); return; }
+        const email = document.getElementById("user-email");
+        if (email) email.textContent = data.session.user.email ?? "";
+        (document.getElementById("app") as HTMLDivElement).style.display = "flex";
+        supabaseBrowser.auth.getUser().then(({ data: u, error }) => {
+          if (error || !u.user) window.location.replace("/admin/login");
+        });
+      })();
+
+      /* Il banco guida le due cornici: un tocco su un tavolo della mappa apre
+         la sua scheda a destra invece di cambiare pagina; quando la scheda
+         torna alla sala (indietro, tavolo liberato) si richiude; dopo ogni
+         azione nella scheda la mappa si rilegge. */
+      const mappa = document.getElementById("sa-mappa") as HTMLIFrameElement | null;
+      const scheda = document.getElementById("sa-tavolo") as HTMLIFrameElement | null;
+      const tabTavolo = document.getElementById("sa-tab-tavolo") as HTMLButtonElement | null;
+      const nomeTab = document.getElementById("sa-tab-nome");
+      let scelto = "";
+      let primoCarico = true;
+
+      const vista = (v: string) => {
+        document.querySelectorAll<HTMLElement>(".sa-vista").forEach((el) => { el.hidden = el.dataset.vista !== v; });
+        document.querySelectorAll<HTMLButtonElement>(".sa-destra [data-v]").forEach((b) => b.classList.toggle("is-active", b.dataset.v === v));
+      };
+      /* ⚠️ I tavoli sono <a> dentro un SVG: `a.href` li' non e' una stringa
+         (SVGAnimatedString). L'indirizzo si legge dall'attributo. */
+      const idDelTavolo = (a: Element) =>
+        new URL(a.getAttribute("href") ?? "", location.href).searchParams.get("id") ?? "";
+      const evidenzia = () => {
+        const d = mappa?.contentDocument;
+        d?.querySelectorAll("a.pm-tav").forEach((a) => {
+          const id = idDelTavolo(a);
+          a.classList.toggle("sa-scelto", Boolean(scelto) && id === scelto);
+        });
+      };
+      const apri = (id: string, nome: string) => {
+        if (!scheda || !id) return;
+        scelto = id;
+        primoCarico = true;
+        scheda.src = `/admin/salle/table?id=${encodeURIComponent(id)}`;
+        if (tabTavolo) tabTavolo.hidden = false;
+        if (nomeTab) nomeTab.textContent = nome;
+        vista("tavolo");
+        evidenzia();
+      };
+      const chiudi = () => {
+        scelto = "";
+        if (tabTavolo) tabTavolo.hidden = true;
+        vista("arrivi");
+        evidenzia();
+      };
+
+      /* ⚠️ La cornice puo' finire di caricare PRIMA di questo script (che
+         parte a pagina letta): si prepara subito se e' gia' pronta, e a ogni
+         caricamento dopo. Una volta sola per documento. */
+      const preparaMappa = () => {
+        const d = mappa?.contentDocument;
+        if (!d || !d.body || (d as Document & { saPronto?: boolean }).saPronto) return;
+        (d as Document & { saPronto?: boolean }).saPronto = true;
+        const st = d.createElement("style");
+        // La pillola del cameriere e la navigazione del telefono non servono al banco.
+        st.textContent = ".sal-testa, .sal-nav { display: none !important; } .pm-tav.sa-scelto .pm-tav-forma { stroke: var(--c-accent); stroke-width: 7; }";
+        d.head.appendChild(st);
+        d.addEventListener("click", (e) => {
+          const a = (e.target as Element | null)?.closest?.("a.pm-tav");
+          if (!a) return;
+          e.preventDefault();
+          const id = idDelTavolo(a);
+          apri(id, a.getAttribute("aria-label") ?? "");
+        }, true);
+        // La mappa si rilegge da sola ogni minuto: la scelta si riaccende.
+        new MutationObserver(evidenzia).observe(d.body, { childList: true, subtree: true });
+        evidenzia();
+      };
+      mappa?.addEventListener("load", preparaMappa);
+      if (mappa?.contentDocument?.readyState === "complete") preparaMappa();
+
+      scheda?.addEventListener("load", () => {
+        let percorso = "";
+        try { percorso = scheda.contentWindow?.location.pathname ?? ""; } catch { /* altra origine: mai */ }
+        if (percorso.replace(/\/+$/, "") === "/admin/salle") { chiudi(); mappa?.contentWindow?.location.reload(); return; }
+        if (!primoCarico) mappa?.contentWindow?.location.reload();
+        primoCarico = false;
+      });
+
+      document.querySelectorAll<HTMLButtonElement>(".sa-destra [data-v]").forEach((b) =>
+        b.addEventListener("click", () => vista(b.dataset.v ?? "arrivi")),
+      );
+      document.querySelectorAll<HTMLButtonElement>(".sa-arr").forEach((b) =>
+        b.addEventListener("click", () => apri(b.dataset.tavolo ?? "", b.dataset.nome ?? "")),
+      );
+    </script>
+  </body>
+</html>
