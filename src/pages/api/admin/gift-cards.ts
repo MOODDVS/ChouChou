@@ -76,6 +76,7 @@ interface GiftInput {
   payment_method?: string;
   message?: string;
   active?: boolean;
+  shipped?: boolean;
 }
 
 export const GET: APIRoute = async ({ request }) => {
@@ -199,6 +200,19 @@ export const POST: APIRoute = async ({ request }) => {
     body = await request.json();
   } catch {
     return json({ error: await msg("err.body") }, 400);
+  }
+
+  // --- Buono stampato spedito per posta (Accueil, 17/12/2026) ---
+  // Prima del controllo della sede: segnare una busta partita non incassa
+  // niente, e si puo' fare anche guardando «toutes les adresses».
+  if (body.action === "shipped") {
+    if (!body.id) return json({ error: await msg("err.idMissing") }, 400);
+    const { error } = await supabaseAdmin
+      .from("gift_cards")
+      .update({ shipped_at: body.shipped === false ? null : new Date().toISOString() })
+      .eq("id", body.id);
+    if (error) return json({ error: await msg(/shipped_at/.test(error.message || "") ? "err.migrGiftShip" : "err.save") }, 500);
+    return json({ ok: true });
   }
 
   // ⚠️ L'AGGREGATO NON VENDE E NON RISCATTA. Con «toutes les adresses»

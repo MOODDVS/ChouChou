@@ -95,6 +95,8 @@ export const PAGINE_FUORI_SITEMAP: readonly string[] = [
   // ma la vendita la accende ognuno (spenta, la pagina porta `noindex`).
   // Google la trova dai link del sito di chi la usa.
   "bon-cadeau",
+  // Il saldo di un buono (17/12/2026): ci si arriva dal QR, con un codice.
+  "bon",
 ];
 
 /**

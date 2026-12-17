@@ -1,0 +1,113 @@
+---
+/**
+ * LA VENDITA DEI BUONI SUL SITO — il modulo delle regole (17/12/2026).
+ * Lo stesso in due posti: il modale «Vente en ligne» di Marketing → Bons
+ * cadeaux e il tab «Marketing» di Réglages. Una chiave sola,
+ * `app_config.gift_shop` (`/api/admin/gift-shop`); la logica e'
+ * `lib/admin/giftShopForm.ts`. Gli id sono fissi: uno per pagina.
+ */
+import { adminLang } from "../../lib/admin/adminLang";
+import { adminT } from "../../i18n/admin";
+import { qrSvg } from "../../lib/qrSvg";
+import { indirizzoPubblico } from "../../lib/indirizzoPubblico";
+import { CONDIZIONI_BASE, linguaBon } from "../../lib/bonPdfRegole";
+
+const lang = await adminLang();
+const t = adminT(lang);
+// Il link della pagina pubblica e il suo QR: il buono e' del marchio, un
+// indirizzo solo, senza sede.
+const bonLink = `${indirizzoPubblico(Astro.request)}/bon-cadeau`;
+const bonQr = qrSvg(bonLink);
+// Le condizioni di base del retro del PDF, nella lingua dell'admin: il segnaposto.
+const condBase = CONDIZIONI_BASE[linguaBon(lang) || "fr"].join("\n");
+---
+<div class="gsf" id="gsf">
+      <div class="gcv-riga">
+        <div><span class="f-lab">{t("mk.gsOn")}</span><p class="f-hint">{t("mk.gsOnHint")}</p></div>
+        <span class="sw-wrap"><label class="switch"><input type="checkbox" id="gcv-on" /><span class="track"></span></label></span>
+      </div>
+      <p class="gcv-avviso" id="gcv-nostripe" hidden>{t("mk.gsNoStripe")}</p>
+      <label class="f-lab gcv-lab" for="gcv-link">{t("mk.gsLink")}</label>
+      <div class="gcv-link">
+        <input class="f-input fld" id="gcv-link" readonly value={bonLink} />
+        <button type="button" class="btn" id="gcv-copia">{t("common.copy")}</button>
+        <button type="button" class="btn" id="gcv-qr-btn" aria-expanded="false">QR</button>
+      </div>
+      <div class="gcv-qr" id="gcv-qr" hidden>
+        <div class="gcv-qr-img" set:html={bonQr} />
+        <p class="f-hint">{t("mk.gsQrHint")}</p>
+        <a class="btn" href={bonLink} target="_blank" rel="noopener">{t("mk.gsOpen")}</a>
+      </div>
+
+      <label class="f-lab gcv-lab">{t("mk.gsAmounts")}</label>
+      <div class="picks" id="gcv-importi"></div>
+      <div class="gcv-aggiungi" id="gcv-agg-box" hidden>
+        <input type="number" class="f-input fld" id="gcv-agg" min="1" step="1" placeholder="€" />
+        <button type="button" class="btn" id="gcv-agg-ok">{t("mk.gsAdd")}</button>
+      </div>
+
+      <div class="gcv-riga">
+        <div><span class="f-lab">{t("mk.gsFree")}</span><p class="f-hint">{t("mk.gsFreeHint")}</p></div>
+        <span class="sw-wrap"><label class="switch"><input type="checkbox" id="gcv-free" /><span class="track"></span></label></span>
+      </div>
+      <div class="f-row" id="gcv-free-box">
+        <input type="number" class="f-input fld" id="gcv-min" min="1" step="1" placeholder={t("mk.gsMin")} aria-label={t("mk.gsMin")} />
+        <input type="number" class="f-input fld" id="gcv-max" min="1" step="1" placeholder={t("mk.gsMax")} aria-label={t("mk.gsMax")} />
+      </div>
+
+      <label class="f-lab gcv-lab">{t("mk.gsValidity")}</label>
+      <div class="picks" id="gcv-mesi">
+        <span class="pick" data-m="0">{t("mk.gsNoLimit")}</span>
+        <span class="pick" data-m="6">{t("mk.gs6")}</span>
+        <span class="pick" data-m="12">{t("mk.gs12")}</span>
+        <span class="pick" data-m="24">{t("mk.gs24")}</span>
+      </div>
+
+      <label class="f-lab gcv-lab">{t("mk.gsDelivery")}</label>
+      <p class="f-hint">{t("mk.gsDeliveryHint")}</p>
+      <div class="gcv-riga">
+        <div><span class="f-lab">{t("mk.gsShip")}</span><p class="f-hint">{t("mk.gsShipHint")}</p></div>
+        <span class="sw-wrap"><label class="switch"><input type="checkbox" id="gcv-ship" /><span class="track"></span></label></span>
+      </div>
+      <div id="gcv-ship-box">
+        <input type="number" class="f-input fld" id="gcv-ship-fee" min="0" step="0.01" placeholder={t("mk.gsShipFee")} aria-label={t("mk.gsShipFee")} />
+      </div>
+
+      <label class="f-lab gcv-lab" for="gcv-cond">{t("mk.gsCond")}</label>
+      <p class="f-hint">{t("mk.gsCondHint")}</p>
+      <textarea class="f-area fld" id="gcv-cond" rows="6" maxlength="2000" placeholder={condBase}></textarea>
+      <p class="m-err gsf-err" id="gcv-err"></p>
+</div>
+
+<style is:global>
+  /* Le regole del modulo valgono anche fuori da Marketing (Réglages non
+     carica campagne.css): stesse misure, sotto `.gsf`. */
+  .gsf .f-lab { display: block; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--c-muted); margin: 1.1rem 0 0.4rem; }
+  .gsf .f-hint { font-size: 0.72rem; color: var(--c-muted); margin-top: 0.3rem; }
+  .gsf .f-row { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+  .gsf .f-input, .gsf .f-area { width: 100%; }
+  .gsf .picks { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+  .gsf .pick { background: var(--c-card); border: 1px solid var(--c-line); color: var(--c-muted); font-size: 0.82rem; font-weight: 700; padding: 0.4rem 0.85rem; cursor: pointer; border-radius: 999px; user-select: none; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+  .gsf .pick:hover { border-color: var(--c-accent); }
+  .gsf .pick.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); }
+  .gsf .gcv-riga { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-top: 1.1rem; }
+  .gsf .gcv-riga:first-child { margin-top: 0; }
+  .gsf .gcv-riga .f-lab { margin: 0; }
+  .gsf label.f-lab.gcv-lab { display: block; margin-top: 1.3rem; }
+  .gsf .gcv-riga .f-hint { margin: 0.2rem 0 0; }
+  .gsf .gcv-link, .gsf .gcv-aggiungi { display: flex; gap: 0.5rem; align-items: center; }
+  .gsf .gcv-link .f-input, .gsf .gcv-aggiungi .f-input { flex: 1; min-width: 0; margin: 0; }
+  .gsf .gcv-link .btn, .gsf .gcv-aggiungi .btn { flex: none; }
+  .gsf .gcv-aggiungi { margin-top: 0.6rem; max-width: 260px; }
+  .gsf .gcv-qr { margin-top: 0.8rem; display: grid; justify-items: center; gap: 0.6rem; text-align: center; }
+  .gsf .gcv-qr-img { width: min(200px, 60vw); padding: 10px; background: #fff; border-radius: 8px; }
+  .gsf .gcv-qr-img svg { display: block; width: 100%; height: auto; }
+  .gsf .gcv-avviso { margin: 0.8rem 0 0; padding: 0.7rem 0.9rem; border: 1px solid color-mix(in srgb, var(--c-accent) 50%, transparent); border-radius: 10px; font-size: 0.85rem; }
+  .gsf #gcv-importi .pick[data-x] { padding-right: 0.5rem; }
+  .gsf #gcv-importi .pick .gcv-x { margin-left: 0.5rem; opacity: 0.6; cursor: pointer; }
+  .gsf #gcv-importi .gcv-piu { border-style: dashed; }
+  .gsf #gcv-free-box, .gsf #gcv-ship-box { margin-top: 0.5rem; }
+  .gsf #gcv-ship-box .f-input { max-width: 200px; }
+  .gsf .gsf-err { margin: 0.8rem 0 0; }
+  .gsf .gsf-err:empty { display: none; }
+</style>

@@ -1,9 +1,8 @@
 ---
 /**
  * IL BUONO REGALO IN VENDITA SUL SITO — `/bon-cadeau`, pagina del MOTORE
- * (17/12/2026). Il corpo e' `BonCadeauModulo.astro`; qui la pagina intorno:
- * la testata col logo e le lingue, vestita come la carta in foto
- * (`MenuShowcase.astro`), dal pannello.
+ * (17/12/2026). Il corpo e' `BonCadeauModulo.astro`; la pagina intorno
+ * (testata col logo e le lingue, colori del pannello) e' `VetrinaPagina`.
  *
  * ⚠️ VESTITA DAL PANNELLO: colori dal tema dell'admin (`admin_theme`), logo,
  * nome, lingue pubbliche. Le regole della vendita (importi, validita', posta)
@@ -13,16 +12,14 @@
  *   - `fontTitoli` / `fontTesto`, `colori` (hex), lo slot `logo`;
  * oppure mettere `BonCadeauModulo` dentro il SUO layout, con la sua testata e
  * il suo piede (vedi il commento in cima al modulo).
- * ⚠️ Una lingua per indirizzo: `?lang=en`. Fuori dalla sitemap finche' la
- * vendita non e' accesa per tutti: `noindex` quando e' spenta.
+ * ⚠️ Una lingua per indirizzo: `?lang=en`. `noindex` quando la vendita e' spenta.
  */
-import { ambitoPubblicoChiesto, leggiConfig } from "../lib/admin/sede";
-import { brandPubblico } from "../lib/brandPubblico";
-import { stileVetrina, type ChiaveColore } from "../lib/vetrinaStile";
-import { normalizzaLinguePubbliche } from "../lib/admin/superAdmin";
+import { ambitoPubblicoChiesto } from "../lib/admin/sede";
+import type { ChiaveColore } from "../lib/vetrinaStile";
+import { linguaVetrina } from "../lib/vetrinaLingua";
 import { leggiVendita } from "../lib/buoniOnline";
 import { venditaAperta } from "../lib/buoniVendita";
-import Fonts from "./Fonts.astro";
+import VetrinaPagina from "./VetrinaPagina.astro";
 import BonCadeauModulo from "./BonCadeauModulo.astro";
 
 interface Props {
@@ -30,86 +27,12 @@ interface Props {
   fontTesto?: string;
   colori?: Partial<Record<ChiaveColore, string>>;
 }
-const { fontTitoli = "var(--font-title), Georgia, serif", fontTesto = "var(--font-body), system-ui, sans-serif", colori = {} } = Astro.props;
-
-type Lingua = "fr" | "en" | "it" | "nl" | "es";
-const NOTE = (x: string): x is Lingua => ["fr", "en", "it", "nl", "es"].includes(x);
-const TITOLO: Record<Lingua, string> = { fr: "Bon cadeau", en: "Gift card", it: "Buono regalo", nl: "Cadeaubon", es: "Tarjeta regalo" };
-const LINGUA: Record<Lingua, string> = { fr: "Langue", en: "Language", it: "Lingua", nl: "Taal", es: "Idioma" };
-
+const TITOLO: Record<string, string> = { fr: "Bon cadeau", en: "Gift card", it: "Buono regalo", nl: "Cadeaubon", es: "Tarjeta regalo" };
 const ambito = await ambitoPubblicoChiesto(Astro.request);
-let lingue: Lingua[] = ["fr", "en"];
-let lang: Lingua = "fr";
-try {
-  const { valori } = await leggiConfig(ambito, ["public_languages", "public_lang_default"]);
-  const pub = normalizzaLinguePubbliche(valori.get("public_languages") ?? "", valori.get("public_lang_default") ?? "");
-  lingue = pub.langs.filter(NOTE);
-  if (!lingue.length) lingue = ["fr"];
-  lang = NOTE(pub.def) && lingue.includes(pub.def) ? pub.def : lingue[0];
-} catch { /* restano fr/en */ }
-const chiesta = (Astro.url.searchParams.get("lang") ?? "").toLowerCase();
-if (NOTE(chiesta) && lingue.includes(chiesta)) lang = chiesta;
-const indirizzo = (l: Lingua) => {
-  const u = new URL(Astro.url);
-  u.searchParams.set("lang", l);
-  u.searchParams.delete("merci");
-  u.searchParams.delete("annule");
-  return `${u.pathname}${u.search}`;
-};
-
-const brand = await brandPubblico(ambito);
-const { stile, testata } = stileVetrina(brand.tema, colori, fontTitoli, fontTesto);
+const { lang, lingue } = await linguaVetrina(ambito, Astro.url);
 const logoSito = Astro.slots.has("logo") ? await Astro.slots.render("logo") : "";
 const aperta = venditaAperta(await leggiVendita());
 ---
-
-<!doctype html>
-<html lang={lang}>
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    {!aperta && <meta name="robots" content="noindex, nofollow" />}
-    <meta name="theme-color" content={testata} />
-    <title>{brand.nome ? `${TITOLO[lang]} — ${brand.nome}` : TITOLO[lang]}</title>
-    <link rel="icon" href={brand.favicon} />
-    <Fonts />
-  </head>
-  <body class="bcp" style={stile}>
-    <header class="bcp-testa">
-      {logoSito
-        ? <span class="bcp-logo-sito" set:html={logoSito} />
-        : brand.logo
-          ? <img class="bcp-logo" src={brand.logo} alt={brand.nome} width="160" height="48" />
-          : <span class="bcp-nome">{brand.nome}</span>}
-      {lingue.length > 1 && (
-        <nav class="bcp-lingue" aria-label={LINGUA[lang]}>
-          {lingue.map((l) => <a href={indirizzo(l)} hreflang={l} lang={l} aria-current={l === lang ? "true" : undefined}>{l.toUpperCase()}</a>)}
-        </nav>
-      )}
-    </header>
-    <main class="bcp-corpo">
-      <BonCadeauModulo lang={lang} logoHtml={logoSito} />
-    </main>
-  </body>
-</html>
-
-<style is:global>
-  .bcp { --sc-hd: 84px; --bcp-lato: max(20px, (100vw - 1440px) / 2); margin: 0; min-height: 100vh; background: var(--sc-bg); color: var(--sc-testo); font-family: var(--sc-font); font-weight: 500; -webkit-tap-highlight-color: transparent; }
-  .bcp [hidden] { display: none !important; }
-  .bcp-testa { position: sticky; top: 0; z-index: 10; height: var(--sc-hd); display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 var(--bcp-lato); background: var(--sc-testa); border-bottom: 1px solid var(--sc-linea); }
-  .bcp-logo { display: block; width: auto; height: auto; max-height: 52px; max-width: 180px; object-fit: contain; }
-  .bcp-nome { font-family: var(--sc-titoli); font-size: 26px; color: var(--sc-testa-testo); }
-  .bcp-logo-sito { display: block; width: 130px; color: var(--sc-accento); }
-  .bcp-logo-sito svg { display: block; width: 100%; height: auto; }
-  .bcp-lingue { display: flex; gap: 6px; }
-  .bcp-lingue a { min-width: 48px; min-height: 44px; display: grid; place-items: center; border: 1px solid color-mix(in srgb, var(--sc-testa-testo) 35%, transparent); border-radius: 2px; color: var(--sc-testa-testo); text-decoration: none; font-size: 13px; font-weight: 700; letter-spacing: .12em; }
-  .bcp-lingue a[aria-current="true"] { background: var(--sc-accento); border-color: var(--sc-accento); color: var(--sc-su-accento); }
-  .bcp-corpo { padding: 0 var(--bcp-lato); }
-  @media (max-width: 700px) {
-    .bcp { --sc-hd: 68px; }
-    .bcp-logo { max-height: 32px; max-width: 110px; }
-    .bcp-logo-sito { width: 92px; }
-    .bcp-lingue { gap: 5px; }
-    .bcp-lingue a { min-width: 36px; min-height: 34px; font-size: 11px; }
-  }
-</style>
+<VetrinaPagina ambito={ambito} lang={lang} lingue={lingue} titolo={TITOLO[lang]} noindex={!aperta} logoHtml={logoSito} {...Astro.props}>
+  <BonCadeauModulo lang={lang} logoHtml={logoSito} />
+</VetrinaPagina>

@@ -30,6 +30,10 @@ export interface ConfigVendita {
   /** Invio postale del buono stampato, e quanto costa. */
   ship: boolean;
   ship_cents: number;
+  /** Le condizioni sul retro del PDF, una per riga, nella lingua dell'admin.
+   *  Vuoto = quelle di base del motore (`bonPdfRegole.ts`). Valgono per
+   *  TUTTI i buoni, anche quelli creati a mano. */
+  conditions: string;
 }
 
 export const CONFIG_VENDITA_BASE: ConfigVendita = {
@@ -41,6 +45,7 @@ export const CONFIG_VENDITA_BASE: ConfigVendita = {
   months: 12,
   ship: false,
   ship_cents: 490,
+  conditions: "",
 };
 
 /** Le validita' che l'admin puo' scegliere. */
@@ -86,6 +91,7 @@ export function leggiConfigVendita(raw: unknown): ConfigVendita {
     months: (MESI_VALIDITA as readonly number[]).includes(mesi) ? mesi : b.months,
     ship: o.ship === true,
     ship_cents: Math.min(ship, 10000),
+    conditions: typeof o.conditions === "string" ? o.conditions.replace(/\r\n/g, "\n").trim().slice(0, 2000) : "",
   };
 }
 

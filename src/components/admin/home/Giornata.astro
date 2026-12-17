@@ -82,6 +82,7 @@ const ICO_VIS = `<svg class="j-ico" viewBox="0 0 24 24" aria-hidden="true"><path
    freccia di questa colonna porta. */
 const ICO_REC = `<svg class="j-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15 9.5a3.5 3.5 0 1 0 0 5"/><line x1="7.5" y1="11" x2="12.5" y2="11"/><line x1="7.5" y1="13" x2="11.5" y2="13"/></svg>`;
 const ICO_FOTO = `<svg class="j-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>`;
+const ICO_BON = `<svg class="j-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12"/><rect x="2" y="7" width="20" height="5"/><line x1="12" y1="22" x2="12" y2="7"/><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z"/><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z"/></svg>`;
 const ICO_MENU = `<svg class="j-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>`;
 const ICO_OGGI = `<svg class="j-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><rect x="7" y="13" width="4.5" height="4.5" rx="1"/></svg>`;
 ---
@@ -501,6 +502,29 @@ const ICO_OGGI = `<svg class="j-ico" viewBox="0 0 24 24" aria-hidden="true"><rec
       {/* ⚠️ In corallo quando ce ne sono: e' l'unica cosa del menu che si
           sistema in dieci minuti e che il cliente vede sul sito. */}
       <div><span class="k">{t("home.menuNoPhoto")}</span><span class="v att" id="j-menu-nofoto">—</span><span class="d" id="j-menu-nofoto-d"></span></div>
+    </div>
+  </div>
+
+  {/* ---------- BONS CADEAUX (17/12/2026) ----------
+      In cima quelli da mettere in busta (comprati sul sito con l'invio
+      postale), col bottone «Envoyé»; sotto gli ultimi venduti. In fondo:
+      venduto nel mese, buoni attivi e quanto resta da spendere.
+      `data-admin-page="marketing"`: chi non vede Marketing non vede i buoni. */}
+  <div class="j-col j-bon" id="j-bon" data-admin-page="marketing" style="display:none">
+    <div class="j-hd">
+      <span class="j-hd-x">
+        <span class="j-t"><Fragment set:html={ICO_BON} />{t("tab.marketing.giftcards")}<span class="j-pil n" id="j-bon-cnt"></span></span>
+      </span>
+      <a class="j-link j-vedi" href="/admin/marketing">
+        <span>{t("home.seeAll")}</span>
+        <span class="j-arr" aria-hidden="true"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12" /><polyline points="13 6 19 12 13 18" /></svg></span>
+      </a>
+    </div>
+    <div class="j-lista" id="j-bon-lista"></div>
+    <div class="j-nums" id="j-bon-nums" style="display:none">
+      <div><span class="k">{t("home.gcMonth")}</span><span class="v" id="j-bon-mese">—</span><span class="d" id="j-bon-mese-d"></span></div>
+      <div><span class="k">{t("home.gcActive")}</span><span class="v" id="j-bon-attivi">—</span><span class="d" id="j-bon-attivi-d"></span></div>
+      <div><span class="k">{t("home.gcLeft")}</span><span class="v" id="j-bon-resto">—</span><span class="d" id="j-bon-resto-d"></span></div>
     </div>
   </div>
 

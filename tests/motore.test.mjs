@@ -105,6 +105,9 @@ const ROTTE_DEL_MOTORE = {
     "il buono regalo in vendita sul sito (17/12/2026): il link lo danno l'admin (Marketing → " +
     "Bons cadeaux → «Vente en ligne», col QR) e Stripe al ritorno; coi colori del pannello, " +
     "un cliente la puo' riscrivere col suo look",
+  "src/pages/bon.astro":
+    "il saldo di un buono regalo (17/12/2026): ci porta il QR STAMPATO sul PDF del buono, " +
+    "quindi deve esistere su ogni installazione",
   "src/pages/legal/privacy.astro": "testo legale generico, linkato dal widget di prenotazione",
   "src/pages/legal/terms.astro": "idem",
   "src/pages/order/cancel.astro": "l'admin manda questo link al cliente: annulla col token dell'ordine",

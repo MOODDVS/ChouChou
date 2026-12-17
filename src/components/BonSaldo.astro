@@ -1,0 +1,157 @@
+---
+/**
+ * IL SALDO DI UN BUONO — `/bon?c=CODICE`, la pagina del QR stampato sul
+ * buono (17/12/2026). Chi lo inquadra vede quanto gli resta e fino a quando.
+ * Se sul telefono c'e' una sessione dell'admin (cookie `mdd_at`), compare
+ * anche «Utiliser ce bon», che apre il buono in Marketing; l'admin poi
+ * chiede comunque il login: il bottone e' solo una scorciatoia.
+ *
+ * ⚠️ Il codice E' il buono: chi lo conosce lo spende gia' oggi. Questa
+ * pagina non dice niente di piu' di quello che c'e' scritto sul PDF, tranne
+ * il saldo. Non mostra mai il nome di chi l'ha regalato ne' le email.
+ *
+ * Il sito puo' riscrivere `src/pages/bon.astro` (merge=ours) per vestirla
+ * e passare i suoi link: `linkPrenota` (la pagina delle prenotazioni).
+ */
+import { ambitoPubblicoChiesto } from "../lib/admin/sede";
+import { supabaseAdmin } from "../lib/db";
+import { normalizzaCodice } from "../lib/coupons";
+import { linguaVetrina } from "../lib/vetrinaLingua";
+import { leggiVendita } from "../lib/buoniOnline";
+import { venditaAperta } from "../lib/buoniVendita";
+import { giornoLocale } from "../lib/buoniRegole";
+import { fusoDi } from "../lib/fuso";
+import { brandPubblico } from "../lib/brandPubblico";
+import { urlConSede } from "../lib/sedeUrl";
+import type { ChiaveColore } from "../lib/vetrinaStile";
+import VetrinaPagina from "./VetrinaPagina.astro";
+
+interface Props {
+  fontTitoli?: string;
+  fontTesto?: string;
+  colori?: Partial<Record<ChiaveColore, string>>;
+  linkPrenota?: string;
+}
+const T: Record<string, Record<string, string>> = {
+  fr: { titolo: "Votre bon cadeau", resta: "Il vous reste", su: "sur {x}", valable: "Valable jusqu'au {d}", senza: "Sans date limite", per: "Pour {n}", introvabile: "Ce bon n'existe pas. Vérifiez le code sur votre bon.", nonPagato: "Ce bon n'est pas encore payé.", sospeso: "Ce bon est suspendu. Contactez le restaurant.", scaduto: "Ce bon a expiré le {d}.", esaurito: "Ce bon a été entièrement utilisé.", come: "Présentez-le au restaurant, en une ou plusieurs fois.", prenota: "Réserver une table", sito: "Découvrir le restaurant", offri: "Offrir un bon cadeau", admin: "Utiliser ce bon", codice: "Code", cerca: "Voir le solde", tuoCodice: "Le code de votre bon" },
+  en: { titolo: "Your gift card", resta: "You have", su: "left out of {x}", valable: "Valid until {d}", senza: "No expiry date", per: "For {n}", introvabile: "This gift card doesn't exist. Check the code on your card.", nonPagato: "This gift card hasn't been paid yet.", sospeso: "This gift card is paused. Please contact the restaurant.", scaduto: "This gift card expired on {d}.", esaurito: "This gift card has been fully used.", come: "Show it at the restaurant, in one or several visits.", prenota: "Book a table", sito: "Discover the restaurant", offri: "Give a gift card", admin: "Use this gift card", codice: "Code", cerca: "See the balance", tuoCodice: "Your gift card code" },
+  it: { titolo: "Il tuo buono regalo", resta: "Ti restano", su: "su {x}", valable: "Valido fino al {d}", senza: "Senza scadenza", per: "Per {n}", introvabile: "Questo buono non esiste. Controlla il codice sul buono.", nonPagato: "Questo buono non è ancora pagato.", sospeso: "Questo buono è sospeso. Contatta il ristorante.", scaduto: "Questo buono è scaduto il {d}.", esaurito: "Questo buono è stato usato del tutto.", come: "Presentalo al ristorante, in una o più volte.", prenota: "Prenota un tavolo", sito: "Scopri il ristorante", offri: "Regala un buono", admin: "Usa questo buono", codice: "Codice", cerca: "Vedi il saldo", tuoCodice: "Il codice del tuo buono" },
+  nl: { titolo: "Je cadeaubon", resta: "Je hebt nog", su: "van {x}", valable: "Geldig tot {d}", senza: "Geen vervaldatum", per: "Voor {n}", introvabile: "Deze bon bestaat niet. Controleer de code op je bon.", nonPagato: "Deze bon is nog niet betaald.", sospeso: "Deze bon is gepauzeerd. Neem contact op met het restaurant.", scaduto: "Deze bon is vervallen op {d}.", esaurito: "Deze bon is volledig gebruikt.", come: "Toon hem in het restaurant, in één of meerdere keren.", prenota: "Een tafel reserveren", sito: "Ontdek het restaurant", offri: "Een cadeaubon schenken", admin: "Deze bon gebruiken", codice: "Code", cerca: "Saldo bekijken", tuoCodice: "De code van je bon" },
+  es: { titolo: "Tu tarjeta regalo", resta: "Te quedan", su: "de {x}", valable: "Válida hasta el {d}", senza: "Sin fecha de caducidad", per: "Para {n}", introvabile: "Esta tarjeta no existe. Revisa el código de tu tarjeta.", nonPagato: "Esta tarjeta aún no está pagada.", sospeso: "Esta tarjeta está suspendida. Contacta con el restaurante.", scaduto: "Esta tarjeta caducó el {d}.", esaurito: "Esta tarjeta se ha usado por completo.", come: "Preséntala en el restaurante, en una o varias veces.", prenota: "Reservar una mesa", sito: "Descubrir el restaurante", offri: "Regalar una tarjeta", admin: "Usar esta tarjeta", codice: "Código", cerca: "Ver el saldo", tuoCodice: "El código de tu tarjeta" },
+};
+const LOCALE: Record<string, string> = { fr: "fr-BE", en: "en-GB", it: "it-IT", nl: "nl-BE", es: "es-ES" };
+
+const ambito = await ambitoPubblicoChiesto(Astro.request);
+const { lang, lingue } = await linguaVetrina(ambito, Astro.url);
+const t = (k: string) => T[lang]?.[k] ?? T.fr[k];
+const euro = (c: number) => new Intl.NumberFormat(LOCALE[lang], { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
+const data = (d: string) => d.split("-").reverse().join("/");
+const brand = await brandPubblico(ambito);
+const logoSito = Astro.slots.has("logo") ? await Astro.slots.render("logo") : "";
+
+const chiesto = (Astro.url.searchParams.get("c") ?? "").trim().slice(0, 60);
+type Buono = { code: string; initial_cents: number; balance_cents: number; expires_at: string | null; active: boolean; paid: boolean | null; recipient_name: string | null };
+let b: Buono | null = null;
+if (chiesto) {
+  const norm = normalizzaCodice(chiesto);
+  if (norm) {
+    const { data: r } = await supabaseAdmin
+      .from("gift_cards")
+      .select("code, initial_cents, balance_cents, expires_at, active, paid, recipient_name")
+      .eq("code_norm", norm)
+      .maybeSingle();
+    b = (r as Buono | null) ?? null;
+  }
+}
+let oggi = new Date().toISOString().slice(0, 10);
+try { oggi = giornoLocale(new Date().toISOString(), await fusoDi(ambito)) || oggi; } catch { /* UTC */ }
+const stato = !chiesto ? "vuoto"
+  : !b ? "introvabile"
+  : b.paid === false ? "nonPagato"
+  : !b.active ? "sospeso"
+  : b.expires_at && b.expires_at < oggi ? "scaduto"
+  : b.balance_cents <= 0 ? "esaurito"
+  : "ok";
+const staff = !!Astro.cookies.get("mdd_at")?.value;
+const vendita = venditaAperta(await leggiVendita());
+const sede = Astro.url.searchParams.get("sede");
+const conLingua = (p: string) => urlConSede(`${p}${p.includes("?") ? "&" : "?"}lang=${lang}`, sede);
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+<VetrinaPagina ambito={ambito} lang={lang} lingue={lingue} titolo={t("titolo")} noindex logoHtml={logoSito} {...Astro.props}>
+  <section class="bs">
+    {stato === "vuoto" ? (
+      <form class="bs-cerca" method="get">
+        <h1 class="bs-h1">{t("titolo")}</h1>
+        <label class="bs-lab" for="bs-c">{t("tuoCodice")}</label>
+        <input class="bs-in" id="bs-c" name="c" autocomplete="off" autocapitalize="characters" required />
+        <input type="hidden" name="lang" value={lang} />
+        <button class="bs-bt" type="submit">{t("cerca")}</button>
+      </form>
+    ) : (
+      <>
+        <p class="bs-occhiello">{t("titolo")}</p>
+        <div class="bs-carta" data-stato={stato}>
+          <div class="bs-su">
+            <span class="bs-logo">{logoSito ? <Fragment set:html={logoSito} /> : brand.logo ? <img src={brand.logo} alt={brand.nome} width="120" height="56" /> : brand.nome}</span>
+            {b && <span class="bs-codice">{t("codice")} · {b.code}</span>}
+          </div>
+          {stato === "ok" && b ? (
+            <div class="bs-saldo">
+              <span class="bs-resta">{t("resta")}</span>
+              <strong>{euro(b.balance_cents)}</strong>
+              {b.balance_cents !== b.initial_cents && <span class="bs-su-x">{t("su").replace("{x}", euro(b.initial_cents))}</span>}
+            </div>
+          ) : (
+            <p class="bs-msg">{stato === "scaduto" && b?.expires_at ? t("scaduto").replace("{d}", data(b.expires_at)) : t(stato)}</p>
+          )}
+          {b && stato === "ok" && (
+            <div class="bs-giu">
+              <span>{b.recipient_name ? t("per").replace("{n}", b.recipient_name) : ""}</span>
+              <span>{b.expires_at ? t("valable").replace("{d}", data(b.expires_at)) : t("senza")}</span>
+            </div>
+          )}
+        </div>
+        {stato === "ok" && <p class="bs-come">{t("come")}</p>}
+        <div class="bs-bottoni">
+          {staff && b && <a class="bs-bt" href={`/admin/marketing?bon=${encodeURIComponent(b.code)}`}>{t("admin")}</a>}
+          {Astro.props.linkPrenota && <a class={staff ? "bs-bt bs-bt--vuoto" : "bs-bt"} href={Astro.props.linkPrenota}>{t("prenota")}</a>}
+          {vendita && <a class="bs-bt bs-bt--vuoto" href={conLingua("/bon-cadeau")}>{t("offri")}</a>}
+          <a class="bs-bt bs-bt--vuoto" href="/">{t("sito")}</a>
+        </div>
+      </>
+    )}
+  </section>
+</VetrinaPagina>
+
+<style is:global>
+  .bs { max-width: 620px; margin: 0 auto; padding: 48px 0 64px; }
+  .bs-occhiello { margin: 0 0 14px; font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--sc-accento-testo); }
+  .bs-h1 { margin: 0 0 22px; font-family: var(--sc-titoli); font-weight: 400; font-size: clamp(30px, 5vw, 42px); }
+  .bs-carta { position: relative; aspect-ratio: 1.6; padding: 26px 28px; display: flex; flex-direction: column; justify-content: space-between; border-radius: 6px; border: 1px solid color-mix(in srgb, var(--sc-accento) 45%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--sc-card) 88%, #fff), color-mix(in srgb, var(--sc-bg) 85%, #000) 72%); box-shadow: 0 30px 60px -30px rgba(0, 0, 0, .6); color: var(--sc-testo); }
+  .bs-carta::after { content: ""; position: absolute; inset: 10px; border: 1px solid color-mix(in srgb, var(--sc-accento) 30%, transparent); border-radius: 3px; pointer-events: none; }
+  .bs-carta:not([data-stato="ok"]) { aspect-ratio: auto; min-height: 220px; }
+  .bs-su { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; }
+  .bs-logo { display: block; width: 120px; color: var(--sc-accento); font-family: var(--sc-titoli); font-size: 22px; }
+  .bs-logo svg, .bs-logo img { display: block; width: 100%; height: auto; max-height: 60px; object-fit: contain; object-position: left; }
+  .bs-codice { font-family: ui-monospace, monospace; font-size: 12px; letter-spacing: .12em; color: var(--sc-accento); white-space: nowrap; }
+  .bs-saldo { display: grid; gap: 4px; }
+  .bs-resta { font-size: 13px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--sc-muto); }
+  .bs-saldo strong { font-family: var(--sc-titoli); font-weight: 400; font-size: clamp(48px, 10vw, 72px); line-height: 1; }
+  .bs-su-x { font-size: 14px; color: var(--sc-muto); }
+  .bs-msg { margin: 16px 0; font-size: 18px; line-height: 1.5; }
+  .bs-giu { display: flex; justify-content: space-between; gap: 16px; font-size: 14px; color: var(--sc-muto); }
+  .bs-come { margin: 22px 0 0; font-size: 15px; color: var(--sc-muto); }
+  .bs-bottoni { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; }
+  .bs-bt { display: inline-flex; align-items: center; justify-content: center; min-height: 50px; padding: 0 22px; border: 1px solid var(--sc-accento); border-radius: 2px; background: var(--sc-accento); color: var(--sc-su-accento); font: 700 13px var(--sc-font); letter-spacing: .16em; text-transform: uppercase; text-decoration: none; cursor: pointer; }
+  .bs-bt--vuoto { background: transparent; color: var(--sc-accento-testo); }
+  .bs-cerca { display: grid; gap: 12px; }
+  .bs-lab { font-size: 11px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--sc-muto); }
+  .bs-in { min-height: 52px; padding: 0 14px; border: 1px solid var(--sc-linea); border-radius: 2px; background: color-mix(in srgb, var(--sc-bg) 70%, #000); color: var(--sc-testo); font: 600 18px ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+  @media (max-width: 600px) {
+    .bs { padding: 26px 0 40px; }
+    .bs-carta { padding: 20px; }
+    .bs-logo { width: 90px; }
+    .bs-bt { flex: 1 1 100%; }
+  }
+</style>
