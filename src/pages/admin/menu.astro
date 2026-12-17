@@ -833,7 +833,7 @@ const varianti = boot.features.includes("variants");
                 <span class="f-img-prev" id="mn-img-prev"></span>
                 <button type="button" class="btn" id="mn-img-up"><span class="tl-full">{t("cli.uploadPhoto")}</span><span class="tl-short">{t("cli.uploadPhotoShort")}</span></button>
                 <button type="button" class="btn" id="mn-img-lib">{t("menu.library")}</button>
-                <button type="button" class="btn btn-danger" id="mn-img-del" style="display: none">{t("ord.remove")}</button>
+                <button type="button" class="btn btn-danger" id="mn-img-del" hidden>{t("ord.remove")}</button>
                 <input type="file" id="mn-img-file" accept=".jpg,.jpeg,.png,.webp,.gif" style="display: none" />
                 <span class="f-label" id="mn-img-state"></span>
               </div>
@@ -1324,7 +1324,7 @@ const varianti = boot.features.includes("variants");
         if (!attiva || !cats.some((c) => c.name === attiva)) {
           attiva = cats.find((c) => c.kind === kindFiltro && (c.depth ?? 0) === 0)?.name ?? cats.find((c) => (c.depth ?? 0) === 0)?.name ?? "";
         }
-        stateEl.style.display = "none";
+        stateEl.hidden = true;
         renderTabs();
         renderList();
         // La fotografia PRIMA del disegno: `cats` arriva dal server, quindi e'
@@ -2351,7 +2351,7 @@ const varianti = boot.features.includes("variants");
         if (barra) barra.style.display = kindFiltro === "lunch" || kindFiltro === "menus" ? "none" : "";
         // Il FAB Categories riguarda solo le sezioni di Plats/Boissons
         const sec = document.getElementById("sec-btn") as HTMLButtonElement | null;
-        if (sec) sec.style.display = kindFiltro === "lunch" || kindFiltro === "menus" ? "none" : "";
+        if (sec) sec.hidden = kindFiltro === "lunch" || kindFiltro === "menus";
         if (kindFiltro === "lunch") { add.style.display = ""; add.textContent = "+ " + tr("menu.addLunchShort"); }
         else if (kindFiltro === "menus") { add.style.display = ""; add.textContent = "+ " + tr("menu.addMenuShort"); }
         else { add.style.display = ""; add.textContent = "+ " + tr(kindFiltro === "drink" ? "menu.itemDrink" : "menu.itemFood"); }
@@ -2974,7 +2974,7 @@ const varianti = boot.features.includes("variants");
 
       function renderMnFotoPrev() {
         mnImgPrev.innerHTML = mnImgUrl ? `<img src="${esc(mnImgUrl)}" alt="" />` : ICO_IMG;
-        mnImgDel.style.display = mnImgUrl ? "" : "none";
+        mnImgDel.hidden = !mnImgUrl;
       }
 
       function renderMnCorsi() {

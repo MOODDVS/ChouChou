@@ -184,7 +184,11 @@ const securityHeaders = defineMiddleware(async (context, next) => {
     return res; // header immutabili (risposta speciale): non tocco nulla
   }
   h.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  h.set("X-Frame-Options", path.startsWith("/admin") ? "DENY" : "SAMEORIGIN");
+  /* ⚠️ L'admin non si mette in una cornice, TRANNE la sala del palmare
+     (/admin/salle e le sue pagine): la pagina «Sala» del banco (/admin/sala,
+     15/12/2026) la apre dentro di se', dallo stesso sito e da nessun altro. */
+  const salaInCornice = path === "/admin/salle" || path.startsWith("/admin/salle/");
+  h.set("X-Frame-Options", path.startsWith("/admin") && !salaInCornice ? "DENY" : "SAMEORIGIN");
   h.set("Permissions-Policy", "geolocation=(), camera=(), microphone=(), payment=(self)");
   h.set("X-XSS-Protection", "0"); // deprecato: disattivato esplicitamente (best practice)
 
@@ -192,7 +196,7 @@ const securityHeaders = defineMiddleware(async (context, next) => {
   // verso il proprio dominio, no framing dell'admin) + script-src ENFORCED
   // sull'admin (vedi sotto).
   const admin = path.startsWith("/admin");
-  const frameAnc = admin ? "frame-ancestors 'none'" : "frame-ancestors 'self'";
+  const frameAnc = admin && !salaInCornice ? "frame-ancestors 'none'" : "frame-ancestors 'self'";
   // CSP ENFORCED. script-src ('self' + nonce per-richiesta) SOLO sull'admin:
   // lì tutti gli <script> inline sono del motore e portano nonce={cspNonce},
   // i <script> processati da Astro diventano bundle serviti da 'self', e i

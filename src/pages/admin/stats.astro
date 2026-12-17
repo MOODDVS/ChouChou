@@ -262,7 +262,7 @@ const ssrStatsJson = ssrStats ? JSON.stringify(ssrStats).replace(/</g, "\\u003c"
           </div>
           <!-- Solo in aggregato: un totale senza la ripartizione dice al
                gruppo quanto ha incassato, non se una delle tre va male. -->
-          <div class="top" id="s-sedi-box" style="display:none">
+          <div class="top" id="s-sedi-box" hidden>
             <div class="top-title">{t("st.bySede")}</div>
             <div id="s-sedi"></div>
           </div>
@@ -371,7 +371,7 @@ const ssrStatsJson = ssrStats ? JSON.stringify(ssrStats).replace(/</g, "\\u003c"
             </div>
 
             <div class="two-cols">
-              <div class="top" id="r-sedi-box" style="display:none"><div class="top-title">{t("st.bySede")}</div><div id="r-sedi"></div></div>
+              <div class="top" id="r-sedi-box" hidden><div class="top-title">{t("st.bySede")}</div><div id="r-sedi"></div></div>
               <div class="top"><div class="top-title">{t("st.rBySource")}</div><div id="r-src"></div></div>
               <div class="top"><div class="top-title">{t("st.rCoversSvc")}</div><div id="r-svc"></div></div>
             </div>
@@ -483,7 +483,7 @@ const ssrStatsJson = ssrStats ? JSON.stringify(ssrStats).replace(/</g, "\\u003c"
           // appeso con i numeri di prima.
           const boxSedi = document.getElementById("s-sedi-box") as HTMLElement;
           if (s.perSede?.length) {
-            boxSedi.style.display = "";
+            boxSedi.hidden = false;
             rHbars(
               "s-sedi",
               s.perSede.map((x) => ({
@@ -494,7 +494,7 @@ const ssrStatsJson = ssrStats ? JSON.stringify(ssrStats).replace(/</g, "\\u003c"
               euro,
             );
           } else {
-            boxSedi.style.display = "none";
+            boxSedi.hidden = true;
           }
           (document.getElementById("s-rev") as HTMLElement).textContent = euro(s.revenue_cents);
           (document.getElementById("s-avg") as HTMLElement).textContent =
@@ -973,14 +973,14 @@ const ssrStatsJson = ssrStats ? JSON.stringify(ssrStats).replace(/</g, "\\u003c"
           rBars("r-hours", d.perOra.map((o) => o.n), d.perOra.map((o) => o.ora.slice(0, 2)), "var(--c-accent)");
           const boxResaSedi = document.getElementById("r-sedi-box") as HTMLElement;
           if (d.perSede?.length) {
-            boxResaSedi.style.display = "";
+            boxResaSedi.hidden = false;
             rHbars("r-sedi", d.perSede.map((x) => ({
               k: x.nome || tr("st.noSede"),
               sub: `${nfInt.format(x.coperti)} ${tr("st.rCovers").toLowerCase()}`,
               v: x.pren,
             })));
           } else {
-            boxResaSedi.style.display = "none";
+            boxResaSedi.hidden = true;
           }
           rHbars("r-src", d.perFonte.map((f) => ({ k: FONTE_LAB[f.fonte] ?? f.fonte, v: f.n })));
           rHbars("r-svc", d.copertiServizio.map((x) => ({ k: SVC_LAB[x.servizio] ?? x.servizio, v: x.coperti, c: x.servizio === "midi" ? "#7fa6ae" : "var(--c-accent)" })));

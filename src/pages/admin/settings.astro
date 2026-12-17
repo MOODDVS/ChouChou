@@ -800,6 +800,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
          cassa), quello prima diventa l'ultimo e la sua riga resterebbe a
          penzolare sopra il titolo del gruppo dopo. */
       .ord-gruppo > .field:last-child,
+      .ord-gruppo > .field:has(+ .field[hidden]:last-child),
       .ord-gruppo > .field:has(+ .field[style*="none"]:last-child) {
         border-bottom: 0;
         padding-bottom: 0;
@@ -1635,7 +1636,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 <label>{t("set.ord.futureDays")}<span class="lab-hint">{t("set.ord.futureDaysHint")}</span></label>
                 <label class="switch"><input type="checkbox" id="o-future" /><span class="track"></span></label>
               </div>
-              <div class="field" id="o-future-days-row" style="display:none">
+              <div class="field" id="o-future-days-row" hidden>
                 <label>{t("set.ord.futureDaysMax")}<span class="lab-hint">{t("set.ord.futureDaysMaxHint")}</span></label>
                 <div class="prep-btns" id="o-future-days" role="group" aria-label={t("set.ord.futureDaysMax")}>
                   {[2, 7, 14, 30].map((g) => (
@@ -1651,7 +1652,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                   niente, e il salvataggio lo rifiuta invece di lasciare un
                   ristorante muto senza che nessun errore lo dica. */}
               <div class="field">
-                <label>{t("set.ord.payOnline")}<span class="lab-hint">{t("set.ord.payOnlineHint")}</span><span class="lab-hint" id="o-stripe-off" style="display:none">{t("set.ord.stripeOff")}</span></label>
+                <label>{t("set.ord.payOnline")}<span class="lab-hint">{t("set.ord.payOnlineHint")}</span><span class="lab-hint" id="o-stripe-off" hidden>{t("set.ord.stripeOff")}</span></label>
                 <label class="switch"><input type="checkbox" id="o-pay-online" /><span class="track"></span></label>
               </div>
               {/* «Encaisser sur» (5/11/2026): compare solo con DUE conti Stripe
@@ -1676,7 +1677,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
               {/* ⚠️ Compare solo quando ha senso: se i coupon sono spenti, o se
                   non si paga in cassa, questa domanda non vuol dire niente e
                   sarebbe un interruttore che non fa mai niente. */}
-              <div class="field" id="o-coupons-onsite-row" style="display:none">
+              <div class="field" id="o-coupons-onsite-row" hidden>
                 <label>{t("set.ord.couponsOnsite")}<span class="lab-hint">{t("set.ord.couponsOnsiteHint")}</span></label>
                 <label class="switch"><input type="checkbox" id="o-coupons-onsite" /><span class="track"></span></label>
               </div>
@@ -1692,7 +1693,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 <label>{t("set.ord.tips")}<span class="lab-hint">{t("set.ord.tipsHint")}</span></label>
                 <label class="switch"><input type="checkbox" id="o-tips" /><span class="track"></span></label>
               </div>
-              <div class="field field--soglie" id="o-tips-row" style="display:none">
+              <div class="field field--soglie" id="o-tips-row" hidden>
                 <label>{t("set.ord.tipsValues")}<span class="lab-hint">{t("set.ord.tipsValuesHint")}</span></label>
                 <div class="mance-dx">
                   <div class="prep-btns" id="o-tips-type" role="group" aria-label={t("set.ord.tipsValues")}>
@@ -1786,14 +1787,14 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           <div class="section" data-tab="cuisine" style="display:none">
             <h2>{t("set.ord.salleTitle")}</h2>
             <div class="field">
-              <label>{t("set.ord.table")}<span class="lab-hint">{t("set.ord.tableHint")}</span><span class="lab-hint" id="o-table-notables" style="display:none">{t("set.ord.tableNoTables")}</span></label>
+              <label>{t("set.ord.table")}<span class="lab-hint">{t("set.ord.tableHint")}</span><span class="lab-hint" id="o-table-notables" hidden>{t("set.ord.tableNoTables")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table" /><span class="track"></span></label>
             </div>
             {/* SCEGLIERE IL TAVOLO (`orders_table_choose`): compare solo se il
                 piano ha dei tavoli — senza piano non c'e' niente da scegliere.
                 Spento, il cliente da' solo il nome, come in una sala senza
                 piano, e il QR e' uno solo. */}
-            <div class="field" id="o-table-choose-row" style="display:none">
+            <div class="field" id="o-table-choose-row" hidden>
               <label>{t("set.ord.tableChoose")}<span class="lab-hint">{t("set.ord.tableChooseHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-choose" /><span class="track"></span></label>
             </div>
@@ -1805,15 +1806,15 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 l'unica risposta e' l'apertura. Con «Services»: quali (pillole,
                 piu' «Tout») e quanto dopo la fine (l'ultimo arrivo non e' l'ora
                 in cui ci si alza). Il calcolo e' UNO: `configSala`. */}
-            <div class="field" id="o-table-hours-row" style="display:none">
+            <div class="field" id="o-table-hours-row" hidden>
               <label>{t("set.ord.tableHours")}<span class="lab-hint">{t("set.ord.tableHoursHint")}</span></label>
               <div class="prep-btns" id="o-table-hours" role="group" aria-label={t("set.ord.tableHours")}>
                 <button type="button" class="prep-btn" data-fonte="hours" aria-pressed="false"><span class="m">{t("set.ord.slotSourceHours")}</span></button>
                 <button type="button" class="prep-btn" data-fonte="services" aria-pressed="false"><span class="m">{t("set.ord.slotSourceServices")}</span></button>
               </div>
             </div>
-            <div class="field field--destra" id="o-table-services-row" style="display:none">
-              <label>{t("set.ord.tableServices")}<span class="lab-hint">{t("set.ord.tableServicesHint")}</span><span class="lab-hint" id="o-table-services-orphan" style="display:none">{t("set.ord.tableServicesOrphan")}</span></label>
+            <div class="field field--destra" id="o-table-services-row" hidden>
+              <label>{t("set.ord.tableServices")}<span class="lab-hint">{t("set.ord.tableServicesHint")}</span><span class="lab-hint" id="o-table-services-orphan" hidden>{t("set.ord.tableServicesOrphan")}</span></label>
               <div class="dyn-col">
                 <div class="qr-scelte" id="o-table-services"></div>
                 <div class="qr-azioni">
@@ -1821,7 +1822,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 </div>
               </div>
             </div>
-            <div class="field" id="o-table-extend-row" style="display:none">
+            <div class="field" id="o-table-extend-row" hidden>
               <label>{t("set.ord.tableExtend")}<span class="lab-hint">{t("set.ord.tableExtendHint")}</span></label>
               <div class="prep-btns" id="o-table-extend" role="group" aria-label={t("set.ord.tableExtend")}>
                 {[0, 30, 60, 90].map((m) => (
@@ -1834,11 +1835,11 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 la scelta del tavolo: senza tavolo il conto vivrebbe solo nel
                 telefono del cliente. Sotto, a conto acceso, la finestra che
                 raggruppa gli invii in un ticket solo (`orders_table_batch`). */}
-            <div class="field" id="o-table-tab-row" style="display:none">
+            <div class="field" id="o-table-tab-row" hidden>
               <label>{t("set.ord.tableTab")}<span class="lab-hint">{t("set.ord.tableTabHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-tab" /><span class="track"></span></label>
             </div>
-            <div class="field" id="o-table-batch-row" style="display:none">
+            <div class="field" id="o-table-batch-row" hidden>
               <label>{t("set.ord.tableBatch")}<span class="lab-hint">{t("set.ord.tableBatchHint")}</span></label>
               <div class="prep-btns" id="o-table-batch" role="group" aria-label={t("set.ord.tableBatch")}>
                 {[0, 1, 2, 5].map((m) => (
@@ -1852,7 +1853,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 (`manceInSala`): arriva gia' risolto dal server. Tipo e valori
                 sono quelli di Paiements, uno solo per tutto il punto. Col conto
                 aperto si lascia pagando l'addizione. Solo a sala accesa. */}
-            <div class="field" id="o-table-tips-row" style="display:none">
+            <div class="field" id="o-table-tips-row" hidden>
               <label>{t("set.ord.tableTips")}<span class="lab-hint">{t("set.ord.tableTipsHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-tips" /><span class="track"></span></label>
             </div>
@@ -1860,14 +1861,14 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 «Payer et commander», un secondo bottone per pagare al banco.
                 L'ordine parte in cucina subito, «à encaisser». ⚠️ Non e'
                 «Paiement sur place» di Paiements: quello e' dell'asporto. */}
-            <div class="field" id="o-table-counter-row" style="display:none">
+            <div class="field" id="o-table-counter-row" hidden>
               <label>{t("set.ord.tableCounter")}<span class="lab-hint">{t("set.ord.tableCounterHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-counter" /><span class="track"></span></label>
             </div>
             {/* «Appeler le serveur». ⚠️ Anche questa solo a sala accesa: la
                 campanella vive sulla pagina del tavolo, e senza quella pagina
                 non c'e' niente da toccare. */}
-            <div class="field" id="o-table-call-row" style="display:none">
+            <div class="field" id="o-table-call-row" hidden>
               <label>{t("set.ord.tableCall")}<span class="lab-hint">{t("set.ord.tableCallHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-call" /><span class="track"></span></label>
             </div>
@@ -1878,11 +1879,11 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 tutto l'admin, non con una tendina qui e dei bottoni la'. */}
             {/* Il ticket a ogni chiamata (`orders_table_call_print`): come
                 l'attesa, compare solo con la campanella accesa. */}
-            <div class="field" id="o-table-call-print-row" style="display:none">
+            <div class="field" id="o-table-call-print-row" hidden>
               <label>{t("set.ord.tableCallPrint")}<span class="lab-hint">{t("set.ord.tableCallPrintHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-call-print" /><span class="track"></span></label>
             </div>
-            <div class="field" id="o-table-call-wait-row" style="display:none">
+            <div class="field" id="o-table-call-wait-row" hidden>
               <label>{t("set.ord.tableCallWait")}<span class="lab-hint">{t("set.ord.tableCallWaitHint")}</span></label>
               <div class="prep-btns" id="o-table-call-wait" role="group" aria-label={t("set.ord.tableCallWait")}>
                 {[1, 3, 5, 10].map((m) => (
@@ -1892,7 +1893,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
             </div>
             {/* ⚠️ Compare solo a sala accesa: a chi fa solo asporto, «avvisare
                 quando e' pronto» non vuol dire niente. */}
-            <div class="field" id="o-table-notify-row" style="display:none">
+            <div class="field" id="o-table-notify-row" hidden>
               <label>{t("set.ord.tableNotify")}<span class="lab-hint">{t("set.ord.tableNotifyHint")}</span></label>
               <label class="switch"><input type="checkbox" id="o-table-notify" /><span class="track"></span></label>
             </div>
@@ -1915,7 +1916,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 Assets › QR codes, che mostra l'unico + quelle. Togliere un QR
                 dalla scelta non lo spegne. Senza scelta del tavolo (sala senza
                 piano o scelta spenta) esiste solo il QR generico. */}
-            <div class="field" id="o-table-link-row" style="display:none">
+            <div class="field" id="o-table-link-row" hidden>
               <label>{t("set.ord.qrUnicoTitle")}<span class="lab-hint">{t("set.ord.tableLinkHint")}</span></label>
               <div class="dyn-col qr-link">
                 <input type="text" id="o-table-link" readonly data-noauto="1" />
@@ -1991,7 +1992,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                   <label class="dyn-lbl">{t("set.ord.notifyEmail")}</label>
                   <div class="kemails" id="kemails"></div>
                   <button type="button" class="kemail-add" id="kemail-add">{t("set.gen.addEmail")}</button>
-                  <span class="cf-hint" id="kemail-herit" style="display:none">{t("set.cui.kitchenInherited")}</span>
+                  <span class="cf-hint" id="kemail-herit" hidden>{t("set.cui.kitchenInherited")}</span>
                 </div>
               </div>
             </div>
@@ -2010,7 +2011,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
             </div>
             <div class="nf-row">
               <div class="nf-txt">
-                <strong>{t("set.nf.dailyTitle")} <span class="nf-badge" id="nf-badge" style="display:none">{t("set.nf.enabled")}</span></strong>
+                <strong>{t("set.nf.dailyTitle")} <span class="nf-badge" id="nf-badge" hidden>{t("set.nf.enabled")}</span></strong>
                 <span>{t("set.nf.dailyDesc")}</span>
               </div>
               <div class="nf-field nf-f-hour">
@@ -2025,10 +2026,10 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
             </div>
             <div class="nf-row">
               <div class="nf-txt">
-                <strong>{t("set.nf.pushTitle")} <span class="nf-badge" id="nf-push-badge" style="display:none">{t("set.nf.enabled")}</span></strong>
+                <strong>{t("set.nf.pushTitle")} <span class="nf-badge" id="nf-push-badge" hidden>{t("set.nf.enabled")}</span></strong>
                 <span>{t("set.nf.pushDesc")}</span>
               </div>
-              <button type="button" class="kemail-add" id="nf-push-test" style="display:none">{t("set.nf.test")}</button>
+              <button type="button" class="kemail-add" id="nf-push-test" hidden>{t("set.nf.test")}</button>
               <label class="switch nf-sw"><input type="checkbox" id="nf-push" aria-label={t("set.nf.pushAria")} /><span class="track"></span></label>
             </div>
             <p class="nf-msg" id="nf-msg"></p>
@@ -2224,13 +2225,12 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
     <!-- Pulsante flottante del tab Team: stesso di «+ Cliente» / «+ Ordine».
          Lo mostra `mostraTab` solo sul tab Team; la barra «Salva» li' non
          c'e', quindi i due flottanti non si accavallano mai. -->
-    <button class="fab-add fab-pill" id="tm-add" type="button" style="display:none" title={t("set.tm.addContact")}><span class="fab-plus">+</span>{t("set.tm.contactWord")}</button>
-    <button class="fab-add fab-pill" id="dc-add" type="button" style="display:none" title={t("as.addDoc")}><span class="fab-plus">+</span>{t("as.docWord")}</button>
+    <button class="fab-add fab-pill" id="tm-add" type="button" hidden title={t("set.tm.addContact")}><span class="fab-plus">+</span>{t("set.tm.contactWord")}</button>
+    <button class="fab-add fab-pill" id="dc-add" type="button" hidden title={t("as.addDoc")}><span class="fab-plus">+</span>{t("as.docWord")}</button>
 
     <AdminNav current="settings" />
 
     <script>
-      import { esc } from "../../lib/esc";
       import { supabaseBrowser } from "../../lib/supabaseBrowser";
       import { conAttesa } from "../../lib/admin/attesa";
       import { collegaLogout } from "../../lib/admin/logout";
@@ -2239,11 +2239,8 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
       import { PREFISSI, separaPrefisso } from "../../lib/prefissi";
       import { codicePaese } from "../../lib/festivitaRegole";
       import { generaIconaPWA, PWA_ICONA_LATO } from "../../lib/admin/imageCompress";
-      import { generaAnteprimaPdf } from "../../lib/admin/pdfThumb";
       import { CLIENT as CLIENTE_CFG } from "../../config/client";
       import { adminT, ADMIN_LOCALE, type AdminLang } from "../../i18n/adminClient";
-      import { tipoElemento, ETICHETTA_MAX, disegnoElemento, coloreElemento } from "../../lib/elementiSala";
-      import { PENTAGONO, PASSO_ROTAZIONE, normalizzaRotazione, TELA, PUNTI_MIN, PUNTI_MAX, SALA_DI_SEMPRE, normalizzaArea, tracciatoSala, tracciatoMuro, muroSala, puntiIngombro, aggiungiAngolo, type PuntoSala } from "../../lib/salaForma";
 
       const LANG = (document.documentElement.lang || "fr") as AdminLang;
       const tr = adminT(LANG);
@@ -2533,52 +2530,6 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const rZonesBox = document.getElementById("r-zones") as HTMLDivElement;
         const rZoneAdd = document.getElementById("r-zone-add") as HTMLButtonElement;
 
-        // ================= PLAN DE SALLE (tavoli per section) =================
-        type Tavolo = { id: string; zone: string; name: string; seats: number; shape: string; rotation?: number; x: number; y: number; w: number; h: number };
-        // Il database ha la #92 (pentagono e rotazione)? Lo dice il GET dei tavoli.
-        let slForme92 = false;
-        const slRuotaGradi = document.getElementById("sl-ruota-gradi") as HTMLSpanElement;
-        const slFiltri = document.getElementById("sl-filtri") as HTMLDivElement;
-        const slOverlay = document.getElementById("sl-overlay") as HTMLDivElement;
-        const slTitle = document.getElementById("sl-title") as HTMLElement;
-        const slCanvas = document.getElementById("sl-canvas") as HTMLDivElement;
-        const slEdit = document.getElementById("sl-edit") as HTMLDivElement;
-        const slNome = document.getElementById("sl-nome") as HTMLInputElement;
-        const slPosti = document.getElementById("sl-posti") as HTMLInputElement;
-        const slDel = document.getElementById("sl-del") as HTMLButtonElement;
-        const slDup = document.getElementById("sl-dup") as HTMLButtonElement;
-        const slMsg = document.getElementById("sl-msg") as HTMLSpanElement;
-        const SL_TRASH = slDel.innerHTML;
-        let slZona: string | null = null;          // null = "Liste"
-        let slTavoli: Tavolo[] = [];
-        let slSel: Tavolo | null = null;
-        // Decor (piante / muri) — oggetti non-tavolo salvati per section
-        // Un elemento del piano (elementiSala.ts): pianta, muro, scala, porta…
-        type Decor = { id: string; type: string; color?: string; label?: string; rotation?: number; x: number; y: number; w: number; h: number };
-        let slDecor: Decor[] = [];
-        let slDecorSel: Decor | null = null;
-        const slDecorEdit = document.getElementById("sl-decor-edit") as HTMLDivElement;
-        const slDeW = document.getElementById("sl-de-w") as HTMLInputElement;
-        const slDeH = document.getElementById("sl-de-h") as HTMLInputElement;
-        const slDecorDel = document.getElementById("sl-decor-del") as HTMLButtonElement;
-        const slDecorDup = document.getElementById("sl-decor-dup") as HTMLButtonElement;
-        const slDecorLab = document.getElementById("sl-decor-lab") as HTMLElement;
-        const slDeColors = document.getElementById("sl-de-colors") as HTMLDivElement;
-        const SL_DECOR_TRASH = slDecorDel.innerHTML;
-        const slDeLabel = document.getElementById("sl-de-label") as HTMLInputElement;
-        const slDeGradi = document.getElementById("sl-de-gradi") as HTMLSpanElement;
-        const slElBtn = document.getElementById("sl-el-btn") as HTMLButtonElement;
-        const slElMenu = document.getElementById("sl-el-menu") as HTMLDivElement;
-        const slEsc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-        /** Il disegno di un elemento nel suo riquadro, girato; l'etichetta resta dritta. */
-        const slDisegnoDecor = (d: Decor): string => {
-          const { svg, defs } = disegnoElemento(d.type, d.w, d.h, coloreElemento(d));
-          const giro = d.rotation ? ` style="transform:rotate(${d.rotation}deg)"` : "";
-          const lab = d.label ? `<b class="sl-el-lab">${slEsc(d.label)}</b>` : "";
-          return `<span class="sl-forma"${giro}><svg viewBox="0 0 ${d.w} ${d.h}" preserveAspectRatio="none" aria-hidden="true">${defs ? `<defs>${defs}</defs>` : ""}${svg}</svg></span>${lab}`;
-        };
-        const slDecorId = () => "d" + Date.now().toString(36) + Math.floor(Math.random() * 46656).toString(36);
-
         const rPlanMode = document.getElementById("r-planmode") as HTMLInputElement;
         const rAutoAccept = document.getElementById("r-autoaccept") as HTMLInputElement;
         const rAutoTables = document.getElementById("r-autotables") as HTMLInputElement;
@@ -2596,1088 +2547,20 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         // Posti totali disegnati per ogni sezione (mostrati nelle pillole)
         const slTotali = new Map<string, number>();
         const slMaxIns = new Map<string, number>(); // max persone INSIEME per zona
-        async function slCaricaTotali() {
-          try {
-            const res = await slFetch("/api/admin/tables");
-            if (!res.ok) return;
-            const j = await res.json();
-            slTotali.clear();
-            slMaxIns.clear();
-            const postiId = new Map<string, number>();
-            for (const t of (j.tables as { id?: string; zone?: string; seats?: number }[]) ?? []) {
-              const z = String(t.zone ?? "").trim();
-              const n = Math.floor(Number(t.seats)) || 0;
-              if (!z || n <= 0) continue;
-              postiId.set(String(t.id), n);
-              slTotali.set(z, (slTotali.get(z) ?? 0) + n);
-              slMaxIns.set(z, Math.max(slMaxIns.get(z) ?? 0, n));
-            }
-            const legami = (j.links ?? {}) as Record<string, string[][]>;
-            for (const [z, gruppi] of Object.entries(legami)) {
-              if (!Array.isArray(gruppi)) continue;
-              for (const g of gruppi) {
-                if (!Array.isArray(g)) continue;
-                const somma = g.reduce((t, id) => t + (postiId.get(String(id)) ?? 0), 0);
-                slMaxIns.set(z, Math.max(slMaxIns.get(z) ?? 0, somma));
-              }
-            }
-            slRenderFiltri();
-          } catch { /* pillole senza numero */ }
-        }
 
         const slNomiZone = (): string[] =>
           Array.from(rZonesBox.querySelectorAll<HTMLInputElement>(".rz-name"))
             .map((i) => i.value.trim())
             .filter(Boolean);
 
-        async function slFetch(url: string, init?: RequestInit): Promise<Response> {
-          const { data: sf } = await supabaseBrowser.auth.getSession();
-          return fetch(url, {
-            ...init,
-            headers: {
-              Authorization: `Bearer ${sf.session?.access_token ?? ""}`,
-              "Content-Type": "application/json",
-              ...((init?.headers as Record<string, string>) ?? {}),
-            },
-          });
-        }
-
-        /* ============================================================
-           I TAVOLI RIMASTI SENZA SECTION
-
-           ⚠️ Le sections stanno in `app_config`, i tavoli in una tabella, e
-           niente tiene insieme le due cose: cancellare o RINOMINARE una
-           section lascia i suoi tavoli agganciati a una zona che non esiste
-           piu'. Il plan de salle non li mostra — chiede sempre una zona alla
-           volta — quindi non c'e' nessun posto in cui ci si possa accorgere
-           del problema. Si sono visti dall'altra parte, nel selettore del QR
-           sul tavolo: ventuno quadrati per diciannove tavoli, due «T1», e
-           chi toccava quello sbagliato mandava i piatti a un tavolo morto.
-
-           ⚠️ L'avviso compare DOPO il salvataggio, non durante: il conto lo
-           fa il server sulle sections appena scritte. Qui non si indovina
-           niente, e soprattutto non si cancella niente da soli — il motore
-           dice quanti sono, la mano resta al ristoratore.
-           ============================================================ */
-        const orfBox = document.getElementById("r-orfani") as HTMLDivElement;
-        const orfLista = document.getElementById("r-orfani-lista") as HTMLParagraphElement;
-        const orfDel = document.getElementById("r-orfani-del") as HTMLButtonElement;
-        const orfMsg = document.getElementById("r-orfani-msg") as HTMLSpanElement;
-
-        function mostraOrfani(lista: unknown): void {
-          const righe = Array.isArray(lista) ? (lista as { zone?: unknown; tavoli?: unknown }[]) : [];
-          orfMsg.textContent = "";
-          orfLista.textContent = righe
-            .map((o) => `${String(o.zone ?? "")} · ${Math.floor(Number(o.tavoli)) || 0} ${tr("set.res.orphansTables")}`)
-            .join("    ");
-          orfBox.hidden = righe.length === 0;
-        }
-
-        orfDel.addEventListener("click", async () => {
-          orfDel.disabled = true;
-          orfMsg.textContent = "";
-          try {
-            /* ⚠️ Nessun id nella richiesta: quali tavoli siano orfani lo
-               ricalcola il server adesso. Una lista costruita qui sarebbe
-               vecchia di quanto e' rimasta aperta la pagina. */
-            const res = await slFetch("/api/admin/tables?orphans=1", {
-              method: "POST",
-              headers: { "X-Method-Override": "DELETE" },
-            });
-            if (!res.ok) { orfMsg.textContent = tr("set.gen.deleteErrDot"); return; }
-            orfMsg.textContent = tr("set.res.orphansDone");
-            orfLista.textContent = "";
-            setTimeout(() => { orfBox.hidden = true; }, 1600);
-          } catch {
-            orfMsg.textContent = tr("common.netErr");
-          } finally {
-            orfDel.disabled = false;
-          }
+        // ================= PLAN DE SALLE (16/12/2026): un modulo a parte =================
+        // L'editor delle piantine e' in `lib/admin/settings/pianoSala.ts`. Si
+        // carica subito (le pillole e i posti servono anche fuori dal tab),
+        // ma in un pezzo suo, in parallelo allo script della pagina.
+        let piano: import("../../lib/admin/settings/pianoSala").Piano | null = null;
+        void import("../../lib/admin/settings/pianoSala").then((m) => {
+          piano = m.avviaPianoSala({ tr, dirty, renderAnteprima, rZonesBox, slTotali, slMaxIns, slNomiZone, slDimSeats });
         });
-
-        // Dimensioni (unità canvas 1000×600) da forma + posti
-        function slMisura(shape: string, seats: number): { w: number; h: number } {
-          if (shape === "rect") return { w: Math.min(240, 90 + seats * 12), h: 70 };
-          const lato = Math.min(160, 70 + seats * 8);
-          return { w: lato, h: lato };
-        }
-
-        function slRenderFiltri() {
-          slDimSeats();
-          const zone = slNomiZone();
-          if (slZona && !zone.includes(slZona)) slChiudi();
-          slFiltri.innerHTML = zone.length
-            ? zone.map((z) => {
-                const posti = slTotali.get(z);
-                const extra = posti ? ` <span class="sl-pn">${posti} ${tr("res.placesShort")}</span>` : "";
-                return `<button type="button" class="sl-pill" data-z="${z.replace(/"/g, "&quot;")}">${z}${extra}</button>`;
-              }).join("")
-            : `<span class="lab-hint">${tr("set.res.addZoneFirst")}</span>`;
-        }
-        function slApri(zona: string) {
-          slZona = zona;
-          slTitle.textContent = tr("set.res.floorPlan") + " — " + zona;
-          slOverlay.hidden = false;
-          void slCarica(zona);
-        }
-        function slChiudi() {
-          // Chiusa a meta' modifica della sala: si salva com'e', come «Termina».
-          if (slForma && slZona) { const forma = slForma; slForma = null; slFormaSel = null; void slSalvaArea(forma); }
-          slZona = null;
-          slSel = null;
-          slOverlay.hidden = true;
-          void slCaricaTotali().then(() => renderAnteprima()); // pillole + aperçu aggiornati
-        }
-
-        const slTot = document.getElementById("sl-tot") as HTMLSpanElement;
-        const slAreaSvg = document.getElementById("sl-area-svg") as unknown as SVGElement;
-        const slTavoliBox = document.getElementById("sl-tavoli") as HTMLDivElement;
-        const slAreaBtn = document.getElementById("sl-area-btn") as HTMLButtonElement;
-        const slAreaDel = document.getElementById("sl-area-del") as HTMLButtonElement;
-        const SL_AREA_RESET = slAreaDel.innerHTML;
-        const SL_AREA_TRASH = slAreaDel.querySelector("svg")?.outerHTML ?? "";
-        let slArea: PuntoSala[] | null = null; // perimetro salvato (null = la sala di sempre, 1000×600)
-        let slLinks: string[][] = [];         // gruppi di tavoli unibili
-        let slLinksOk: string[][] = [];       // ultimo stato accettato dal server
-        let slLinkMode = false;
-        const slLinkSel = new Set<string>();
-        const slLinkBtn = document.getElementById("sl-link-btn") as HTMLButtonElement;
-        const slLinksBox = document.getElementById("sl-links") as HTMLDivElement;
-        let slForma: PuntoSala[] | null = null; // la sala mentre la si modifica
-
-        // ---- LA VISTA (1/11/2026) ----
-        // La parte della tela che si vede: tutta la sala (con tavoli e decori)
-        // ingrandita nello spazio che c'e', sempre con la forma del riquadro,
-        // cosi' un'unita' e' larga quanto alta. Tavoli e decori sono <div> in
-        // percentuale DELLA VISTA; muri e griglia stanno nell'SVG, col viewBox
-        // uguale alla vista. Si ricalcola all'apertura, quando cambia la sala
-        // e quando cambia la finestra — non mentre si trascina un tavolo, se
-        // no la sala scapperebbe da sotto il dito.
-        let slVista = { x: 0, y: 0, w: 1000, h: 600 };
-        type Riquadro = { x: number; y: number; w: number; h: number };
-        const slPct = (r: Riquadro): string =>
-          `left:${((r.x - slVista.x) / slVista.w) * 100}%;top:${((r.y - slVista.y) / slVista.h) * 100}%;width:${(r.w / slVista.w) * 100}%;height:${(r.h / slVista.h) * 100}%`;
-        const slMettiAPosto = (el: HTMLElement, r: Riquadro) => {
-          el.style.left = ((r.x - slVista.x) / slVista.w) * 100 + "%";
-          el.style.top = ((r.y - slVista.y) / slVista.h) * 100 + "%";
-          el.style.width = (r.w / slVista.w) * 100 + "%";
-          el.style.height = (r.h / slVista.h) * 100 + "%";
-        };
-        /** Pixel per unita'. */
-        const slScala = (): number => slCanvas.clientWidth / slVista.w || 1;
-        /** Il punto sotto il dito, in unita' della tela. */
-        const slUnita = (ev: PointerEvent): [number, number] => {
-          const rc = slCanvas.getBoundingClientRect();
-          return [slVista.x + ((ev.clientX - rc.left) / rc.width) * slVista.w, slVista.y + ((ev.clientY - rc.top) / rc.height) * slVista.h];
-        };
-        /** Un riquadro tenuto dentro la tela e dentro quello che si vede. */
-        const slEntro = (x: number, y: number, w: number, h: number): [number, number] => {
-          const x0 = Math.max(TELA.x0, slVista.x), x1 = Math.min(TELA.x1, slVista.x + slVista.w);
-          const y0 = Math.max(TELA.y0, slVista.y), y1 = Math.min(TELA.y1, slVista.y + slVista.h);
-          return [Math.max(x0, Math.min(x, x1 - w)), Math.max(y0, Math.min(y, y1 - h))];
-        };
-        /** L'angolo in alto a sinistra della sala: i tavoli e i decori nuovi
-         *  nascono da li', non da 0,0 (una sala puo' essere altrove). */
-        const slOrigine = (): [number, number] => {
-          const pts = slArea ?? SALA_DI_SEMPRE;
-          return [Math.min(...pts.map((q) => q[0])), Math.min(...pts.map((q) => q[1]))];
-        };
-        /** La sala di una section nuova: un rettangolo con la forma dello
-         *  spazio che c'e' (2/11/2026). Alto 600 su uno schermo largo, largo
-         *  1000 su uno in piedi; prima era sempre 1000×600, con due strisce
-         *  vuote ai lati. Le sale con tavoli ma senza perimetro restano 1000×600. */
-        function slSalaNuova(): PuntoSala[] {
-          const W = slCanvas.clientWidth, H = slCanvas.clientHeight;
-          if (!W || !H) return SALA_DI_SEMPRE.map((q) => [...q] as PuntoSala);
-          const m = 40; // il margine di `slAdatta`
-          const giro = (v: number) => Math.round(v / 25) * 25;
-          let w = 1000, h = 600;
-          if (W / H >= w / h) w = giro(((h + 2 * m) * W) / H - 2 * m);
-          else h = giro(((w + 2 * m) * H) / W - 2 * m);
-          w = Math.min(w, TELA.x1);
-          h = Math.min(h, TELA.y1);
-          return [[0, 0], [w, 0], [w, h], [0, h]];
-        }
-        function slAdatta() {
-          const W = slCanvas.clientWidth, H = slCanvas.clientHeight;
-          if (!W || !H) return;
-          const xs: number[] = [], ys: number[] = [];
-          for (const [x, y] of puntiIngombro(slForma ?? slArea ?? SALA_DI_SEMPRE)) { xs.push(x); ys.push(y); }
-          for (const q of [...slTavoli, ...slDecor]) { xs.push(q.x, q.x + q.w); ys.push(q.y, q.y + q.h); }
-          // Mentre si modifica la sala, piu' aria attorno: e' li' che si tirano gli angoli.
-          const m = slForma ? 160 : 40;
-          let x = Math.min(...xs) - m, y = Math.min(...ys) - m;
-          let w = Math.max(...xs) + m - x, h = Math.max(...ys) + m - y;
-          if (w / h < W / H) { const nw = (h * W) / H; x -= (nw - w) / 2; w = nw; }
-          else { const nh = (w * H) / W; y -= (nh - h) / 2; h = nh; }
-          slVista = { x, y, w, h };
-          slAreaSvg.setAttribute("viewBox", `${x} ${y} ${w} ${h}`);
-        }
-
-        // La stanza È la superficie quadrettata: fondo (tutta la vista) +
-        // griglia ritagliata sulla forma della sala + bordo. Mentre la si
-        // modifica, una griglia lieve anche fuori, per sapere dove si tira.
-        const SL_DEFS = `<defs><pattern id="sl-griglia" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="rgba(150,140,132,0.4)" stroke-width="1" /></pattern><pattern id="sl-griglia-lieve" width="50" height="50" patternUnits="userSpaceOnUse"><path d="M50 0H0V50" fill="none" stroke="rgba(150,140,132,0.14)" stroke-width="1" /></pattern></defs>`;
-        const slStanza = (punti: PuntoSala[], modifica: boolean): string => {
-          const v = slVista, d = tracciatoSala(punti);
-          return SL_DEFS +
-            `<rect class="sl-r-base" x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" style="fill:var(--c-bg)" />` +
-            (modifica ? `<rect x="${v.x}" y="${v.y}" width="${v.w}" height="${v.h}" fill="url(#sl-griglia-lieve)" />` : "") +
-            `<path class="sl-r-grid" d="${d}" fill="url(#sl-griglia)" />` +
-            `<path class="sl-r-bordo" d="${d}" fill="none" stroke="${modifica ? "var(--c-accent)" : "#e8e4de"}" stroke-width="${modifica ? 2 : 6}" stroke-linejoin="round" vector-effect="non-scaling-stroke"${modifica ? ' stroke-dasharray="8 5"' : ""} />`;
-        };
-
-        function slRenderArea() {
-          if (slForma) { slRenderEdit(); return; } // in modifica: angoli, «+» e curve
-          let svg = slStanza(slArea ?? SALA_DI_SEMPRE, false);
-          // Linee tratteggiate tra i tavoli di ogni liaison
-          const centro = (id: string): [number, number] | null => {
-            const t = slTavoli.find((x) => x.id === id);
-            return t ? [t.x + t.w / 2, t.y + t.h / 2] : null;
-          };
-          for (const gruppo of slLinks) {
-            const pts = gruppo.map(centro).filter(Boolean) as [number, number][];
-            for (let i = 1; i < pts.length; i++) {
-              svg += `<line x1="${pts[i - 1][0]}" y1="${pts[i - 1][1]}" x2="${pts[i][0]}" y2="${pts[i][1]}" stroke-width="2.5" stroke-dasharray="4 5" opacity="0.75" vector-effect="non-scaling-stroke" style="stroke:var(--c-accent)" />`;
-            }
-          }
-          slAreaSvg.innerHTML = svg;
-        }
-
-        function slRenderLinks() {
-          slLinksBox.innerHTML = slLinks
-            .map((gruppo, i) => {
-              // La liaison è una CATENA (ordine dei click = ordine fisico della
-              // fila): le combinazioni valide sono le sotto-catene CONTIGUE di
-              // 2+ tavoli. Elenco OGNI combinazione possibile con i suoi posti.
-              const fila = gruppo
-                .map((id) => slTavoli.find((x) => x.id === id))
-                .filter(Boolean) as Tavolo[];
-              if (fila.length < 2) return "";
-              const combos: { nomi: string; posti: number; len: number; start: number }[] = [];
-              for (let da = 0; da < fila.length; da++) {
-                let somma = 0;
-                const nomi: string[] = [];
-                for (let a = da; a < fila.length; a++) {
-                  somma += fila[a].seats || 0;
-                  nomi.push(esc(fila[a].name));
-                  if (a > da) combos.push({ nomi: nomi.join("+"), posti: somma, len: a - da + 1, start: da });
-                }
-              }
-              combos.sort((x, y) => x.len - y.len || x.start - y.start);
-              const testa = fila.map((t) => esc(t.name)).join(" + ");
-              const righe = combos
-                .map((c) => `<div class="sl-combo"><span class="sl-c-nomi">${c.nomi}</span><span class="sl-c-posti">${c.posti} ${tr("res.placesShort")}</span></div>`)
-                .join("");
-              return `<div class="sl-link-group"><div class="sl-lg-head"><span class="sl-lg-nomi">🔗 ${testa}</span><button type="button" data-i="${i}" aria-label="${tr("set.res.removeLink")}">×</button></div><div class="sl-lg-combos">${righe}</div></div>`;
-            })
-            .join("");
-        }
-
-        async function slSalvaLinks() {
-          try {
-            const res = await slFetch("/api/admin/tables", { method: "PUT", body: JSON.stringify({ zone: slZona, links: slLinks }) });
-            if (res.ok) {
-              slMsg.textContent = "";
-              slLinksOk = slLinks.map((g) => [...g]);
-            } else {
-              // Il server spiega PERCHÉ ha rifiutato (es. troppi tavoli in una
-              // combinazione): si mostra il suo messaggio e si annulla la
-              // modifica, altrimenti a schermo resterebbe una combinazione che
-              // in realtà non è stata salvata.
-              const j = (await res.json().catch(() => null)) as { error?: string } | null;
-              slMsg.textContent = j?.error || tr("set.res.linksSaveErr");
-              slLinks = slLinksOk.map((g) => [...g]);
-            }
-          } catch {
-            slMsg.textContent = tr("common.netErr");
-            slLinks = slLinksOk.map((g) => [...g]);
-          }
-          slRenderLinks();
-          slRenderArea();
-        }
-
-        function slAggiornaLinkBtn() {
-          slLinkBtn.classList.toggle("attivo", slLinkMode);
-          slLinkBtn.textContent = slLinkMode
-            ? slLinkSel.size >= 2 ? `✓ ${tr("set.res.linkConfirm")} (${slLinkSel.size})` : `${tr("set.res.linkPrompt")} (${slLinkSel.size})`
-            : "🔗 " + tr("set.res.linkTables");
-        }
-
-        slLinkBtn.addEventListener("click", () => {
-          if (!slLinkMode) {
-            slLinkMode = true;
-            slLinkSel.clear();
-            slSeleziona(null);
-          } else {
-            if (slLinkSel.size >= 2) {
-              slLinks.push([...slLinkSel]);
-              void slSalvaLinks();
-            }
-            slLinkMode = false;
-            slLinkSel.clear();
-            slRenderCanvas();
-          }
-          slAggiornaLinkBtn();
-        });
-
-        slLinksBox.addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest("button[data-i]") as HTMLButtonElement | null;
-          if (!b) return;
-          if (!b.classList.contains("armato")) {
-            b.classList.add("armato");
-            b.textContent = tr("set.res.removeQ");
-            setTimeout(() => { b.classList.remove("armato"); b.textContent = "×"; }, 4000);
-            return;
-          }
-          slLinks.splice(Number(b.dataset.i), 1);
-          void slSalvaLinks();
-        });
-
-        // ---- MODIFICA LA SALA: angoli, muri diagonali, muri curvi (1/11/2026) ----
-        // Gli angoli si trascinano (griglia di 25; con Maiusc liberi), il «+»
-        // a meta' di ogni muro aggiunge un angolo, e sul muro scelto un
-        // pallino si tira per curvarlo. Le regole della forma: salaForma.ts.
-        let slFormaSel: { tipo: "angolo" | "muro"; i: number } | null = null;
-        const slFormaPop = document.getElementById("sl-forma-pop") as HTMLDivElement;
-        const SL_GRIGLIA = 25;
-
-        function slRenderEdit() {
-          const p = slForma;
-          if (!p) return;
-          const k = 1 / slScala(); // un pixel, in unita': le maniglie restano grandi uguali
-          let svg = slStanza(p, true);
-          for (let i = 0; i < p.length; i++) {
-            const scelto = slFormaSel?.tipo === "muro" && slFormaSel.i === i;
-            svg += `<path class="sl-lato${scelto ? " sel" : ""}" data-muro="${i}" d="${tracciatoMuro(p, i)}" />`;
-          }
-          for (let i = 0; i < p.length; i++) {
-            const m = muroSala(p, i);
-            if (slFormaSel?.tipo === "muro" && slFormaSel.i === i) {
-              svg += `<line class="sl-guida" x1="${m.mx - m.nx * 3000}" y1="${m.my - m.ny * 3000}" x2="${m.mx + m.nx * 3000}" y2="${m.my + m.ny * 3000}" />`;
-              svg += `<circle class="sl-curva" data-curva="${i}" cx="${m.px}" cy="${m.py}" r="${9 * k}" />`;
-            } else if (p.length < PUNTI_MAX) {
-              svg += `<g class="sl-piu" data-piu="${i}"><circle cx="${m.px}" cy="${m.py}" r="${10 * k}" /><path d="M${m.px - 5 * k} ${m.py}H${m.px + 5 * k}M${m.px} ${m.py - 5 * k}V${m.py + 5 * k}" /></g>`;
-            }
-          }
-          p.forEach((q, i) => {
-            const scelto = slFormaSel?.tipo === "angolo" && slFormaSel.i === i;
-            svg += `<circle class="sl-angolo${scelto ? " sel" : ""}" data-angolo="${i}" cx="${q[0]}" cy="${q[1]}" r="${10 * k}" />`;
-          });
-          slAreaSvg.innerHTML = svg;
-          slFormaFumetto();
-        }
-
-        // Il fumetto dell'angolo (toglierlo) o del muro (angolo qui, raddrizza),
-        // come quello del tavolo.
-        function slFormaFumetto() {
-          const sel = slFormaSel, p = slForma;
-          const riga = slFormaPop.firstElementChild as HTMLElement;
-          if (!sel || !p) { slFormaPop.style.display = "none"; return; }
-          let x: number, y: number, html = "";
-          if (sel.tipo === "angolo") {
-            [x, y] = p[sel.i];
-            html = `<button type="button" class="tm-ibtn del" data-fa="togli" aria-label="${tr("set.res.removeCorner")}" title="${tr("set.res.removeCorner")}"${p.length <= PUNTI_MIN ? " disabled" : ""}>${SL_AREA_TRASH}</button>`;
-          } else {
-            const m = muroSala(p, sel.i);
-            x = m.px; y = m.py;
-            if (p.length < PUNTI_MAX) html += `<button type="button" class="btn btn-sm sl-dup" data-fa="angolo">+ ${tr("set.res.addCorner")}</button>`;
-            if (m.s) html += `<button type="button" class="btn btn-sm sl-dup" data-fa="dritto">${tr("set.res.straighten")}</button>`;
-          }
-          riga.innerHTML = html;
-          slFormaPop.style.display = html ? "" : "none";
-          if (!html) return;
-          const rc = slCanvas.getBoundingClientRect();
-          const sx = rc.left + ((x - slVista.x) / slVista.w) * rc.width;
-          const sy = rc.top + ((y - slVista.y) / slVista.h) * rc.height;
-          const pw = slFormaPop.offsetWidth || 160, ph = slFormaPop.offsetHeight || 44;
-          let left = sx - pw / 2, top = sy + 18;
-          left = Math.max(8, Math.min(left, window.innerWidth - pw - 8));
-          if (top + ph > window.innerHeight - 8) top = Math.max(8, sy - ph - 18);
-          slFormaPop.style.left = left + "px";
-          slFormaPop.style.top = top + "px";
-        }
-        slFormaPop.addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-fa]");
-          if (!b || !slForma || !slFormaSel) return;
-          const i = slFormaSel.i;
-          if (b.dataset.fa === "togli" && slForma.length > PUNTI_MIN) {
-            slForma.splice(i, 1);
-            slFormaSel = null;
-          } else if (b.dataset.fa === "angolo") {
-            const r = aggiungiAngolo(slForma, i);
-            if (r.nuovo >= 0) { slForma = r.punti; slFormaSel = { tipo: "angolo", i: r.nuovo }; }
-          } else if (b.dataset.fa === "dritto") {
-            const q = slForma[i];
-            slForma[i] = [q[0], q[1]];
-          }
-          slAdatta();
-          slRenderCanvas();
-        });
-
-        function slAggiornaAreaBtn() {
-          if (slForma) slAreaBtn.classList.remove("salvata");
-          const salvata = slAreaBtn.classList.contains("salvata");
-          slAreaBtn.classList.toggle("attivo", !!slForma);
-          slAreaBtn.textContent = salvata ? tr("common.saved") : slForma ? "✓ " + tr("common.save") : slArea ? "✎ " + tr("set.res.editRoom") : "✎ " + tr("set.res.drawRoom");
-          // «Reset» c'e' solo mentre si modifica la sala.
-          slAreaDel.style.display = slForma ? "" : "none";
-          if (!slForma) { slAreaDel.classList.remove("confirm"); slAreaDel.innerHTML = SL_AREA_RESET; }
-          slCanvas.classList.toggle("disegno", !!slForma);
-          if (!slForma) slFormaPop.style.display = "none";
-          // Come si usa, in fondo, finche' si modifica.
-          if (slForma) slMsg.textContent = tr("set.res.roomHint");
-          else if (slMsg.textContent === tr("set.res.roomHint")) slMsg.textContent = "";
-        }
-
-        /** `conferma`: il bottone diventa verde «Salvato» per un attimo (dopo
-         *  «Salva»; non quando la sala nuova si salva da sola). */
-        async function slSalvaArea(area: PuntoSala[] | null, conferma = false) {
-          const prima = slArea;
-          slArea = area ? normalizzaArea(area) : null; // subito, senza aspettare la rete
-          let ok = false;
-          try {
-            const res = await slFetch("/api/admin/tables", { method: "PUT", body: JSON.stringify({ zone: slZona, area: slArea }) });
-            if (!res.ok) { slArea = prima; slMsg.textContent = tr("set.res.roomSaveErr"); }
-            else ok = true;
-          } catch { slArea = prima; slMsg.textContent = tr("common.netErr"); }
-          if (ok && conferma && !slForma) {
-            slAreaBtn.classList.add("salvata");
-            setTimeout(() => { slAreaBtn.classList.remove("salvata"); slAggiornaAreaBtn(); }, 1600);
-          }
-          slAggiornaAreaBtn();
-          slAdatta();
-          slRenderCanvas();
-        }
-
-        slAreaBtn.addEventListener("click", () => {
-          if (!slForma) {
-            slForma = (slArea ?? SALA_DI_SEMPRE).map((q) => [...q] as PuntoSala);
-            slFormaSel = null;
-            slSeleziona(null);
-            slAggiornaAreaBtn();
-            slAdatta();
-            slRenderCanvas();
-          } else {
-            const forma = slForma;
-            slForma = null;
-            slFormaSel = null;
-            void slSalvaArea(forma, true);
-          }
-        });
-
-        // Angoli, «+», muri e curve: un solo ascoltatore sull'SVG.
-        slAreaSvg.addEventListener("pointerdown", (e) => {
-          if (!slForma) return;
-          const bersaglio = e.target as Element;
-          const angolo = bersaglio.closest("[data-angolo]");
-          const curva = bersaglio.closest("[data-curva]");
-          const piu = bersaglio.closest("[data-piu]");
-          const muro = bersaglio.closest("[data-muro]");
-          if (!angolo && !curva && !piu && !muro) return;
-          e.preventDefault();
-          e.stopPropagation();
-          if (piu) {
-            const r = aggiungiAngolo(slForma, Number(piu.getAttribute("data-piu")));
-            if (r.nuovo >= 0) { slForma = r.punti; slFormaSel = { tipo: "angolo", i: r.nuovo }; }
-            slRenderEdit();
-            return;
-          }
-          if (muro) {
-            slFormaSel = { tipo: "muro", i: Number(muro.getAttribute("data-muro")) };
-            slRenderEdit();
-            return;
-          }
-          const suAngolo = !!angolo;
-          const i = Number(suAngolo ? angolo!.getAttribute("data-angolo") : curva!.getAttribute("data-curva"));
-          slFormaSel = { tipo: suAngolo ? "angolo" : "muro", i };
-          slRenderEdit();
-          const onMove = (ev: PointerEvent) => {
-            const forma = slForma;
-            if (!forma) return;
-            const [ux, uy] = slUnita(ev);
-            const q = forma[i];
-            if (suAngolo) {
-              let x = ux, y = uy;
-              if (!ev.shiftKey) { x = Math.round(x / SL_GRIGLIA) * SL_GRIGLIA; y = Math.round(y / SL_GRIGLIA) * SL_GRIGLIA; }
-              [x, y] = slEntro(x, y, 0, 0);
-              x = Math.round(x); y = Math.round(y);
-              forma[i] = q[2] ? [x, y, q[2]] : [x, y];
-            } else {
-              const m = muroSala(forma, i);
-              const lung = Math.hypot(m.bx - m.ax, m.by - m.ay);
-              let s = (ux - m.mx) * m.nx + (uy - m.my) * m.ny;
-              if (!ev.shiftKey) s = Math.round(s / 10) * 10;
-              if (Math.abs(s) < 8) s = 0;
-              s = Math.round(Math.max(-lung, Math.min(lung, s)));
-              forma[i] = s ? [q[0], q[1], s] : [q[0], q[1]];
-            }
-            slRenderEdit();
-          };
-          const onUp = () => {
-            window.removeEventListener("pointermove", onMove);
-            slAdatta(); // la sala e' cambiata: si rifa' la vista, con l'aria per tirare ancora
-            slRenderCanvas();
-          };
-          window.addEventListener("pointermove", onMove);
-          window.addEventListener("pointerup", onUp, { once: true });
-        });
-
-        // RESET (2/11/2026): mentre si modifica la sala, la riporta a un
-        // rettangolo semplice — quello di una sala nuova se e' vuota, il
-        // 1000×600 di sempre se ha gia' tavoli o decori. Due tocchi, come gli
-        // altri gesti che cancellano; si salva con «Termina», come il resto.
-        slAreaDel.addEventListener("click", () => {
-          if (!slForma) return;
-          if (!slAreaDel.classList.contains("confirm")) {
-            slAreaDel.classList.add("confirm");
-            slAreaDel.textContent = tr("set.res.resetRoomQ");
-            setTimeout(() => {
-              if (slAreaDel.classList.contains("confirm")) {
-                slAreaDel.classList.remove("confirm");
-                slAreaDel.innerHTML = SL_AREA_RESET;
-              }
-            }, 4000);
-            return;
-          }
-          slAreaDel.classList.remove("confirm");
-          slAreaDel.innerHTML = SL_AREA_RESET;
-          slForma = !slTavoli.length && !slDecor.length ? slSalaNuova() : SALA_DI_SEMPRE.map((q) => [...q] as PuntoSala);
-          slFormaSel = null;
-          slAdatta();
-          slRenderCanvas();
-        });
-        function slAggiornaTot() {
-          if (!slZona) { slTot.textContent = ""; return; }
-          const posti = slTavoli.reduce((t, x) => t + (x.seats || 0), 0);
-          slTot.textContent = `${slTavoli.length} ${slTavoli.length === 1 ? tr("set.res.tableSg") : tr("set.res.tablePl")} · ${posti} ${posti === 1 ? tr("set.res.placeSg") : tr("set.res.placePl")}`;
-        }
-
-        const SL_PENTAGONO = PENTAGONO.map(([u, v]) => `${u * 100},${v * 100}`).join(" ");
-        function slRenderCanvas() {
-          slAggiornaTot();
-          slRenderLinks();
-          slRenderArea();
-          slTavoliBox.innerHTML = slTavoli
-            .map((t) => {
-              const isSel = !!slSel && slSel.id === t.id;
-              const sel = isSel || slLinkSel.has(t.id) ? " sel" : "";
-              const handles = isSel ? `<span class="sl-th" data-h="nw"></span><span class="sl-th" data-h="ne"></span><span class="sl-th" data-h="sw"></span><span class="sl-th" data-h="se"></span>` : "";
-              const giro = t.rotation ? ` style="transform:rotate(${t.rotation}deg)"` : "";
-              const pentagono = t.shape === "pentagon" ? `<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="${SL_PENTAGONO}" /></svg>` : "";
-              return `<div class="sl-table ${t.shape}${sel}" data-id="${t.id}" style="${slPct(t)}"><span class="sl-forma"${giro}>${pentagono}</span><b>${t.name.replace(/</g, "&lt;")}</b><i>${t.seats} ${tr("res.placesShort")}</i>${handles}</div>`;
-            })
-            .join("") +
-            slDecor
-              .map((d) => {
-                const isSelD = !!slDecorSel && slDecorSel.id === d.id;
-                const sel = isSelD ? " sel" : "";
-                const handles = isSelD ? `<span class="sl-th" data-h="nw"></span><span class="sl-th" data-h="ne"></span><span class="sl-th" data-h="sw"></span><span class="sl-th" data-h="se"></span>` : "";
-                return `<div class="sl-decor ${d.type}${sel}" data-did="${d.id}" style="${slPct(d)}">${slDisegnoDecor(d)}${handles}</div>`;
-              })
-              .join("");
-        }
-
-        // Posiziona un popover (edit tavolo / decor) flottante sotto l'elemento cliccato
-        function slFloatEdit(pop: HTMLElement, sel: string) {
-          const el = slTavoliBox.querySelector(sel) as HTMLElement | null;
-          if (!el) return;
-          const r = el.getBoundingClientRect();
-          const pw = pop.offsetWidth || 260, ph = pop.offsetHeight || 48;
-          let left = r.left + r.width / 2 - pw / 2;
-          let top = r.bottom + 10;
-          left = Math.max(8, Math.min(left, window.innerWidth - pw - 8));
-          if (top + ph > window.innerHeight - 8) top = Math.max(8, r.top - ph - 10);
-          pop.style.left = left + "px";
-          pop.style.top = top + "px";
-        }
-        async function slSalvaDecor() {
-          if (!slZona) return;
-          try {
-            const res = await slFetch("/api/admin/tables", { method: "PUT", body: JSON.stringify({ zone: slZona, decor: slDecor }) });
-            if (!res.ok) slMsg.textContent = tr("set.gen.saveErrDot");
-          } catch { slMsg.textContent = tr("common.netErr"); }
-        }
-        function slDecorSelezionato(d: Decor | null) {
-          slSel = null; slEdit.style.display = "none";
-          slDecorSel = d;
-          slDecorEdit.style.display = d ? "" : "none";
-          if (d) {
-            slDeW.value = String(d.w); slDeH.value = String(d.h);
-            slDecorLab.textContent = tr(`set.res.el.${d.type}`);
-            slDeLabel.value = d.label ?? "";
-            slDeGradi.textContent = `${d.rotation ?? 0}°`;
-            // la pianta di prima e' «brown» (il vecchio ripiego): e' la naturale
-            const cc = coloreElemento(d) === null ? "natural" : d.color;
-            slDeColors.querySelectorAll<HTMLElement>(".sl-de-color").forEach((b) => b.classList.toggle("is-on", b.dataset.color === cc));
-          }
-          slDecorEdit.classList.toggle("is-plant", !!d && d.type === "plant");
-          slRenderCanvas();
-          if (d) slFloatEdit(slDecorEdit, `[data-did="${d.id}"]`);
-        }
-        function slSeleziona(t: Tavolo | null) {
-          slSel = t;
-          slDecorSel = null;
-          slDecorEdit.style.display = "none";
-          slEdit.style.display = t ? "" : "none";
-          if (t) {
-            slNome.value = t.name;
-            slPosti.value = String(t.seats);
-            document.querySelectorAll<HTMLElement>(".sl-sh[data-sh]").forEach((b) => b.classList.toggle("is-on", b.dataset.sh === t.shape));
-            // Pentagono e rotazione solo col database pronto (#92).
-            document.querySelectorAll<HTMLElement>("#sl-edit .sl-92").forEach((b) => { b.hidden = !slForme92; });
-            slRuotaGradi.textContent = `${t.rotation ?? 0}°`;
-          }
-          slRenderCanvas();
-          if (t) slFloatEdit(slEdit, `[data-id="${t.id}"]`);
-        }
-
-        async function slCarica(zona: string) {
-          slMsg.textContent = tr("sup.loading");
-          try {
-            const res = await slFetch("/api/admin/tables?zone=" + encodeURIComponent(zona));
-            const j = await res.json();
-            if (!res.ok) throw new Error();
-            slTavoli = (j.tables as Tavolo[]) ?? [];
-            slForme92 = j.forme_92 === true;
-            slArea = normalizzaArea(j.area);
-            slLinks = Array.isArray(j.links) ? (j.links as string[][]) : [];
-            slLinksOk = slLinks.map((g) => [...g]);
-            slDecor = Array.isArray(j.decor) ? (j.decor as Decor[]) : [];
-            slDecorSel = null;
-            slDecorEdit.style.display = "none";
-            slLinkMode = false;
-            slLinkSel.clear();
-            slAggiornaLinkBtn();
-            slRenderLinks();
-            slForma = null;
-            slFormaSel = null;
-            slAggiornaAreaBtn();
-            slRenderArea();
-            slMsg.textContent = slTavoli.length ? "" : tr("set.res.noTable");
-            // Una sala NUOVA (niente perimetro, niente tavoli, niente decori)
-            // prende la forma dello spazio, e la si salva subito: il palmare
-            // deve vedere la stessa sala che vede il ristoratore.
-            if (!slArea && !slTavoli.length && !slDecor.length) void slSalvaArea(slSalaNuova());
-          } catch {
-            slTavoli = [];
-            slMsg.textContent = tr("set.res.loadErrMigration");
-          }
-          slAdatta();
-          slSeleziona(null);
-        }
-        // La finestra cambia (o la modale si apre): si rifa' la vista.
-        new ResizeObserver(() => {
-          if (!slZona) return;
-          slAdatta();
-          slRenderCanvas();
-          if (slSel) slFloatEdit(slEdit, `[data-id="${slSel.id}"]`);
-        }).observe(slCanvas);
-
-        slFiltri.addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest(".sl-pill") as HTMLElement | null;
-          if (b?.dataset.z) slApri(b.dataset.z);
-        });
-        // Chiusura: le ancore del guscio condiviso (sfondo, ×, Chiudi).
-        slOverlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", () => slChiudi()));
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !slOverlay.hidden) slChiudi(); });
-
-        // Aggiunta tavolo
-        document.querySelectorAll<HTMLButtonElement>(".sl-add:not(.sl-decor-add)").forEach((btn) => {
-          btn.addEventListener("click", async () => {
-            if (!slZona) return;
-            const shape = btn.dataset.sh ?? "square";
-            const mis = slMisura(shape, 4);
-            // ⚠️ Nome e posto si CERCANO, non si contano: vedi `slNomeLibero`
-            // e `slPostoLibero`. Col conteggio, cancellare un tavolo in mezzo
-            // faceva nascere il successivo con un nome gia' usato e sopra un
-            // tavolo esistente.
-            const riga = {
-              zone: slZona,
-              name: slNomeLibero("T"),
-              seats: 4,
-              shape,
-              ...slPostoLibero(mis.w, mis.h),
-              ...mis,
-            };
-            try {
-              const res = await slFetch("/api/admin/tables", { method: "POST", body: JSON.stringify(riga) });
-              const j = await res.json();
-              if (!res.ok) { slMsg.textContent = j.error ?? tr("set.gen.createErr"); return; }
-              slTavoli.push(j.table as Tavolo);
-              slMsg.textContent = "";
-              slSeleziona(j.table as Tavolo);
-            } catch { slMsg.textContent = tr("common.netErr"); }
-          });
-        });
-
-        // «+ Elemento»: il menu dei tipi, accanto al bottone.
-        const slElChiudi = () => { slElMenu.hidden = true; slElBtn.setAttribute("aria-expanded", "false"); };
-        slElBtn.addEventListener("click", (e) => {
-          e.stopPropagation();
-          if (!slElMenu.hidden) { slElChiudi(); return; }
-          slElMenu.hidden = false;
-          slElBtn.setAttribute("aria-expanded", "true");
-          const r = slElBtn.getBoundingClientRect();
-          const mw = slElMenu.offsetWidth, mh = slElMenu.offsetHeight;
-          let left = r.right + 10, top = r.top;
-          if (left + mw > window.innerWidth - 8) { left = Math.max(8, r.left); top = r.bottom + 8; }
-          top = Math.max(8, Math.min(top, window.innerHeight - mh - 8));
-          slElMenu.style.left = left + "px";
-          slElMenu.style.top = top + "px";
-        });
-        document.addEventListener("click", (e) => { if (!slElMenu.hidden && !slElMenu.contains(e.target as Node)) slElChiudi(); });
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape") slElChiudi(); });
-        slElMenu.addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest<HTMLButtonElement>("[data-tipo]");
-          const tipo = b ? tipoElemento(b.dataset.tipo ?? "") : undefined;
-          if (!tipo || !slZona) return;
-          slElChiudi();
-          const n = slDecor.length;
-          const [ox, oy] = slOrigine();
-          const d: Decor = { id: slDecorId(), type: tipo.k, color: tipo.colore, label: "", rotation: 0,
-            x: ox + Math.min(1000 - tipo.w, 80 + (n % 6) * 40), y: oy + Math.min(600 - tipo.h, 80 + (n % 6) * 30), w: tipo.w, h: tipo.h };
-          slDecor.push(d);
-          slDecorSelezionato(d);
-          slDeLabel.focus();
-          void slSalvaDecor();
-        });
-        // L'etichetta: si vede mentre si scrive, si salva quando si esce dal campo.
-        slDeLabel.addEventListener("input", () => {
-          if (!slDecorSel) return;
-          slDecorSel.label = slDeLabel.value.slice(0, ETICHETTA_MAX);
-          slRenderCanvas();
-        });
-        slDeLabel.addEventListener("change", () => { if (slDecorSel) void slSalvaDecor(); });
-        // Girare l'elemento: 15° a ogni tocco, come i tavoli.
-        document.getElementById("sl-de-ruota")?.addEventListener("click", () => {
-          if (!slDecorSel) return;
-          slDecorSel.rotation = normalizzaRotazione((slDecorSel.rotation ?? 0) + PASSO_ROTAZIONE);
-          slDeGradi.textContent = `${slDecorSel.rotation}°`;
-          slRenderCanvas();
-          slFloatEdit(slDecorEdit, `[data-did="${slDecorSel.id}"]`);
-          void slSalvaDecor();
-        });
-        slDeColors.addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest(".sl-de-color") as HTMLElement | null;
-          if (!b || !slDecorSel) return;
-          slDecorSel.color = b.dataset.color || "white";
-          slDeColors.querySelectorAll<HTMLElement>(".sl-de-color").forEach((x) => x.classList.toggle("is-on", x === b));
-          slRenderCanvas();
-          slFloatEdit(slDecorEdit, `[data-did="${slDecorSel.id}"]`);
-          void slSalvaDecor();
-        });
-        slDeW.addEventListener("change", () => {
-          if (!slDecorSel) return;
-          let w = Math.round((Number(slDeW.value) || 40) / 10) * 10;
-          w = Math.min(TELA.x1 - slDecorSel.x, Math.max(20, w));
-          slDeW.value = String(w); slDecorSel.w = w; slRenderCanvas(); void slSalvaDecor();
-        });
-        slDeH.addEventListener("change", () => {
-          if (!slDecorSel) return;
-          let h = Math.round((Number(slDeH.value) || 40) / 10) * 10;
-          h = Math.min(TELA.y1 - slDecorSel.y, Math.max(10, h));
-          slDeH.value = String(h); slDecorSel.h = h; slRenderCanvas(); void slSalvaDecor();
-        });
-        slDecorDel.addEventListener("click", () => {
-          if (!slDecorSel) return;
-          if (!slDecorDel.classList.contains("confirm")) {
-            slDecorDel.classList.add("confirm"); slDecorDel.textContent = tr("home.deleteQ");
-            setTimeout(() => { slDecorDel.classList.remove("confirm"); slDecorDel.innerHTML = SL_DECOR_TRASH; }, 4000);
-            return;
-          }
-          slDecorDel.classList.remove("confirm"); slDecorDel.innerHTML = SL_DECOR_TRASH;
-          slDecor = slDecor.filter((x) => x.id !== slDecorSel!.id);
-          slDecorSelezionato(null);
-          void slSalvaDecor();
-        });
-        /**
-         * IL PRIMO POSTO LIBERO DELLA GRIGLIA — non la casella numero N.
-         *
-         * ⚠️ Qui si usava `slTavoli.length`: il CONTEGGIO dei tavoli come
-         * numero di casella. Finche' si aggiunge e basta funziona; basta
-         * cancellarne uno in mezzo e il conto torna indietro, cosi' il tavolo
-         * dopo nasce esattamente SOPRA uno che c'e' gia'. Due riquadri
-         * sovrapposti non danno nessun errore — si vedono, e solo se qualcuno
-         * apre quella sala.
-         *
-         * Si cercano le caselle una per una e si prende la prima che non ha
-         * niente addosso. Se sono tutte prese (venti tavoli), si torna in
-         * fondo: meglio un tavolo da spostare che un tavolo che non nasce.
-         */
-        function slPostoLibero(w: number, h: number): { x: number; y: number } {
-          const [ox, oy] = slOrigine();
-          const occupato = (x: number, y: number) =>
-            slTavoli.some((t) => Math.abs(t.x - x) < 40 && Math.abs(t.y - y) < 40);
-          for (let i = 0; i < 20; i++) {
-            const x = ox + Math.min(1000 - w, 40 + (i % 5) * 180);
-            const y = oy + Math.min(600 - h, 40 + Math.floor(i / 5) * 150);
-            if (!occupato(x, y)) return { x, y };
-          }
-          return { x: ox + Math.min(1000 - w, 40), y: oy + Math.min(600 - h, 490) };
-        }
-
-        /**
-         * IL PRIMO NOME LIBERO col prefisso dato.
-         *
-         * ⚠️ Stessa storia del posto: il nome era «T» + il conteggio. In una
-         * sala con T1…T6, cancellato il T3, il tavolo dopo si chiamava di
-         * nuovo T6 — due tavoli con lo stesso nome, in una lista dove il nome
-         * e' l'unica cosa che li distingue a colpo d'occhio, e dove le
-         * combinazioni («T6+T5») si leggono per nome.
-         */
-        function slNomeLibero(prefix: string): string {
-          const presi = new Set(slTavoli.map((t) => t.name));
-          for (let n = 1; n < 999; n++) {
-            const cand = (prefix + n).slice(0, 12);
-            if (!presi.has(cand)) return cand;
-          }
-          return prefix + "1";
-        }
-
-        function slNomeIncrement(name: string): string {
-          const m = name.match(/^(.*?)(\d+)$/);
-          const prefix = m ? m[1] : name;
-          let n = m ? parseInt(m[2], 10) : 1;
-          const names = new Set(slTavoli.map((t) => t.name));
-          let cand = "";
-          do { n++; cand = (prefix + n).slice(0, 12); } while (names.has(cand) && n < 999);
-          return cand;
-        }
-        slDup.addEventListener("click", async () => {
-          if (!slSel || !slZona) return;
-          const src = slSel;
-          const riga = { zone: slZona, name: slNomeIncrement(src.name), seats: src.seats, shape: src.shape,
-            x: Math.min(TELA.x1 - src.w, src.x + 30), y: Math.min(TELA.y1 - src.h, src.y + 30), w: src.w, h: src.h };
-          try {
-            const res = await slFetch("/api/admin/tables", { method: "POST", body: JSON.stringify(riga) });
-            const j = await res.json();
-            if (!res.ok) { slMsg.textContent = j.error ?? tr("set.gen.createErr"); return; }
-            slTavoli.push(j.table as Tavolo);
-            slMsg.textContent = "";
-            slSeleziona(j.table as Tavolo);
-          } catch { slMsg.textContent = tr("common.netErr"); }
-        });
-        slDecorDup.addEventListener("click", () => {
-          if (!slDecorSel || !slZona) return;
-          const src = slDecorSel;
-          const d: Decor = { id: slDecorId(), type: src.type, color: src.color, label: src.label, rotation: src.rotation,
-            x: Math.min(TELA.x1 - src.w, src.x + 30), y: Math.min(TELA.y1 - src.h, src.y + 30), w: src.w, h: src.h };
-          slDecor.push(d);
-          slDecorSelezionato(d);
-          void slSalvaDecor();
-        });
-        async function slPatch(t: Tavolo, campi: Partial<Tavolo>) {
-          Object.assign(t, campi);
-          slRenderCanvas();
-          try {
-            const res = await slFetch("/api/admin/tables", { method: "PATCH", body: JSON.stringify({ id: t.id, ...campi }) });
-            if (!res.ok) slMsg.textContent = tr("set.gen.saveErrDot");
-          } catch { slMsg.textContent = tr("common.netErr"); }
-        }
-
-        // Drag con snap (20 unità) + click per selezionare
-        slCanvas.addEventListener("pointerdown", (e) => {
-          // In modifica della sala si usano solo angoli e muri: un tocco nel
-          // vuoto toglie la scelta.
-          if (slForma) { if (slFormaSel) { slFormaSel = null; slRenderEdit(); } return; }
-          // Handle di ridimensionamento del tavolo selezionato
-          const elH = (e.target as HTMLElement).closest(".sl-th") as HTMLElement | null;
-          if (elH && slSel) {
-            e.preventDefault();
-            const t = slSel;
-            const dir = elH.dataset.h || "se";
-            const elT = elH.closest(".sl-table") as HTMLElement | null;
-            const scala = slScala();
-            const sx = e.clientX, sy = e.clientY, ox = t.x, oy = t.y, ow = t.w, oh = t.h;
-            elH.setPointerCapture(e.pointerId);
-            const onMove = (ev: PointerEvent) => {
-              const dx = (ev.clientX - sx) / scala, dy = (ev.clientY - sy) / scala;
-              let w = ow, h = oh;
-              if (dir.includes("e")) w = ow + dx;
-              if (dir.includes("s")) h = oh + dy;
-              if (dir.includes("w")) w = ow - dx;
-              if (dir.includes("n")) h = oh - dy;
-              w = Math.max(40, Math.min(600, w));
-              h = Math.max(40, Math.min(500, h));
-              let x = dir.includes("w") ? ox + ow - w : ox;
-              let y = dir.includes("n") ? oy + oh - h : oy;
-              x = Math.max(TELA.x0, Math.min(x, TELA.x1 - w));
-              y = Math.max(TELA.y0, Math.min(y, TELA.y1 - h));
-              w = Math.min(w, TELA.x1 - x); h = Math.min(h, TELA.y1 - y);
-              t.x = Math.round(x); t.y = Math.round(y); t.w = Math.round(w); t.h = Math.round(h);
-              if (elT) slMettiAPosto(elT, t);
-              slFloatEdit(slEdit, `[data-id="${t.id}"]`);
-            };
-            const onUp = (ev: PointerEvent) => {
-              elH.releasePointerCapture(ev.pointerId);
-              elH.removeEventListener("pointermove", onMove);
-              elH.removeEventListener("pointerup", onUp);
-              void slPatch(t, { x: t.x, y: t.y, w: t.w, h: t.h });
-            };
-            elH.addEventListener("pointermove", onMove);
-            elH.addEventListener("pointerup", onUp);
-            return;
-          }
-          // Handle di resize per un decor (pianta/muro) selezionato
-          if (elH && slDecorSel) {
-            e.preventDefault();
-            const d = slDecorSel;
-            const dir = elH.dataset.h || "se";
-            const elD = elH.closest(".sl-decor") as HTMLElement | null;
-            const scala = slScala();
-            const sx = e.clientX, sy = e.clientY, ox = d.x, oy = d.y, ow = d.w, oh = d.h;
-            elH.setPointerCapture(e.pointerId);
-            const onMove = (ev: PointerEvent) => {
-              const dx = (ev.clientX - sx) / scala, dy = (ev.clientY - sy) / scala;
-              let w = ow, h = oh;
-              if (dir.includes("e")) w = ow + dx;
-              if (dir.includes("s")) h = oh + dy;
-              if (dir.includes("w")) w = ow - dx;
-              if (dir.includes("n")) h = oh - dy;
-              w = Math.max(20, Math.min(1000, w));
-              h = Math.max(20, Math.min(600, h));
-              let x = dir.includes("w") ? ox + ow - w : ox;
-              let y = dir.includes("n") ? oy + oh - h : oy;
-              x = Math.max(TELA.x0, Math.min(x, TELA.x1 - w));
-              y = Math.max(TELA.y0, Math.min(y, TELA.y1 - h));
-              w = Math.min(w, TELA.x1 - x); h = Math.min(h, TELA.y1 - y);
-              d.x = Math.round(x); d.y = Math.round(y); d.w = Math.round(w); d.h = Math.round(h);
-              if (elD) slMettiAPosto(elD, d);
-              slDeW.value = String(d.w); slDeH.value = String(d.h);
-              slFloatEdit(slDecorEdit, `[data-did="${d.id}"]`);
-            };
-            const onUp = (ev: PointerEvent) => {
-              elH.releasePointerCapture(ev.pointerId);
-              elH.removeEventListener("pointermove", onMove);
-              elH.removeEventListener("pointerup", onUp);
-              void slSalvaDecor();
-            };
-            elH.addEventListener("pointermove", onMove);
-            elH.addEventListener("pointerup", onUp);
-            return;
-          }
-          const el = (e.target as HTMLElement).closest(".sl-table") as HTMLElement | null;
-          // Modalità liaison: click = seleziona/deseleziona il tavolo
-          if (slLinkMode) {
-            if (el?.dataset.id) {
-              if (slLinkSel.has(el.dataset.id)) slLinkSel.delete(el.dataset.id);
-              else slLinkSel.add(el.dataset.id);
-              slRenderCanvas();
-              slAggiornaLinkBtn();
-            }
-            return;
-          }
-          // Decor (piante/muri): drag + selezione
-          const elDec = (e.target as HTMLElement).closest(".sl-decor") as HTMLElement | null;
-          if (elDec?.dataset.did) {
-            e.preventDefault();
-            const d = slDecor.find((x) => x.id === elDec.dataset.did);
-            if (!d) return;
-            const scala = slScala();
-            const sx = e.clientX, sy = e.clientY, ox = d.x, oy = d.y;
-            let mosso = false;
-            elDec.setPointerCapture(e.pointerId);
-            const onMove = (ev: PointerEvent) => {
-              const dx = (ev.clientX - sx) / scala, dy = (ev.clientY - sy) / scala;
-              if (Math.abs(dx) + Math.abs(dy) > 6) mosso = true;
-              if (!mosso) return;
-              const [ex, ey] = slEntro(ox + dx, oy + dy, d.w, d.h);
-              d.x = Math.round(ex / 20) * 20; d.y = Math.round(ey / 20) * 20;
-              slMettiAPosto(elDec, d);
-              if (slDecorSel && slDecorSel.id === d.id) slFloatEdit(slDecorEdit, `[data-did="${d.id}"]`);
-            };
-            const onUp = (ev: PointerEvent) => {
-              elDec.releasePointerCapture(ev.pointerId);
-              elDec.removeEventListener("pointermove", onMove);
-              elDec.removeEventListener("pointerup", onUp);
-              if (mosso) void slSalvaDecor(); else slDecorSelezionato(d);
-            };
-            elDec.addEventListener("pointermove", onMove);
-            elDec.addEventListener("pointerup", onUp);
-            return;
-          }
-          if (!el) { slSeleziona(null); return; }
-          e.preventDefault();
-          const t = slTavoli.find((x) => x.id === el.dataset.id);
-          if (!t) return;
-          const scala = slScala();
-          const sx = e.clientX, sy = e.clientY, ox = t.x, oy = t.y;
-          let mosso = false;
-          el.setPointerCapture(e.pointerId);
-          const onMove = (ev: PointerEvent) => {
-            const dx = (ev.clientX - sx) / scala, dy = (ev.clientY - sy) / scala;
-            if (Math.abs(dx) + Math.abs(dy) > 6) mosso = true;
-            if (!mosso) return;
-            const [ex, ey] = slEntro(ox + dx, oy + dy, t.w, t.h);
-            t.x = Math.round(ex / 20) * 20; t.y = Math.round(ey / 20) * 20;
-            slMettiAPosto(el, t);
-            if (slSel && slSel.id === t.id) slFloatEdit(slEdit, `[data-id="${t.id}"]`);
-          };
-          const onUp = (ev: PointerEvent) => {
-            el.releasePointerCapture(ev.pointerId);
-            el.removeEventListener("pointermove", onMove);
-            el.removeEventListener("pointerup", onUp);
-            if (mosso) void slPatch(t, { x: t.x, y: t.y });
-            else slSeleziona(t);
-          };
-          el.addEventListener("pointermove", onMove);
-          el.addEventListener("pointerup", onUp);
-        });
-
-        // Pannello di modifica
-        slNome.addEventListener("change", () => { if (slSel && slNome.value.trim()) void slPatch(slSel, { name: slNome.value.trim() }); });
-        slPosti.addEventListener("change", () => {
-          if (!slSel) return;
-          const seats = Math.min(30, Math.max(1, Math.floor(Number(slPosti.value)) || 1));
-          slPosti.value = String(seats);
-          void slPatch(slSel, { seats });
-        });
-        document.querySelectorAll<HTMLButtonElement>(".sl-sh[data-sh]").forEach((b) => {
-          b.addEventListener("click", () => {
-            if (!slSel) return;
-            const shape = b.dataset.sh ?? "square";
-            document.querySelectorAll<HTMLElement>(".sl-sh[data-sh]").forEach((x) => x.classList.toggle("is-on", x === b));
-            void slPatch(slSel, { shape });
-          });
-        });
-        // Girare il tavolo: 15° a ogni tocco, in senso orario (#92).
-        document.getElementById("sl-ruota")?.addEventListener("click", () => {
-          if (!slSel) return;
-          const rotation = normalizzaRotazione((slSel.rotation ?? 0) + PASSO_ROTAZIONE);
-          slRuotaGradi.textContent = `${rotation}°`;
-          void slPatch(slSel, { rotation });
-        });
-        slDel.addEventListener("click", async () => {
-          if (!slSel) return;
-          if (!slDel.classList.contains("confirm")) {
-            slDel.classList.add("confirm");
-            slDel.textContent = tr("home.deleteQ");
-            setTimeout(() => { slDel.classList.remove("confirm"); slDel.innerHTML = SL_TRASH; }, 4000);
-            return;
-          }
-          slDel.classList.remove("confirm");
-          slDel.innerHTML = SL_TRASH;
-          const t = slSel;
-          await conAttesa(slDel, async () => {
-            try {
-              const res = await slFetch("/api/admin/tables?id=" + t.id, { method: "POST", headers: { "X-Method-Override": "DELETE" } });
-              if (!res.ok) { slMsg.textContent = tr("set.gen.deleteErrDot"); return; }
-              slTavoli = slTavoli.filter((x) => x.id !== t.id);
-              const prima = slLinks.length;
-              slLinks = slLinks.map((g) => g.filter((id) => id !== t.id)).filter((g) => g.length >= 2);
-              if (slLinks.length !== prima) void slSalvaLinks();
-              slSeleziona(null);
-            } catch { slMsg.textContent = tr("common.netErr"); }
-          });
-        });
-
-        // Le pillole seguono le section (aggiunta/rinomina/cancellazione)
-        rZonesBox.addEventListener("input", slRenderFiltri);
-        new MutationObserver(slRenderFiltri).observe(rZonesBox, { childList: true });
-        slRenderFiltri();
-        void slCaricaTotali();
-        // ================= fine PLAN DE SALLE =================
 
 
         function aggiungiRigaZona(nome = "", posti = "") {
@@ -3764,7 +2647,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           { v: 1 }, { v: 2 }, { v: 3 }, { v: 4 }, { v: 5 }, { v: 6 }, { v: 0 },
         ].map((d, i) => ({ v: d.v, l: RS_DAY_LABELS[i] ?? "" }));
         function aggiornaAddServizio() {
-          rServiceAdd.style.display = rServicesBox.querySelectorAll(".rs-row").length >= 5 ? "none" : "";
+          rServiceAdd.hidden = rServicesBox.querySelectorAll(".rs-row").length >= 5;
         }
         function aggiungiRigaServizio(label = "", da = "", a = "", hold = "", slot = "", days: number[] | null = null) {
           if (rServicesBox.querySelectorAll(".rs-row").length >= 5) return;
@@ -3939,7 +2822,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           if (soc && !(enabled && sel.includes("business"))) soc.style.display = "none";
         }
         function applicaOptOn() {
-          rOptsBox.style.display = rOptsOn.checked ? "" : "none";
+          rOptsBox.hidden = !rOptsOn.checked;
           applicaOpzioniAnteprima();
         }
         rOptsBox.addEventListener("click", (e) => {
@@ -3958,7 +2841,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const rReviewNote = document.getElementById("r-review-note") as HTMLParagraphElement;
         let rSogliaGoogle = 4;
         function applicaReview() {
-          rReviewBox.style.display = rReviewOn.checked ? "" : "none";
+          rReviewBox.hidden = !rReviewOn.checked;
           rReviewMin.querySelectorAll<HTMLElement>(".rl-btn").forEach((b) => b.classList.toggle("is-on", Number(b.dataset.n) === rSogliaGoogle));
           const n = rSogliaGoogle;
           const privato = n <= 1 ? "" : `${n - 1 === 1 ? "1 ★" : `1–${n - 1} ★`} : ${tr("set.res.reviewPrivate")}`;
@@ -4163,7 +3046,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         }
 
         function renderAnteprima() {
-          (document.getElementById("rw-zone-field") as HTMLElement).style.display = rZoneChoice.checked ? "" : "none";
+          (document.getElementById("rw-zone-field") as HTMLElement).hidden = !rZoneChoice.checked;
           const isoGiorno = rwDate.dataset.iso ?? rwIsoPiuGiorni(0);
           const datiGiorno = rwReseDel(isoGiorno);
           const znChiuse = datiGiorno?.zoneChiuse ?? [];
@@ -4209,7 +3092,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
             .filter((sv) => sv.slots.length > 0);
           if (rwServIdx >= servizi.length) rwServIdx = 0;
           const stabs = document.getElementById("rw-stabs") as HTMLDivElement;
-          stabs.style.display = servizi.length > 1 ? "" : "none";
+          stabs.hidden = !(servizi.length > 1);
           stabs.innerHTML = servizi
             .map(
               (sv, i) =>
@@ -4321,7 +3204,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
             (document.getElementById("rw-val-pers") as HTMLElement).textContent ?? "";
           const zoneField = document.getElementById("rw-zone-field") as HTMLElement;
           (document.getElementById("rw-rc-zone") as HTMLElement).textContent =
-            zoneField.style.display === "none" ? "" : rwZones.querySelector(".is-on")?.textContent ?? "";
+            zoneField.hidden ? "" : rwZones.querySelector(".is-on")?.textContent ?? "";
         }
         function aggiornaDone() {
           const t = T();
@@ -4389,7 +3272,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           if (!sl) return;
           rwSlots.querySelectorAll(".rw-slot").forEach((el) => el.classList.toggle("is-on", el === sl));
           const stabsEl = document.getElementById("rw-stabs") as HTMLElement;
-          const labAttivo = stabsEl.style.display === "none" ? "" : stabsEl.querySelector(".is-on")?.textContent ?? "";
+          const labAttivo = stabsEl.hidden ? "" : stabsEl.querySelector(".is-on")?.textContent ?? "";
           (document.getElementById("rw-val-heure") as HTMLElement).textContent =
             labAttivo ? `${labAttivo} · ${sl.textContent}` : sl.textContent ?? "";
           apriAcc(null);
@@ -4656,7 +3539,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const nfBadge = document.getElementById("nf-badge") as HTMLSpanElement | null;
         const nfAggiorna = () => {
           if (nfSw) nfSw.checked = nfOn;
-          if (nfBadge) nfBadge.style.display = nfOn ? "" : "none";
+          if (nfBadge) nfBadge.hidden = !nfOn;
         };
         nfAggiorna();
         nfSw?.addEventListener("change", async () => {
@@ -4725,8 +3608,8 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const nfPushBadge = document.getElementById("nf-push-badge") as HTMLSpanElement | null;
         function nfPushStato(on: boolean) {
           if (nfPush) nfPush.checked = on;
-          if (nfPushTest) nfPushTest.style.display = on ? "" : "none";
-          if (nfPushBadge) nfPushBadge.style.display = on ? "" : "none";
+          if (nfPushTest) nfPushTest.hidden = !on;
+          if (nfPushBadge) nfPushBadge.hidden = !on;
         }
         async function nfPushCorrente(): Promise<PushSubscription | null> {
           if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
@@ -4813,7 +3696,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         // niente. Senza dirlo sembra un dato suo, e chi salva senza toccarlo
         // se lo porta a casa come eccezione per sempre.
         const kHerit = document.getElementById("kemail-herit") as HTMLElement | null;
-        if (kHerit) kHerit.style.display = dati.kitchen_email_ereditata ? "" : "none";
+        if (kHerit) kHerit.hidden = !dati.kitchen_email_ereditata;
 
         // ---- Tab Ordini: come si paga ----
         // ⚠️ I ripieghi non si scrivono qui. Il server rende gia' gli
@@ -4887,7 +3770,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         if (swFuturo) swFuturo.checked = giorniRitiro > 0;
         accendiGruppo("#o-future-days", "giorni", String(giorniRitiro > 0 ? giorniRitiro : 7));
         const aggiornaRigaGiorni = () => {
-          if (rigaGiorni) rigaGiorni.style.display = swFuturo?.checked ? "" : "none";
+          if (rigaGiorni) rigaGiorni.hidden = !swFuturo?.checked;
         };
         aggiornaRigaGiorni();
         swFuturo?.addEventListener("change", aggiornaRigaGiorni);
@@ -4964,7 +3847,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const swManceSala = document.getElementById("o-table-tips") as HTMLInputElement | null;
         const aggiornaRigaMance = () => {
           const servono = Boolean(swMance?.checked) || Boolean(swManceSala?.checked && (document.getElementById("o-table") as HTMLInputElement | null)?.checked);
-          if (rigaMance) rigaMance.style.display = servono ? "" : "none";
+          if (rigaMance) rigaMance.hidden = !servono;
         };
         aggiornaRigaMance();
         swMance?.addEventListener("change", aggiornaRigaMance);
@@ -4978,7 +3861,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         met("o-table-notify", "orders_table_notify");
         // «Questa sala non ha tavoli»: un fatto, scritto dove si decide.
         const senzaTavoli = document.getElementById("o-table-notables") as HTMLElement | null;
-        if (senzaTavoli) senzaTavoli.style.display = dati.sala_con_tavoli === false ? "" : "none";
+        if (senzaTavoli) senzaTavoli.hidden = !(dati.sala_con_tavoli === false);
         // La riga dei coupon in cassa esiste solo dove la domanda ha senso, e
         // segue i due interruttori da cui dipende, anche mentre li si tocca.
         const rigaCouponCassa = document.getElementById("o-coupons-onsite-row") as HTMLElement | null;
@@ -4986,7 +3869,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const swOnsite = document.getElementById("o-pay-onsite") as HTMLInputElement | null;
         const aggiornaRigaCoupon = () => {
           if (!rigaCouponCassa) return;
-          rigaCouponCassa.style.display = swCoupons?.checked && swOnsite?.checked ? "" : "none";
+          rigaCouponCassa.hidden = !(swCoupons?.checked && swOnsite?.checked);
         };
         // La riga dell'avviso segue la sala, anche mentre la si tocca.
         const rigaAvviso = document.getElementById("o-table-notify-row") as HTMLElement | null;
@@ -4996,16 +3879,16 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const swChiamata = document.getElementById("o-table-call") as HTMLInputElement | null;
         const rigaManceSala = document.getElementById("o-table-tips-row") as HTMLElement | null;
         const aggiornaRigaAvviso = () => {
-          if (rigaChiamata) rigaChiamata.style.display = swTavolo?.checked ? "" : "none";
-          if (rigaManceSala) rigaManceSala.style.display = swTavolo?.checked ? "" : "none";
+          if (rigaChiamata) rigaChiamata.hidden = !swTavolo?.checked;
+          if (rigaManceSala) rigaManceSala.hidden = !swTavolo?.checked;
           const rigaBanco = document.getElementById("o-table-counter-row");
-          if (rigaBanco) rigaBanco.style.display = swTavolo?.checked ? "" : "none";
+          if (rigaBanco) rigaBanco.hidden = !swTavolo?.checked;
           // L'attesa ha senso solo se la campanella c'e'.
-          if (rigaAttesa) rigaAttesa.style.display = swTavolo?.checked && swChiamata?.checked ? "" : "none";
+          if (rigaAttesa) rigaAttesa.hidden = !(swTavolo?.checked && swChiamata?.checked);
           const rigaTicketChiamata = document.getElementById("o-table-call-print-row");
-          if (rigaTicketChiamata) rigaTicketChiamata.style.display = swTavolo?.checked && swChiamata?.checked ? "" : "none";
+          if (rigaTicketChiamata) rigaTicketChiamata.hidden = !(swTavolo?.checked && swChiamata?.checked);
           if (!rigaAvviso) return;
-          rigaAvviso.style.display = swTavolo?.checked ? "" : "none";
+          rigaAvviso.hidden = !swTavolo?.checked;
         };
         aggiornaRigaAvviso();
         swTavolo?.addEventListener("change", aggiornaRigaAvviso);
@@ -5024,7 +3907,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const avvisoOrfani = document.getElementById("o-table-services-orphan") as HTMLElement | null;
         accendiGruppo("#o-table-hours", "fonte", dati.sala_fonte ?? "hours");
         accendiGruppo("#o-table-extend", "minuti", String(dati.sala_prolunga ?? 0));
-        if (avvisoOrfani) avvisoOrfani.style.display = dati.sala_servizi_orfani ? "" : "none";
+        if (avvisoOrfani) avvisoOrfani.hidden = !dati.sala_servizi_orfani;
         const pillolaServizio = (key: string, orari: string[], accesa: boolean) => {
           const b = document.createElement("button");
           b.type = "button";
@@ -5065,9 +3948,9 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         const aggiornaOrariSala = () => {
           const conServizi = Boolean(swTavolo?.checked) && elencoSala.length > 0;
           const daiServizi = document.querySelector<HTMLButtonElement>("#o-table-hours .prep-btn.active")?.dataset.fonte === "services";
-          if (rigaOrariSala) rigaOrariSala.style.display = conServizi ? "" : "none";
-          if (rigaServiziSala) rigaServiziSala.style.display = conServizi && daiServizi ? "" : "none";
-          if (rigaMargineSala) rigaMargineSala.style.display = conServizi && daiServizi ? "" : "none";
+          if (rigaOrariSala) rigaOrariSala.hidden = !conServizi;
+          if (rigaServiziSala) rigaServiziSala.hidden = !(conServizi && daiServizi);
+          if (rigaMargineSala) rigaMargineSala.hidden = !(conServizi && daiServizi);
         };
         aggiornaOrariSala();
         swTavolo?.addEventListener("change", aggiornaOrariSala);
@@ -5082,8 +3965,8 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         accendiGruppo("#o-table-batch", "minuti", String(dati.conto_finestra ?? 1));
         const aggiornaConto = () => {
           const puo = Boolean(swTavolo?.checked && dati.sala_con_tavoli && (swSceltaConto?.checked ?? true));
-          if (rigaConto) rigaConto.style.display = puo ? "" : "none";
-          if (rigaFinestra) rigaFinestra.style.display = puo && swConto?.checked ? "" : "none";
+          if (rigaConto) rigaConto.hidden = !puo;
+          if (rigaFinestra) rigaFinestra.hidden = !(puo && swConto?.checked);
         };
         aggiornaConto();
         for (const el of [swTavolo, swSceltaConto, swConto]) el?.addEventListener("change", aggiornaConto);
@@ -5214,12 +4097,12 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           // ⚠️ Senza link (vista «tutte le sedi») nessuna di queste righe
           // compare: un campo vuoto con «Copier» accanto copierebbe il niente.
           const acceso = Boolean(swTavolo?.checked && dati.link_tavolo);
-          if (rigaScelta) rigaScelta.style.display = swTavolo?.checked && dati.sala_con_tavoli ? "" : "none";
+          if (rigaScelta) rigaScelta.hidden = !(swTavolo?.checked && dati.sala_con_tavoli);
           /* ⚠️ Se il cliente non sceglie il tavolo (sala senza piano, o scelta
              spenta) esiste SOLO il QR generico: un cartoncino «Table 7»
              porterebbe a una pagina che il tavolo non lo chiede. */
           const sceltaTavolo = Boolean(dati.sala_con_tavoli && (swScelta?.checked ?? true));
-          if (rigaLink) rigaLink.style.display = acceso ? "" : "none";
+          if (rigaLink) rigaLink.hidden = !acceso;
           if (rigaSez) rigaSez.style.display = acceso && sceltaTavolo && (dati.qr_sezioni ?? []).length > 0 ? "" : "none";
           if (rigaTav) rigaTav.style.display = acceso && sceltaTavolo && (dati.qr_tavoli ?? []).length > 0 ? "" : "none";
         }
@@ -5250,7 +4133,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         // ⚠️ Acceso ma inutile: senza conto Stripe il pagamento con carta non
         // si puo' offrire, e l'interruttore da solo sembrerebbe dire di si'.
         const avvisoStripe = document.getElementById("o-stripe-off") as HTMLElement | null;
-        if (avvisoStripe) avvisoStripe.style.display = dati.stripe_pronto === false ? "" : "none";
+        if (avvisoStripe) avvisoStripe.hidden = !(dati.stripe_pronto === false);
         for (const k of CHIAVI_LINK) {
           const el = lnkEls.get(k);
           if (el) el.value = dati.links?.[k] ?? "";
@@ -5350,7 +4233,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         if (listaContact.length === 0) aggiungiRigaEmailContact();
         else listaContact.forEach((e: string) => aggiungiRigaEmailContact(e));
 
-        stateEl.style.display = "none";
+        stateEl.hidden = true;
         contentEl.style.display = "grid";
 
         // Bottone flottante: appare alla prima modifica
@@ -5718,7 +4601,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
               msgEl.classList.add("err");
             } else {
               // Il server ha appena contato i tavoli rimasti senza section.
-              mostraOrfani(json.tavoli_orfani);
+              piano?.mostraOrfani(json.tavoli_orfani);
               saveBtn.classList.add("is-saved");
               saveBtn.textContent = tr("set.gen.saved");
               setTimeout(() => {
@@ -5740,763 +4623,23 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         });
 
         // ============================================================
-        // ----- Team (rubrica contatti) -----
+        // ----- Team e Documents (16/12/2026): un modulo a parte -----
         // ============================================================
-        const TM_CATS: { k: string; label: string }[] = [
-          { k: "direction", label: tr("set.tm.catDirection") },
-          { k: "cuisine", label: tr("set.tm.catCuisine") },
-          { k: "salle", label: tr("set.tm.catSalle") },
-          { k: "admin", label: tr("set.tm.catAdmin") },
-          { k: "fournisseurs", label: tr("set.tm.catFournisseurs") },
-          { k: "technique", label: tr("set.tm.catTechnique") },
-          { k: "marketing", label: tr("set.tm.catMarketing") },
-          { k: "consultants", label: tr("set.tm.catConsultants") },
-          { k: "partenaires", label: tr("set.tm.catPartenaires") },
-        ];
-
-        interface TeamMember {
-          id: string; name: string; category: string; role: string | null;
-          is_employee: boolean; phone: string | null; email: string | null;
-          phone2: string | null; email2: string | null; company: string | null;
-          website: string | null; photo_url: string | null; notes: string | null; active: boolean;
-        }
-
-        // ---------- Documents (tab Documents): PDF per categoria ----------
-        const DOC_CATS: { k: string; lab: string }[] = [
-          { k: "contrat", lab: tr("set.doc.catContrat") },
-          { k: "facture", lab: tr("set.doc.catFacture") },
-          { k: "recu", lab: tr("set.doc.catRecu") },
-          { k: "legal", lab: tr("set.doc.catLegal") },
-          { k: "autre", lab: tr("set.doc.catAutre") },
-        ];
-        interface DocAmm {
-          cat: string; name: string; url: string; thumb_url: string | null; size: number; created_at: string;
-          email: string | null; expires: string | null; notice_value: number | null; notice_unit: string | null; lang?: string | null;
-          resiliation_at: string | null;
-        }
-        let dcDocs: DocAmm[] = [];
-        let dcFiltro = "all";
-        let dcCatScelta = "autre";
-        let dcFilePronto: File | null = null;
-        // Anteprima della prima pagina: parte quando si SCEGLIE il file, non
-        // quando si clicca «Carica». Mentre si sceglie la categoria, pdf.js si
-        // carica e la miniatura si disegna: al click e' gia' pronta.
-        let dcAnteprimaPronta: Promise<string | null> | null = null;
-        let dcEditDoc: DocAmm | null = null; // documento in modifica (null = upload)
-        const dcGrid = document.getElementById("dc-grid") as HTMLDivElement;
-        const dcStateEl = document.getElementById("dc-state") as HTMLParagraphElement;
-        const dcFiltriEl = document.getElementById("dc-filtri") as HTMLDivElement;
-        const dcOverlay = document.getElementById("dc-overlay") as HTMLDivElement;
-        const dcCatsEl = document.getElementById("dc-cats") as HTMLDivElement;
-        const dcErr = document.getElementById("dc-err") as HTMLSpanElement;
-        const dcUp = document.getElementById("dc-up") as HTMLButtonElement;
-        const dcFile = document.getElementById("dc-file") as HTMLInputElement;
-        const DC_TRASH =
-          '<svg class="dc-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>';
-        const DC_PDF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>';
-
-        const dcLab = (cat: string) => DOC_CATS.find((c) => c.k === cat)?.lab ?? cat;
-        function dcPeso(b: number): string {
-          if (b > 1024 * 1024) return (b / (1024 * 1024)).toFixed(1).replace(".", ",") + " Mo";
-          if (b > 1024) return Math.round(b / 1024) + " Ko";
-          return b + " o";
-        }
-        function dcData(iso: string): string {
-          return iso ? new Date(iso).toLocaleDateString(LOC, { day: "2-digit", month: "2-digit", year: "numeric" }) : "";
-        }
-        // Riga scadenza dei contratti: oro < 30 giorni dal limite di recesso,
-        // rossa quando il limite è raggiunto/superato
-        function dcEcheance(d: DocAmm): string {
-          if (d.cat !== "contrat" || !d.expires) return "";
-          const giorni = (d.notice_value ?? 0) * (d.notice_unit === "jours" ? 1 : 30);
-          const exp = new Date(d.expires + "T12:00:00");
-          const limite = new Date(exp.getTime() - giorni * 86400000);
-          const fmt = (x: Date) => x.toLocaleDateString(LOC, { day: "2-digit", month: "2-digit", year: "numeric" });
-          const oggi = Date.now();
-          const cls = oggi >= limite.getTime() ? " dc-warn2" : limite.getTime() - oggi < 30 * 86400000 ? " dc-warn1" : "";
-          const preavviso = d.notice_value ? ` · ${tr("set.doc.terminateBefore")} ${fmt(limite)}` : "";
-          return `<p class="dc-date${cls}">${tr("set.doc.dueOn")} ${fmt(exp)}${preavviso}</p>`;
-        }
-        function dcRenderFiltri() {
-          const conta = (k: string) => dcDocs.filter((d) => d.cat === k).length;
-          dcFiltriEl.innerHTML =
-            `<button type="button" class="tm-fil${dcFiltro === "all" ? " is-on" : ""}" data-f="all">${tr("cli.all")} (${dcDocs.length})</button>` +
-            DOC_CATS.map((c) => `<button type="button" class="tm-fil${dcFiltro === c.k ? " is-on" : ""}" data-f="${c.k}">${c.lab} (${conta(c.k)})</button>`).join("");
-        }
-        function dcRender() {
-          dcRenderFiltri();
-          const lista = dcDocs.filter((d) => dcFiltro === "all" || d.cat === dcFiltro);
-          if (!lista.length) {
-            dcGrid.style.display = "none";
-            dcStateEl.style.display = "";
-            dcStateEl.textContent = dcDocs.length ? tr("set.doc.emptyCat") : tr("set.doc.empty");
-            return;
-          }
-          dcStateEl.style.display = "none";
-          dcGrid.style.display = "";
-          dcGrid.innerHTML = lista
-            .map((d) => `
-            <div class="dc-card" data-cat="${d.cat}" data-name="${tmEsc(d.name)}">
-              <a class="dc-img" href="${tmEsc(d.url)}" target="_blank" rel="noopener" title="${tr("as.openPdf")}">
-                ${d.thumb_url ? `<img src="${tmEsc(d.thumb_url)}" alt="" loading="lazy" />` : `<span class="dc-ph">${DC_PDF}</span>`}
-              </a>
-              <div class="dc-body">
-                <div class="dc-name">${tmEsc(d.name)}</div>
-                <div class="dc-meta"><span class="dc-tag">${dcLab(d.cat)}</span><span class="dc-txt">${dcPeso(d.size)}</span></div>
-                <p class="dc-date">${dcData(d.created_at)}</p>${dcEcheance(d)}
-                ${d.resiliation_at ? `<p class="dc-date dc-resil-ok">${tr("set.doc.terminationRequested")} ${dcData(d.resiliation_at)}</p>` : ""}
-              </div>
-              <div class="dc-actions">
-                <button type="button" class="dc-btn dc-ren" title="${tr("as.rename")}">✎</button>
-                <span class="dc-spacer"></span>
-                <button type="button" class="dc-btn dc-del" title="${tr("common.delete")}" aria-label="${tr("common.delete")}">${DC_TRASH}</button>
-              </div>
-            </div>`)
-            .join("");
-        }
-        async function dcCarica() {
-          try {
-            const res = await fetch("/api/admin/docs", { headers });
-            if (!res.ok) throw new Error();
-            dcDocs = ((await res.json()) as { documents: DocAmm[] }).documents ?? [];
-            dcRender();
-          } catch {
-            dcStateEl.textContent = tr("sup.load.error");
-          }
-        }
-        dcFiltriEl.addEventListener("click", (e) => {
-          const t = (e.target as HTMLElement).closest(".tm-fil") as HTMLElement | null;
-          if (!t?.dataset.f) return;
-          dcFiltro = t.dataset.f;
-          dcRender();
-        });
-
-        // Scelta file → modale categoria → upload
-        (document.getElementById("dc-add") as HTMLButtonElement).addEventListener("click", () => dcFile.click());
-        const dcTitle = document.getElementById("dc-title") as HTMLHeadingElement;
-        const dcFnameEl = document.getElementById("dc-fname") as HTMLParagraphElement;
-        const dcNomBox = document.getElementById("dc-nom-box") as HTMLElement;
-        const dcNom = document.getElementById("dc-nom") as HTMLInputElement;
-        const dcMail = document.getElementById("dc-mail") as HTMLInputElement;
-        const dcExp = document.getElementById("dc-exp") as HTMLInputElement;
-        const dcNval = document.getElementById("dc-nval") as HTMLInputElement;
-        const dcNunit = document.getElementById("dc-nunit") as HTMLSelectElement;
-        const dcLang = document.getElementById("dc-lang") as HTMLSelectElement;
-        const LINGUE_LETTERA = ["fr", "en", "it", "nl", "es"];
-        function dcRenderCats() {
-          dcCatsEl.innerHTML = DOC_CATS.map((c) => `<button type="button" class="tm-fil${dcCatScelta === c.k ? " is-on" : ""}" data-c="${c.k}">${c.lab}</button>`).join("");
-          (document.getElementById("dc-contrat") as HTMLElement).style.display = dcCatScelta === "contrat" ? "" : "none";
-        }
-        // Data di scadenza col datepicker brand della pagina
-        dcExp.addEventListener("click", (e) => {
-          e.stopPropagation();
-          dpApri(dcExp);
-        });
-        (document.getElementById("dc-exp-x") as HTMLButtonElement).addEventListener("click", () => {
-          dcExp.value = "";
-          dcExp.dataset.iso = "";
-        });
-        function dcMetaPayload(): Record<string, unknown> {
-          if (dcCatScelta !== "contrat") return {};
-          return {
-            email: dcMail.value.trim(),
-            expires: dcExp.dataset.iso ?? "",
-            notice_value: Number(dcNval.value || 0),
-            notice_unit: dcNunit.value,
-            lang: dcLang.value,
-          };
-        }
-        function dcCompilaMeta(d: DocAmm | null) {
-          dcMail.value = d?.email ?? "";
-          dcExp.dataset.iso = d?.expires ?? "";
-          dcExp.value = d?.expires ? dcData(d.expires) : "";
-          dcNval.value = d?.notice_value ? String(d.notice_value) : "";
-          dcNunit.value = d?.notice_unit === "jours" ? "jours" : "mois";
-          // Lingua della lettera: quella salvata sul documento, altrimenti
-          // quella dell'admin come punto di partenza ragionevole.
-          dcLang.value = d?.lang && LINGUE_LETTERA.includes(d.lang) ? d.lang : LANG;
-        }
-        // Bottone «Demander la résiliation»: solo in MODIFICA di un contrat
-        // con email di riferimento salvata e senza richiesta già inviata
-        function dcAggiornaResil() {
-          const btn = document.getElementById("dc-resil") as HTMLButtonElement;
-          const info = document.getElementById("dc-resil-info") as HTMLElement;
-          const d = dcEditDoc;
-          const attivo = !!d && d.cat === "contrat" && !!d.email && !d.resiliation_at;
-          btn.style.display = attivo ? "" : "none";
-          btn.disabled = false;
-          btn.classList.remove("confirm");
-          btn.textContent = tr("set.doc.requestTermination");
-          if (d?.resiliation_at) {
-            info.style.display = "";
-            info.textContent = `${tr("set.doc.terminationRequested")} ${dcData(d.resiliation_at)}`;
-          } else {
-            info.style.display = "none";
-          }
-        }
-        (document.getElementById("dc-resil") as HTMLButtonElement).addEventListener("click", async () => {
-          const d = dcEditDoc;
-          const btn = document.getElementById("dc-resil") as HTMLButtonElement;
-          if (!d) return;
-          if (!btn.classList.contains("confirm")) {
-            btn.classList.add("confirm");
-            btn.textContent = tr("set.doc.sendRequestQ");
-            setTimeout(() => {
-              btn.classList.remove("confirm");
-              btn.textContent = tr("set.doc.requestTermination");
-            }, 4000);
-            return;
-          }
-          btn.disabled = true;
-          btn.textContent = tr("mk.sending");
-          try {
-            const res = await fetch("/api/admin/docs", {
-              method: "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ cat: d.cat, name: d.name, resiliation: true }),
-            });
-            const j = (await res.json().catch(() => ({}))) as { error?: string };
-            if (!res.ok) {
-              dcErr.textContent = j.error ?? tr("set.doc.sendFail");
-              dcAggiornaResil();
-              return;
-            }
-            dcEditDoc = null;
-            dcOverlay.hidden = true;
-            await dcCarica();
-          } catch {
-            dcErr.textContent = tr("common.netErr");
-            dcAggiornaResil();
-          }
-        });
-        dcCatsEl.addEventListener("click", (e) => {
-          const t = (e.target as HTMLElement).closest(".tm-fil") as HTMLElement | null;
-          if (!t?.dataset.c) return;
-          dcCatScelta = t.dataset.c;
-          dcRenderCats();
-        });
-        dcFile.addEventListener("change", () => {
-          const f = dcFile.files?.[0];
-          dcFile.value = "";
-          if (!f) return;
-          if (!f.name.toLowerCase().endsWith(".pdf")) {
-            dcStateEl.style.display = "";
-            dcStateEl.textContent = tr("set.doc.onlyPdf");
-            return;
-          }
-          if (f.size > 10 * 1024 * 1024) {
-            dcStateEl.style.display = "";
-            dcStateEl.textContent = tr("set.doc.tooBig10");
-            return;
-          }
-          dcFilePronto = f;
-          dcAnteprimaPronta = dcAnteprima(f);
-          dcEditDoc = null;
-          dcErr.textContent = "";
-          dcTitle.textContent = tr("set.doc.newDoc");
-          dcUp.textContent = tr("mk.upload");
-          dcFnameEl.textContent = f.name;
-          dcFnameEl.style.display = "";
-          dcNomBox.style.display = "none";
-          dcCompilaMeta(null);
-          dcAggiornaResil();
-          dcCatScelta = dcFiltro !== "all" ? dcFiltro : "autre";
-          dcRenderCats();
-          dcOverlay.hidden = false;
-        });
-        // Chiusura: le ancore del guscio condiviso (sfondo, ×, Annulla).
-        // Non durante un caricamento: chiudere il modale mentre il PDF sale
-        // farebbe sparire l'unico segnale che qualcosa sta succedendo.
-        const dcOccupato = () => dcUp.classList.contains("is-loading");
-        dcOverlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", () => { if (!dcOccupato()) dcOverlay.hidden = true; }));
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !dcOverlay.hidden && !dcOccupato()) dcOverlay.hidden = true; });
-
-        // L'anteprima della prima pagina la fa `src/lib/admin/pdfThumb.ts`,
-        // lo stesso modulo della pagina Assets. Qui c'era una SECONDA copia
-        // che caricava pdf.js da cdnjs: la CSP dell'admin la bloccava e
-        // l'anteprima non si generava mai, in silenzio.
-        const dcAnteprima = (file: File) => generaAnteprimaPdf(file, "settings");
-        dcUp.addEventListener("click", async () => {
-          // ---- MODIFICA: nome + categoria + metadati contratto ----
-          if (dcEditDoc) {
-            dcErr.textContent = "";
-            const nuovo = dcNom.value.trim();
-            if (!nuovo) { dcErr.textContent = tr("as.nameRequired"); return; }
-            dcUp.disabled = true;
-            dcUp.classList.add("is-loading");
-            try {
-              const res = await fetch("/api/admin/docs", {
-                method: "PATCH",
-                headers: { ...headers, "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  cat: dcEditDoc.cat,
-                  name: dcEditDoc.name,
-                  new_name: nuovo,
-                  new_cat: dcCatScelta,
-                  ...dcMetaPayload(),
-                }),
-              });
-              const j = await res.json();
-              if (!res.ok) throw new Error(j.error ?? tr("us.editErr"));
-              dcEditDoc = null;
-              dcOverlay.hidden = true;
-              await dcCarica();
-            } catch (err) {
-              dcErr.textContent = err instanceof Error ? err.message : tr("us.editErr");
-            } finally {
-              dcUp.disabled = false;
-              dcUp.classList.remove("is-loading");
-            }
-            return;
-          }
-          const f = dcFilePronto;
-          if (!f) return;
-          dcErr.textContent = "";
-          // Un PDF da 10 MB diventa ~13 MB di base64 da spedire, poi c'e'
-          // l'anteprima da disegnare e una seconda chiamata: sono secondi in
-          // cui un bottone solo spento sembra un click andato perso. La rotella
-          // di `.is-loading` (button.css) dice che sta lavorando.
-          dcUp.disabled = true;
-          dcUp.classList.add("is-loading");
-          try {
-            const b64 = await new Promise<string>((resolve, reject) => {
-              const r = new FileReader();
-              r.onload = () => resolve(String(r.result).split(",")[1] ?? "");
-              r.onerror = () => reject(new Error(tr("as.fileUnreadable")));
-              r.readAsDataURL(f);
-            });
-            const res = await fetch("/api/admin/docs", {
-              method: "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ cat: dcCatScelta, filename: f.name, data: b64, ...dcMetaPayload() }),
-            });
-            const j = await res.json();
-            if (!res.ok) throw new Error(j.error ?? tr("as.uploadFailed"));
-
-            // Il documento e' SALVATO: da qui in poi non c'e' piu' niente da
-            // aspettare. L'anteprima e' cosmetica, e prima teneva il modale
-            // aperto per tutto il tempo di pdf.js (la prima volta, secondi):
-            // per chi guarda era il caricamento a essere lentissimo. Ora si
-            // chiude subito, la card compare con l'icona, e la miniatura la
-            // sostituisce quando e' pronta.
-            const cat = dcCatScelta;
-            const nome = String(j.name ?? "");
-            const anteprima = dcAnteprimaPronta;
-            dcAnteprimaPronta = null;
-            dcFilePronto = null;
-            dcOverlay.hidden = true;
-            dcFiltro = cat; // si atterra sulla categoria appena usata
-            await dcCarica();
-
-            void (async () => {
-              const thumb = anteprima ? await anteprima : null;
-              if (!thumb || !nome) return;
-              const ok = await fetch("/api/admin/docs", {
-                method: "POST",
-                headers: { ...headers, "Content-Type": "application/json" },
-                body: JSON.stringify({ cat, name: nome, thumb }),
-              }).then((r) => r.ok).catch(() => false);
-              if (ok) await dcCarica();
-            })();
-          } catch (err) {
-            dcErr.textContent = err instanceof Error ? err.message : tr("as.uploadFailed");
-          } finally {
-            dcUp.disabled = false;
-            dcUp.classList.remove("is-loading");
-          }
-        });
-
-        // Azioni card: rinomina inline + elimina con conferma 2 tap
-        // Cestino a due tempi, UNO SOLO armato alla volta: e' la stessa
-        // guardia di Assets e Ordini. Senza, ogni bottone si arma per conto
-        // suo e resta armato 3 secondi — con sei card in riga ci si ritrova
-        // due o tre cestini pronti a scattare, e un click distratto cancella
-        // un documento che non si stava guardando.
-        let dcCestino: HTMLButtonElement | null = null;
-        let dcCestinoTimer = 0;
-        function dcDisarmaCestino() {
-          window.clearTimeout(dcCestinoTimer);
-          if (!dcCestino) return;
-          dcCestino.classList.remove("confirm");
-          dcCestino.innerHTML = DC_TRASH;
-          dcCestino = null;
-        }
-        dcGrid.addEventListener("click", async (e) => {
-          const t = e.target as HTMLElement;
-          const card = t.closest(".dc-card") as HTMLElement | null;
-          if (!t.closest(".dc-del")) dcDisarmaCestino();
-          if (!card) return;
-          const cat = card.dataset.cat ?? "";
-          const name = card.dataset.name ?? "";
-
-          if (t.closest(".dc-ren")) {
-            const d = dcDocs.find((x) => x.cat === cat && x.name === name);
-            if (!d) return;
-            dcEditDoc = d;
-            dcFilePronto = null;
-            dcAnteprimaPronta = null;
-            dcErr.textContent = "";
-            dcTitle.textContent = tr("set.doc.editDoc");
-            dcUp.textContent = tr("common.save");
-            dcFnameEl.style.display = "none";
-            dcNomBox.style.display = "";
-            dcNom.value = d.name;
-            dcCatScelta = d.cat;
-            dcCompilaMeta(d);
-            dcAggiornaResil();
-            dcRenderCats();
-            dcOverlay.hidden = false;
-            return;
-          }
-
-          const del = t.closest(".dc-del") as HTMLButtonElement | null;
-          if (del) {
-            if (del !== dcCestino) {
-              dcDisarmaCestino(); // il precedente torna al primo tempo
-              dcCestino = del;
-              del.classList.add("confirm");
-              del.textContent = tr("common.confirm");
-              dcCestinoTimer = window.setTimeout(dcDisarmaCestino, 3000);
-              return;
-            }
-            dcDisarmaCestino();
-            await conAttesa(del, async () => {
-              const res = await fetch(`/api/admin/docs?cat=${encodeURIComponent(cat)}&name=${encodeURIComponent(name)}`, {
-                method: "POST",
-                headers: { ...headers, "X-Method-Override": "DELETE" },
-              });
-              if (!res.ok) {
-                dcStateEl.style.display = "";
-                dcStateEl.textContent = tr("set.gen.deleteErrDot");
-                return;
-              }
-              await dcCarica();
-            });
-          }
-        });
-        void dcCarica();
-
-        const tmListEl = document.getElementById("tm-list") as HTMLDivElement;
-        const tmEmptyEl = document.getElementById("tm-empty") as HTMLParagraphElement;
-        const tmFiltersEl = document.getElementById("tm-filters") as HTMLDivElement;
-        const tmOverlay = document.getElementById("tm-overlay") as HTMLDivElement;
-        const tmTitle = document.getElementById("tm-title") as HTMLHeadingElement;
-        const tmName = document.getElementById("tm-name") as HTMLInputElement;
-        const tmCat = document.getElementById("tm-cat") as HTMLSelectElement;
-        const tmRole = document.getElementById("tm-role") as HTMLInputElement;
-        const tmPhone = document.getElementById("tm-phone") as HTMLInputElement;
-        const tmEmail = document.getElementById("tm-email") as HTMLInputElement;
-        const tmPhone2 = document.getElementById("tm-phone2") as HTMLInputElement;
-        const tmEmail2 = document.getElementById("tm-email2") as HTMLInputElement;
-        const tmCompany = document.getElementById("tm-company") as HTMLInputElement;
-        const tmWebsite = document.getElementById("tm-website") as HTMLInputElement;
-        const tmNotes = document.getElementById("tm-notes") as HTMLTextAreaElement;
-        const tmAvatarPrev = document.getElementById("tm-avatar-prev") as HTMLSpanElement;
-        const tmUpload = document.getElementById("tm-upload") as HTMLButtonElement;
-        const tmPhotoRm = document.getElementById("tm-photo-rm") as HTMLButtonElement;
-        const tmFile = document.getElementById("tm-file") as HTMLInputElement;
-        const tmUploadState = document.getElementById("tm-upload-state") as HTMLElement;
-        const tmEmp = document.getElementById("tm-emp") as HTMLInputElement;
-        const tmActive = document.getElementById("tm-active") as HTMLInputElement;
-        const tmSave = document.getElementById("tm-save") as HTMLButtonElement;
-        const tmErr = document.getElementById("tm-err") as HTMLSpanElement;
-
-        tmCat.innerHTML = TM_CATS.map((c) => `<option value="${c.k}">${c.label}</option>`).join("");
-
-        let team: TeamMember[] = [];
-        let tmEditId: string | null = null;
-        let tmFiltro = "all";
-        let tmPhotoUrl = "";
-
-        function tmEsc(s: string): string {
-          return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-        }
-
-        // Avatar: foto se presente, altrimenti pastiglia rotonda con le iniziali
-        // (colore stabile derivato dal nome).
-        function tmInitiali(name: string): string {
-          const parts = name.trim().split(/\s+/).filter(Boolean);
-          if (parts.length === 0) return "";
-          if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-          return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-        }
-        function tmColore(name: string): string {
-          let h = 0;
-          for (let i = 0; i < name.length; i++) h = (h * 31 + name.charCodeAt(i)) % 360;
-          return `hsl(${h}, 42%, 40%)`;
-        }
-        function tmAvatarHTML(m: TeamMember): string {
-          if (m.photo_url) return `<span class="tm-avatar"><img src="${tmEsc(m.photo_url)}" alt="" loading="lazy" /></span>`;
-          return `<span class="tm-avatar" style="background:${tmColore(m.name)}">${tmEsc(tmInitiali(m.name))}</span>`;
-        }
-        function tmRenderAvatarPreview() {
-          if (tmPhotoUrl) {
-            tmAvatarPrev.innerHTML = `<img src="${tmEsc(tmPhotoUrl)}" alt="" />`;
-            tmAvatarPrev.style.background = "";
-            tmPhotoRm.style.display = "";
-          } else {
-            const name = tmName.value;
-            tmAvatarPrev.textContent = tmInitiali(name);
-            tmAvatarPrev.style.background = name.trim() ? tmColore(name) : "";
-            tmPhotoRm.style.display = "none";
-          }
-        }
-
-        function tmRenderFiltri() {
-          const usate = new Set(team.map((m) => m.category));
-          const chips = [`<button type="button" class="tm-fil${tmFiltro === "all" ? " is-on" : ""}" data-f="all">${tr("cli.all")}</button>`];
-          for (const c of TM_CATS) {
-            if (!usate.has(c.k)) continue;
-            chips.push(`<button type="button" class="tm-fil${tmFiltro === c.k ? " is-on" : ""}" data-f="${c.k}">${c.label}</button>`);
-          }
-          tmFiltersEl.innerHTML = chips.join("");
-        }
-
-        const TM_ICO_PHONE = `<svg class="tm-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.98.36 1.92.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.89.34 1.83.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`;
-        const TM_ICO_MAIL = `<svg class="tm-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><polyline points="22 6 12 13 2 6"/></svg>`;
-        const TM_ICO_GLOBE = `<svg class="tm-ico-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>`;
-        function tmCardHTML(m: TeamMember): string {
-          // Righe con icona in colonna fissa (icone allineate verticalmente).
-          const lines: string[] = [];
-          if (m.phone) {
-            const p2 = m.phone2 ? ` · <a href="tel:${tmEsc(m.phone2)}">${tmEsc(m.phone2)}</a>` : "";
-            lines.push(`<div class="tm-card-line"><span class="tm-card-ico">${TM_ICO_PHONE}</span><span><a href="tel:${tmEsc(m.phone)}">${tmEsc(m.phone)}</a>${p2}</span></div>`);
-          } else if (m.phone2) {
-            lines.push(`<div class="tm-card-line"><span class="tm-card-ico">${TM_ICO_PHONE}</span><span><a href="tel:${tmEsc(m.phone2)}">${tmEsc(m.phone2)}</a></span></div>`);
-          }
-          const mail = m.email || m.email2;
-          if (mail) lines.push(`<div class="tm-card-line"><span class="tm-card-ico">${TM_ICO_MAIL}</span><span><a href="mailto:${tmEsc(mail)}">${tmEsc(mail)}</a></span></div>`);
-          if (m.website) {
-            const u = /^https?:\/\//.test(m.website) ? m.website : "https://" + m.website;
-            const disp = m.website.replace(/^https?:\/\//, "").replace(/\/+$/, "");
-            lines.push(`<div class="tm-card-line"><span class="tm-card-ico">${TM_ICO_GLOBE}</span><span><a href="${tmEsc(u)}" target="_blank" rel="noopener">${tmEsc(disp)}</a></span></div>`);
-          }
-          const dettInner =
-            (m.company ? `<div class="tm-card-company">${tmEsc(m.company)}</div>` : "") +
-            lines.join("") +
-            (m.notes ? `<div class="tm-card-note">${tmEsc(m.notes)}</div>` : "");
-          const dettagli = dettInner ? `<div class="tm-card-details">${dettInner}</div>` : "";
-          return `
-            <div class="tm-card${m.active ? "" : " is-off"}">
-              <div class="tm-card-head">
-                ${tmAvatarHTML(m)}
-                <div class="tm-card-id">
-                  <div class="tm-card-nameline">
-                    <span class="tm-card-name">${tmEsc(m.name)}</span>
-                    ${m.is_employee ? `<span class="tm-badge emp">${tr("set.tm.employee")}</span>` : ""}
-                  </div>
-                  ${m.role ? `<span class="tm-card-role">${tmEsc(m.role)}</span>` : ""}
-                  ${dettagli}
-                </div>
-              </div>
-              <div class="tm-card-actions">
-                <button type="button" class="tm-ibtn edit" data-edit="${m.id}" aria-label="${tr("common.edit")}">✎</button>
-                <button type="button" class="tm-ibtn del" data-del="${m.id}" aria-label="${tr("common.delete")}">✕</button>
-              </div>
-            </div>`;
-        }
-
-        function tmRender() {
-          tmRenderFiltri();
-          const visibili = team.filter((m) => tmFiltro === "all" || m.category === tmFiltro);
-          if (visibili.length === 0) {
-            tmListEl.innerHTML = "";
-            tmEmptyEl.style.display = "block";
-            return;
-          }
-          tmEmptyEl.style.display = "none";
-          const html: string[] = [];
-          for (const c of TM_CATS) {
-            const membri = visibili.filter((m) => m.category === c.k);
-            if (membri.length === 0) continue;
-            html.push(
-              `<div class="tm-group"><div class="tm-group-title">${c.label}</div><div class="tm-cards">${membri.map(tmCardHTML).join("")}</div></div>`
-            );
-          }
-          tmListEl.innerHTML = html.join("");
-        }
-
-        async function tmCarica() {
-          try {
-            const res = await fetch("/api/admin/team", { headers });
-            const j = await res.json();
-            team = j.team ?? [];
-            tmRender();
-          } catch {
-            tmListEl.innerHTML = "";
-            tmEmptyEl.textContent = tr("sup.load.error");
-            tmEmptyEl.style.display = "block";
-          }
-        }
-
-        function tmApri(m: TeamMember | null) {
-          tmEditId = m?.id ?? null;
-          tmTitle.textContent = m ? tr("set.tm.editContact") : tr("set.tm.newContact");
-          tmErr.textContent = "";
-          tmName.value = m?.name ?? "";
-          tmCat.value = m?.category ?? "direction";
-          tmRole.value = m?.role ?? "";
-          tmPhone.value = m?.phone ?? "";
-          tmEmail.value = m?.email ?? "";
-          tmPhone2.value = m?.phone2 ?? "";
-          tmEmail2.value = m?.email2 ?? "";
-          tmCompany.value = m?.company ?? "";
-          tmWebsite.value = m?.website ?? "";
-          tmNotes.value = m?.notes ?? "";
-          tmEmp.checked = m?.is_employee ?? false;
-          tmActive.checked = m ? m.active : true;
-          tmPhotoUrl = m?.photo_url ?? "";
-          tmUploadState.textContent = "";
-          tmRenderAvatarPreview();
-          tmOverlay.hidden = false;
-        }
-        function tmChiudi() {
-          tmOverlay.hidden = true;
-        }
-
-        document.getElementById("tm-add")?.addEventListener("click", () => tmApri(null));
-        // Chiusura: le ancore del guscio condiviso (sfondo, ×, Annulla).
-        tmOverlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", tmChiudi));
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !tmOverlay.hidden) tmChiudi(); });
-
-        // Aggiorna le iniziali mentre si scrive il nome (se non c'è foto)
-        tmName.addEventListener("input", () => {
-          if (!tmPhotoUrl) tmRenderAvatarPreview();
-        });
-
-        // Upload foto (riusa /api/admin/upload, bucket popups)
-        tmUpload.addEventListener("click", () => tmFile.click());
-        tmFile.addEventListener("change", async () => {
-          const file = tmFile.files?.[0];
-          if (!file) return;
-          if (file.size > 4 * 1024 * 1024) {
-            tmUploadState.textContent = tr("cli.fileTooBig");
-            return;
-          }
-          tmUpload.disabled = true;
-          tmUploadState.textContent = tr("cli.uploading");
-          try {
-            const base64 = await new Promise<string>((res, rej) => {
-              const r = new FileReader();
-              r.onload = () => res(String(r.result).split(",")[1] ?? "");
-              r.onerror = () => rej(new Error());
-              r.readAsDataURL(file);
-            });
-            const resp = await fetch("/api/admin/upload", {
-              method: "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ filename: file.name, data: base64 }),
-            });
-            const j = await resp.json();
-            if (!resp.ok) {
-              tmUploadState.textContent = j.error ?? tr("cli.uploadError");
-              return;
-            }
-            tmPhotoUrl = j.url;
-            tmRenderAvatarPreview();
-            tmUploadState.textContent = tr("cli.photoUploaded");
-          } catch {
-            tmUploadState.textContent = tr("res.connErr");
-          } finally {
-            tmUpload.disabled = false;
-            tmFile.value = "";
-          }
-        });
-        tmPhotoRm.addEventListener("click", () => {
-          tmPhotoUrl = "";
-          tmUploadState.textContent = "";
-          tmRenderAvatarPreview();
-        });
-
-        tmFiltersEl.addEventListener("click", (e) => {
-          const el = (e.target as HTMLElement).closest(".tm-fil") as HTMLElement | null;
-          if (!el) return;
-          tmFiltro = el.dataset.f ?? "all";
-          tmRender();
-        });
-
-        tmSave.addEventListener("click", async () => {
-          const payload = {
-            id: tmEditId ?? undefined,
-            name: tmName.value.trim(),
-            category: tmCat.value,
-            role: tmRole.value.trim(),
-            phone: tmPhone.value.trim(),
-            email: tmEmail.value.trim(),
-            phone2: tmPhone2.value.trim(),
-            email2: tmEmail2.value.trim(),
-            company: tmCompany.value.trim(),
-            website: tmWebsite.value.trim(),
-            photo_url: tmPhotoUrl,
-            notes: tmNotes.value.trim(),
-            is_employee: tmEmp.checked,
-            active: tmActive.checked,
-          };
-          if (!payload.name) {
-            tmErr.textContent = tr("res.nameRequired");
-            return;
-          }
-          tmErr.textContent = "";
-          tmSave.disabled = true;
-          try {
-            const res = await fetch("/api/admin/team", {
-              method: tmEditId ? "PUT" : "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify(payload),
-            });
-            const j = await res.json();
-            if (!res.ok) {
-              tmErr.textContent = j.error ?? tr("common.saveErr");
-              return;
-            }
-            tmChiudi();
-            await tmCarica();
-          } catch {
-            tmErr.textContent = tr("res.connErr");
-          } finally {
-            tmSave.disabled = false;
-          }
-        });
-
-        let tmDelPending: string | null = null;
-        let tmDelTimer: number | undefined;
-        tmListEl.addEventListener("click", async (e) => {
-          const t = e.target as HTMLElement;
-          const edit = t.closest("[data-edit]") as HTMLElement | null;
-          if (edit) {
-            const m = team.find((x) => x.id === edit.dataset.edit);
-            if (m) tmApri(m);
-            return;
-          }
-          const del = t.closest("[data-del]") as HTMLElement | null;
-          if (del) {
-            const id = del.dataset.del!;
-            if (tmDelPending === id) {
-              window.clearTimeout(tmDelTimer);
-              tmDelPending = null;
-              await conAttesa(del, async () => {
-                try {
-                  const res = await fetch("/api/admin/team?id=" + id, { method: "POST", headers: { ...headers, "X-Method-Override": "DELETE" } });
-                  if (res.ok) await tmCarica();
-                } catch {
-                  /* noop */
-                }
-              });
-              return;
-            }
-            tmDelPending = id;
-            del.classList.add("confirm");
-            del.textContent = tr("common.confirm");
-            window.clearTimeout(tmDelTimer);
-            tmDelTimer = window.setTimeout(() => {
-              tmDelPending = null;
-              del.classList.remove("confirm");
-              del.textContent = "✕";
-            }, 3000);
-          }
-        });
-
-        tmCarica();
+        // Si carica la prima volta che si apre uno dei due tab (`data-tab`
+        // del contenitore, scritto da `mostraTab`), non a ogni apertura di
+        // Réglages. Il codice e' in `lib/admin/settings/teamDocumenti.ts`.
+        let tdPronto = false;
+        const contenutoTD = document.getElementById("content");
+        const tdServe = () => {
+          const tab = contenutoTD?.dataset.tab;
+          if (tdPronto || (tab !== "team" && tab !== "documents")) return;
+          tdPronto = true;
+          void import("../../lib/admin/settings/teamDocumenti").then((m) =>
+            m.avviaTeamDocumenti({ tr, LANG, LOC, intestazioni: () => headers, dpApri }),
+          );
+        };
+        if (contenutoTD) new MutationObserver(tdServe).observe(contenutoTD, { attributes: true, attributeFilter: ["data-tab"] });
+        tdServe();
       })();
     
   // ----- Tab della pagina (visibilità gestita dal super admin) -----
@@ -6559,9 +4702,9 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
       // I due pulsanti flottanti (Team, Documenti) seguono il tab. Su quei
       // due tab la barra «Salva» non c'e', quindi non si accavallano mai.
       const fabTeam = document.getElementById("tm-add");
-      if (fabTeam) fabTeam.style.display = t === "team" ? "" : "none";
+      if (fabTeam) fabTeam.hidden = !(t === "team");
       const fabDoc = document.getElementById("dc-add");
-      if (fabDoc) fabDoc.style.display = t === "documents" ? "" : "none";
+      if (fabDoc) fabDoc.hidden = !(t === "documents");
       const bar = document.querySelector<HTMLElement>(".save-bar");
       if (bar) bar.style.display = t === "general" || t === "horaire" || t === "reservations" || t === "cuisine" || t === "liens" || t === "notifications" ? "" : "none";
       try {

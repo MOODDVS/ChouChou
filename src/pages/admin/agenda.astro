@@ -247,7 +247,7 @@ const pubLangsJson = JSON.stringify({
               <label class="f-lab" for="f-ds">{t("mk.from")}</label>
               <input type="text" class="f-input f-date" id="f-ds" readonly placeholder={t("mk.datePh")} />
             </div>
-            <div id="de-wrap" style="display:none">
+            <div id="de-wrap" hidden>
               <label class="f-lab" for="f-de">{t("mk.to")}</label>
               <input type="text" class="f-input f-date" id="f-de" readonly placeholder={t("mk.datePh")} />
             </div>
@@ -275,7 +275,7 @@ const pubLangsJson = JSON.stringify({
               <span class="sw-lab">{t("ag.allLoc")}</span>
             </span>
           </div>
-          <p class="f-hint" id="f-allloc-hint" style="display:none">{t("ag.allLocHint")}</p>
+          <p class="f-hint" id="f-allloc-hint" hidden>{t("ag.allLocHint")}</p>
           <label class="f-lab" for="f-rsvp-max">{t("ag.rsvpMax")}</label>
           <input type="number" class="f-input" id="f-rsvp-max" min="1" placeholder={t("ag.rsvpMaxPh")} />
 
@@ -449,7 +449,7 @@ const pubLangsJson = JSON.stringify({
             const dati = (await res.json()) as { events: Evento[]; sede?: string | null };
             eventi = ordinaEventi(dati.events, oggiISO());
             sedeAttiva = dati.sede ?? null;
-            stateEl.style.display = "none";
+            stateEl.hidden = true;
             render();
           } catch {
             stateEl.textContent = tr("res.connErr");
@@ -576,7 +576,7 @@ const pubLangsJson = JSON.stringify({
 
         function setDateMode(m: string) {
           fDatemode.querySelectorAll<HTMLElement>(".pick").forEach((el) => el.classList.toggle("is-on", el.dataset.m === m));
-          deWrap.style.display = m === "range" ? "" : "none";
+          deWrap.hidden = !(m === "range");
         }
         function dateMode(): string {
           return (fDatemode.querySelector(".pick.is-on") as HTMLElement | null)?.dataset.m ?? "single";
@@ -640,7 +640,7 @@ const pubLangsJson = JSON.stringify({
           // toccare niente sposterebbe un evento di sede su tutte.
           const mostraLoc = sedeAttiva !== null;
           fAllLocWrap.style.display = mostraLoc ? "" : "none";
-          fAllLocHint.style.display = mostraLoc ? "" : "none";
+          fAllLocHint.hidden = !mostraLoc;
           fAllLoc.checked = ev ? (ev.location_id ?? null) === null : true;
           fActive.checked = ev ? ev.active : true;
           overlay.hidden = false;

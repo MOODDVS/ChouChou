@@ -1027,7 +1027,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             <button type="button" class="d-today d-vista" id="d-mois"><span class="d-txt-full">{t("res.month")}</span><span class="d-ico-month"><svg viewBox="0 0 64 64" fill="currentColor" aria-hidden="true"><path d="m55.34 3.037h-4.568c-.072-1.316-1.152-2.364-2.486-2.364s-2.414 1.048-2.486 2.364h-11.314c-.072-1.316-1.152-2.364-2.486-2.364s-2.414 1.048-2.486 2.364h-4.654c-1.34 0-2.55.99-2.64 2.32-.097 1.434 1.049 2.68 2.49 2.68h4.804c.072 1.316 1.152 2.364 2.486 2.364s2.414-1.048 2.486-2.364h11.314c.072 1.316 1.152 2.364 2.486 2.364s2.414-1.048 2.486-2.364h4.568c1.45 0 2.62 1.17 2.62 2.62v5.95h-51.92v-5.95c0-1.45 1.17-2.62 2.62-2.62h4.568c.072 1.316 1.152 2.364 2.486 2.364s2.414-1.048 2.496-2.364v-.093c0-.015.004-.028.004-.043v-4.728c0-.015-.004-.028-.004-.043 0 0 0-.093-.009-.093-.072-1.316-1.152-2.364-2.486-2.364s-2.415 1.048-2.487 2.364h-4.568c-4.21 0-7.62 3.41-7.62 7.62v45.05c0 4.21 3.41 7.62 7.62 7.62h46.68c4.21 0 7.62-3.41 7.62-7.62v-27.6c0-1.38-1.12-2.5-2.5-2.5-1.373 0-2.5 1.126-2.5 2.5v27.6c0 1.45-1.17 2.62-2.62 2.62h-46.68c-1.45 0-2.62-1.17-2.62-2.62v-34.1h53.48c1.9 0 3.44-1.54 3.44-3.44 0-2.503 0-5.006 0-7.51 0-4.21-3.41-7.62-7.62-7.62z"/><path d="m28.503 34.965c0-4.134-3.162-7.498-7.049-7.498-2.654 0-5.052 1.558-6.258 4.067-.598 1.244-.074 2.738 1.17 3.336 1.243.598 2.738.075 3.336-1.17.365-.76 1.037-1.233 1.751-1.233 1.13 0 2.049 1.121 2.049 2.498 0 1.382-.919 2.507-2.049 2.507-1.381 0-2.5 1.119-2.5 2.5s1.119 2.5 2.5 2.5c1.13 0 2.049 1.121 2.049 2.498s-.919 2.498-2.049 2.498c-.715 0-1.386-.473-1.751-1.233-.598-1.244-2.09-1.769-3.336-1.17-1.244.598-1.769 2.091-1.17 3.336 1.206 2.509 3.604 4.067 6.258 4.067 3.887 0 7.049-3.363 7.049-7.498 0-1.922-.689-3.671-1.811-5 1.122-1.33 1.811-3.081 1.811-5.005z"/><path d="m41.195 52.571c-4.332 0-7.856-3.524-7.856-7.857v-9.494c0-4.333 3.524-7.857 7.856-7.857 4.333 0 7.857 3.524 7.857 7.857v9.494c0 4.333-3.524 7.857-7.857 7.857zm0-20.208c-1.575 0-2.856 1.282-2.856 2.857v9.494c0 1.575 1.281 2.857 2.856 2.857s2.857-1.282 2.857-2.857v-9.494c0-1.575-1.282-2.857-2.857-2.857z"/></svg></span><span class="n" id="cnt-mois"></span></button>
             <span class="d-search-wrap">
               <input type="text" id="d-search" class="d-search" placeholder={t("ord.searchPh")} autocomplete="off" />
-              <button type="button" class="d-search-x" id="d-search-x" aria-label={t("ord.clearSearch")} style="display:none">×</button>
+              <button type="button" class="d-search-x" id="d-search-x" aria-label={t("ord.clearSearch")} hidden>×</button>
             </span>
           </div>
         </div>
@@ -1040,8 +1040,8 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         <div class="state" id="state">{t("sup.loading")}</div>
         <div id="rows" style="display:none"></div>
         <p class="state" id="empty" style="display:none">{t("res.noneToday")}</p>
-        <div id="vista-sem" style="display:none"></div>
-        <div id="vista-mois" style="display:none"></div>
+        <div id="vista-sem" hidden></div>
+        <div id="vista-mois" hidden></div>
       </main>
       <AdminFooter />
     </div>
@@ -1077,7 +1077,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           <span id="dt-tstatus"></span>
         </div>
         <div class="dt-opts" id="dt-opts"></div>
-        <div class="dt-tblock" id="dt-tblock" style="display:none">
+        <div class="dt-tblock" id="dt-tblock" hidden>
           <span class="f-label" id="dt-tlab">{t("res.seatedSince")}</span>
           <div class="dt-clock" id="dt-clock">—</div>
           <div class="dt-track" id="dt-track"><span class="dt-fill" id="dt-fill"></span></div>
@@ -1097,7 +1097,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
               </div>
             </div>
           </div>
-          <div class="dt-spend" id="dt-spend" style="display:none">
+          <div class="dt-spend" id="dt-spend" hidden>
             <span class="f-label">{t("res.bill")}</span>
             <div class="dt-spend-row">
               <input type="text" class="nm-in" id="dt-spend-in" inputmode="decimal" autocomplete="off" placeholder="0,00 €" />
@@ -1142,7 +1142,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             <div class="nm-pers" id="nm-pers"></div>
             <span class="f-label nm-gap">{t("res.serviceTime")}</span>
             <div class="nm-stabs" id="nm-stabs"></div>
-            <div class="nm-closed-note" id="nm-closed-note" style="display:none"></div>
+            <div class="nm-closed-note" id="nm-closed-note" hidden></div>
             <div class="nm-slots" id="nm-slots"></div>
             <span class="f-label nm-gap" id="nm-zone-lab">{t("res.section")}</span>
             <div class="nm-zones" id="nm-zones"></div>
@@ -1173,7 +1173,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
               <button type="button" class="nm-opt" id="m-opt-anniv">{t("res.optBirthday")}</button>
               <button type="button" class="nm-opt" id="m-opt-event">{t("res.optEvent")}</button>
             </div>
-            <div class="nm-frow" id="m-soc-row" style="display:none">
+            <div class="nm-frow" id="m-soc-row" hidden>
               <input type="text" class="nm-in" id="m-societe" maxlength="120" autocomplete="off" placeholder={t("res.companyName")} />
             </div>
             <div class="nm-frow">
@@ -1691,7 +1691,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         // viene azzerato dal codice: frecce, Aujourd'hui, salto data, toast)
         const sx = document.getElementById("d-search-x") as HTMLElement | null;
         const si = document.getElementById("d-search") as HTMLInputElement | null;
-        if (sx && si) sx.style.display = si.value ? "" : "none";
+        if (sx && si) sx.hidden = !si.value;
         if (modoRicerca) {
           labelEl.textContent = `${tr("ord.search")} — ${filtrate.length} ${filtrate.length === 1 ? tr("ord.result") : tr("ord.results")}`;
           labelEl.classList.remove("is-today");
@@ -1774,7 +1774,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       async function carica(silenzioso = false, datiIniziali?: any) {
         modoRicerca = false;
         if (!silenzioso && !datiIniziali) {
-          stateEl.style.display = "";
+          stateEl.hidden = false;
           rowsEl.style.display = "none";
           emptyEl.style.display = "none";
         }
@@ -1819,7 +1819,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             if (j.config.timezone) fusoOrario = j.config.timezone;
           }
           renderFiltroServ();
-          stateEl.style.display = "none";
+          stateEl.hidden = true;
           if (j.missing) {
             emptyEl.textContent = tr("res.tableMissing");
           } else {
@@ -3042,8 +3042,8 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           {
             const eb = document.getElementById("dt-ext-btns") as HTMLElement | null;
             const ec = document.getElementById("dt-ext-confirm") as HTMLElement | null;
-            if (eb) eb.style.display = "";
-            if (ec) ec.style.display = "none";
+            if (eb) eb.hidden = false;
+            if (ec) ec.hidden = true;
           }
           if (enCours) {
             const hold = holdR(r);
@@ -3056,11 +3056,11 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             (document.getElementById("dt-fin") as HTMLElement).textContent =
               `${tr("res.endExpected")} ${hhmmDa(inizioMin + hold)} · ${tr("res.duration")} ${hold} min`;
             const labEc = document.getElementById("dt-tlab") as HTMLElement;
-            labEc.style.display = "";
+            labEc.hidden = false;
             labEc.textContent = tr("res.seatedSince");
-            (document.getElementById("dt-spend") as HTMLElement).style.display = "none";
-            (document.getElementById("dt-clock") as HTMLElement).style.display = "";
-            (document.getElementById("dt-track") as HTMLElement).style.display = "";
+            (document.getElementById("dt-spend") as HTMLElement).hidden = true;
+            (document.getElementById("dt-clock") as HTMLElement).hidden = false;
+            (document.getElementById("dt-track") as HTMLElement).hidden = false;
             const clockEl = document.getElementById("dt-clock") as HTMLElement;
             const fillEl = document.getElementById("dt-fill") as HTMLElement;
             const tick = () => {
@@ -3075,7 +3075,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             };
             tick();
             dtTimerInt = window.setInterval(tick, 1000);
-            timerBox.style.display = "";
+            timerBox.hidden = false;
           // ⚠️ `stKey` e' lo stato MOSTRATO (`statoVisuale`): a finestra passata
           // vale gia' «done», ed e' lo stesso conto della pastiglia. Qui c'era
           // un `finestraPassata` calcolato a parte — la terza copia della
@@ -3094,12 +3094,12 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             lab.textContent = tr("res.tableTime");
             clockEl.style.display = "";
             clockEl.textContent = tm < 90 ? `${tm} min` : `${Math.floor(tm / 60)} h ${String(tm % 60).padStart(2, "0")}`;
-            trackEl.style.display = "";
+            trackEl.hidden = false;
             (document.getElementById("dt-fill") as HTMLElement).style.width = "100%";
-            (document.getElementById("dt-spend") as HTMLElement).style.display = r.status === "done" ? "" : "none";
+            (document.getElementById("dt-spend") as HTMLElement).hidden = !(r.status === "done");
             (document.getElementById("dt-spend-in") as HTMLInputElement).value =
               r.spent_cents != null ? `${(r.spent_cents / 100).toFixed(2).replace(".", ",")} €` : "";
-            timerBox.style.display = "";
+            timerBox.hidden = false;
           } else if (r.status === "confirmed") {
             // Confirmée non ancora iniziata: stesso blocco, timer fermo a zero
             const lab = document.getElementById("dt-tlab") as HTMLElement;
@@ -3108,15 +3108,15 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             const clockEl = document.getElementById("dt-clock") as HTMLElement;
             clockEl.style.display = "";
             clockEl.textContent = "0:00";
-            (document.getElementById("dt-track") as HTMLElement).style.display = "";
+            (document.getElementById("dt-track") as HTMLElement).hidden = false;
             (document.getElementById("dt-fill") as HTMLElement).style.width = "0%";
             const holdC = holdR(r);
             (document.getElementById("dt-fin") as HTMLElement).textContent =
               `${tr("res.endExpected")} ${hhmmDa(minutiDa(r.heure) + holdC)} · ${tr("res.duration")} ${holdC} min`;
-            (document.getElementById("dt-spend") as HTMLElement).style.display = "none";
-            timerBox.style.display = "";
+            (document.getElementById("dt-spend") as HTMLElement).hidden = true;
+            timerBox.hidden = false;
           } else {
-            timerBox.style.display = "none";
+            timerBox.hidden = true;
           }
           (document.getElementById("dt-tstatus") as HTMLElement).innerHTML = stHtml;
 
@@ -3508,8 +3508,8 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           vista = v;
           btnSem.classList.toggle("is-on", v === "semaine");
           btnMois.classList.toggle("is-on", v === "mois");
-          semEl.style.display = v === "semaine" ? "" : "none";
-          moisEl.style.display = v === "mois" ? "" : "none";
+          semEl.hidden = !(v === "semaine");
+          moisEl.hidden = !(v === "mois");
           const fs = document.getElementById("f-serv") as HTMLElement | null;
           if (fs) fs.style.display = v === "jour" ? "" : "none";
           if (v === "jour") {
@@ -3517,7 +3517,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           } else {
             rowsEl.style.display = "none";
             emptyEl.style.display = "none";
-            stateEl.style.display = "none";
+            stateEl.hidden = true;
             if (v === "mois") giorniMese = 30; // si rientra sempre da 30
             aggiornaEtichettaVista();
             (document.getElementById("d-today") as HTMLElement).classList.remove("is-now");
@@ -3728,7 +3728,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         const dSearch = document.getElementById("d-search") as HTMLInputElement;
         let searchTimer = 0;
         async function cercaRese(q: string) {
-          stateEl.style.display = "";
+          stateEl.hidden = false;
           stateEl.textContent = tr("res.searching");
           rowsEl.style.display = "none";
           emptyEl.style.display = "none";
@@ -3739,7 +3739,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             if (vista !== "jour") vaiVista("jour");
             modoRicerca = true;
             rese = j.reservations ?? [];
-            stateEl.style.display = "none";
+            stateEl.hidden = true;
             emptyEl.textContent = tr("res.noneFound");
             render();
           } catch {
@@ -3749,13 +3749,13 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         const dSearchX = document.getElementById("d-search-x") as HTMLButtonElement;
         dSearchX.addEventListener("click", () => {
           dSearch.value = "";
-          dSearchX.style.display = "none";
+          dSearchX.hidden = true;
           window.clearTimeout(searchTimer);
           if (modoRicerca) void carica();
           dSearch.focus();
         });
         dSearch.addEventListener("input", () => {
-          dSearchX.style.display = dSearch.value ? "" : "none";
+          dSearchX.hidden = !dSearch.value;
           window.clearTimeout(searchTimer);
           searchTimer = window.setTimeout(() => {
             const q = dSearch.value.trim();
@@ -3936,7 +3936,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           (document.getElementById("m-opt-biz") as HTMLButtonElement).classList.toggle("is-on", nmBiz);
           (document.getElementById("m-opt-anniv") as HTMLButtonElement).classList.toggle("is-on", nmAnniv);
           (document.getElementById("m-opt-event") as HTMLButtonElement).classList.toggle("is-on", nmEvent);
-          (document.getElementById("m-soc-row") as HTMLDivElement).style.display = nmBiz ? "" : "none";
+          (document.getElementById("m-soc-row") as HTMLDivElement).hidden = !nmBiz;
         }
         (document.getElementById("m-opt-chaise") as HTMLButtonElement).addEventListener("click", () => {
           nmChaise = !nmChaise;
@@ -4108,7 +4108,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           }
           if (nmServIdx >= servizi.length) nmServIdx = 0;
           const stabs = document.getElementById("nm-stabs") as HTMLDivElement;
-          stabs.style.display = servizi.length > 1 ? "" : "none";
+          stabs.hidden = !(servizi.length > 1);
           const svChiusiGiorno = (datiGiorno?.svCh ?? []).map((c) => c.service_key);
           const ICO_SV_CHIUSO =
             '<svg class="nm-tab-closed" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><line x1="5.8" y1="5.8" x2="18.2" y2="18.2" /></svg>';
@@ -4119,15 +4119,15 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             })
             .join("");
           // Con un solo service ma chiuso, i tab restano visibili (per l'icona)
-          if (svChiusiGiorno.some((k) => servizi.some((sv) => sv.key === k))) stabs.style.display = "";
+          if (svChiusiGiorno.some((k) => servizi.some((sv) => sv.key === k))) stabs.hidden = false;
           // Banner sotto i tab quando il service ATTIVO è chiuso al pubblico
           const chSv = (datiGiorno?.svCh ?? []).find((c) => c.service_key === (servizi[nmServIdx]?.key ?? ""));
           const noteEl = document.getElementById("nm-closed-note") as HTMLDivElement;
           if (chSv) {
-            noteEl.style.display = "";
+            noteEl.hidden = false;
             noteEl.textContent = `${tr("res.serviceClosedPublic")} — ${RAGIONE_FR[chSv.reason] ?? chSv.reason}. ${tr("res.widgetNoBookings")}`;
           } else {
-            noteEl.style.display = "none";
+            noteEl.hidden = true;
           }
           const att = servizi[nmServIdx];
           nmServKey = att?.key ?? "";
@@ -4557,8 +4557,8 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           setTimeout(() => nmReseDel(isoPiuGiorni(isoOggi(), 1)), 0);
           // Il tipo si può cambiare solo per le prenotazioni gestite a mano
           nmSrcEditable = !resa || !resa.source || resa.source === "walkin" || resa.source === "phone";
-          (document.getElementById("nm-type-lab") as HTMLElement).style.display = nmSrcEditable ? "" : "none";
-          (document.getElementById("nm-type-row") as HTMLElement).style.display = nmSrcEditable ? "" : "none";
+          (document.getElementById("nm-type-lab") as HTMLElement).hidden = !nmSrcEditable;
+          (document.getElementById("nm-type-row") as HTMLElement).hidden = !nmSrcEditable;
           dpCache.clear();
           nmHeure = resa ? resa.heure.slice(0, 5) : "";
           nmServIdx = 0;

@@ -17,7 +17,8 @@ import { test } from "vitest";
 import { readFileSync } from "node:fs";
 import { orfaniDelPiano, tavoliDelPiano } from "../src/lib/pianoSalaRegole.ts";
 
-const SET = readFileSync("src/pages/admin/settings.astro", "utf8");
+// L'editor della piantina e' un modulo a parte dal 16/12/2026: si legge insieme alla pagina.
+const SET = readFileSync("src/pages/admin/settings.astro", "utf8") + readFileSync("src/lib/admin/settings/pianoSala.ts", "utf8");
 /** Il blocco che crea un tavolo nuovo. */
 const BLOCCO = SET.slice(SET.indexOf('".sl-add:not(.sl-decor-add)"'), SET.indexOf('".sl-add:not(.sl-decor-add)"') + 1200);
 

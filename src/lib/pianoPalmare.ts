@@ -165,7 +165,12 @@ export interface PianoDisegnato {
  */
 export function pianoVerticale(
   sala: SalaPalmare,
-  opz: { margine?: number; minLarghezza?: number; minAltezza?: number } = {},
+  opz: {
+    margine?: number; minLarghezza?: number; minAltezza?: number;
+    /** La sala del BANCO (/admin/sala, 15/12/2026): sullo schermo largo la
+     *  sala resta com'e' disegnata in Réglages, mai girata. */
+    orizzontale?: boolean;
+  } = {},
 ): PianoDisegnato {
   const margine = opz.margine ?? 24;
   const minLarghezza = opz.minLarghezza ?? 360;
@@ -187,7 +192,7 @@ export function pianoVerticale(
   const y0 = Math.min(...ys);
   const x1 = Math.max(...xs);
   const y1 = Math.max(...ys);
-  const ruotata = x1 - x0 > y1 - y0;
+  const ruotata = !opz.orizzontale && x1 - x0 > y1 - y0;
 
   const larghezzaSala = ruotata ? y1 - y0 : x1 - x0;
   const altezzaSala = ruotata ? x1 - x0 : y1 - y0;

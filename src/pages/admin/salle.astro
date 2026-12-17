@@ -156,8 +156,12 @@ const leggiSale = async () => {
 const [cameriere] = await Promise.all([cameriereDellaPillola(staff, CLIENT.nome), leggiSale()]);
 crono.tappa("sala");
 Astro.response.headers.set("Server-Timing", crono.intestazione());
+/* IL BANCO (15/12/2026): la pagina /admin/sala apre questa stessa sala in un
+   riquadro largo, con `?banco=1`. Cambia solo il verso della piantina; tutto
+   il resto (stati, scheda del tavolo, ordini) e' quello del palmare. */
+const banco = Astro.url.searchParams.get("banco") === "1";
 const piante = sale.map((s, i) => {
-  const p = pianoVerticale(s);
+  const p = pianoVerticale(s, banco ? { orizzontale: true, minLarghezza: 600, minAltezza: 360 } : {});
   // Il centro di ogni tavolo, gia' girato: da qui passa la striscia del legame.
   const centro = new Map(p.tavoli.map((tv) => [tv.id, [tv.x + tv.w / 2, tv.y + tv.h / 2] as const]));
   const legami = gruppi

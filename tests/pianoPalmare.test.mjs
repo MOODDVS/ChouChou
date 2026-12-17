@@ -118,3 +118,14 @@ test("gli elementi arrivano al palmare con tipo, colore, etichetta e rotazione",
   assert.deepEqual([porta.type, porta.color, porta.label, porta.rotation], ["door", "wood", "Ingresso", 90]);
   assert.equal(pianta.type, "plant");
 });
+
+/* LA SALA DEL BANCO (15/12/2026): sullo schermo largo la piantina resta
+   com'e' disegnata in Réglages. Il palmare la gira ancora (di ripiego). */
+test("banco: la sala larga non si gira, il palmare si'", () => {
+  const sala = { zona: "Sala", tavoli: [{ id: "a", name: "T1", seats: 2, shape: "square", rotation: 0, x: 0, y: 0, w: 100, h: 100 }, { id: "b", name: "T2", seats: 2, shape: "square", rotation: 0, x: 800, y: 0, w: 100, h: 100 }], area: null, decor: [] };
+  assert.equal(pianoVerticale(sala).ruotata, true);
+  const p = pianoVerticale(sala, { orizzontale: true, minLarghezza: 600, minAltezza: 360 });
+  assert.equal(p.ruotata, false);
+  assert.ok(p.larghezza > p.altezza);
+  assert.equal(p.tavoli[1].x > p.tavoli[0].x, true);
+});

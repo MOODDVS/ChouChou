@@ -543,7 +543,7 @@ const ssrClientsJson = ssrClients ? JSON.stringify(ssrClients).replace(/</g, "\\
               <div id="cp-list"></div>
             </div>
           </div>
-          <div class="count" id="count" style="display:none"></div>
+          <div class="count" id="count" hidden></div>
         </div>
         <div class="state" id="state">{t("sup.loading")}</div>
         <div id="content" style="display:none">
@@ -596,7 +596,7 @@ const ssrClientsJson = ssrClients ? JSON.stringify(ssrClients).replace(/</g, "\\
           <span class="c-avatar ed-avatar" id="ed-avatar">?</span>
           <button type="button" class="btn" id="ed-upload">{t("cli.uploadPhoto")}</button>
           <button type="button" class="btn" id="ed-photo-lib">{t("menu.library")}</button>
-          <button type="button" class="btn btn-danger" id="ed-photo-rm" style="display:none">{t("ord.remove")}</button>
+          <button type="button" class="btn btn-danger" id="ed-photo-rm" hidden>{t("ord.remove")}</button>
           <input type="file" id="ed-file" accept="image/*" style="display:none" />
           <span class="ed-upl-state" id="ed-upl-state"></span>
         </div>
@@ -1095,7 +1095,7 @@ const ssrClientsJson = ssrClients ? JSON.stringify(ssrClients).replace(/</g, "\\
           countEl.textContent =
             `${lista.length} ${lista.length > 1 ? tr("cli.clientsWord") : tr("cli.clientWord")}` +
             (q && lista.length !== tutti.length ? ` / ${tutti.length}` : "");
-          countEl.style.display = q ? "" : "none"; // conteggio filtrato: solo in ricerca
+          countEl.hidden = !q; // conteggio filtrato: solo in ricerca
 
           // Pillola del titolo: solo il totale; i conteggi vivono nei filtri
           const nNuovi = tutti.filter(
@@ -1230,11 +1230,11 @@ const ssrClientsJson = ssrClients ? JSON.stringify(ssrClients).replace(/</g, "\\
           const lista = actAtti.filter((a) => (actTab === "order" ? a.type === "order" : a.type === "reservation"));
           if (!lista.length) {
             actList.innerHTML = "";
-            actState.style.display = "";
+            actState.hidden = false;
             actState.textContent = tr("cli.noActivity");
             return;
           }
-          actState.style.display = "none";
+          actState.hidden = true;
           actList.innerHTML = lista
             .map((a) => {
               const ico = a.type === "order" ? ICO_ORD : ICO_RESA;
@@ -1430,7 +1430,7 @@ const ssrClientsJson = ssrClients ? JSON.stringify(ssrClients).replace(/</g, "\\
           }
 
           actList.innerHTML = "";
-          actState.style.display = "";
+          actState.hidden = false;
           actState.textContent = tr("sup.loading");
           actOverlay.hidden = false;
           try {
@@ -1517,9 +1517,9 @@ const ssrClientsJson = ssrClients ? JSON.stringify(ssrClients).replace(/</g, "\\
           if (!haEmail) {
             newsState.textContent = tr("cli.noEmailNoNews");
             newsState.className = "ed-hint";
-            newsBtn.style.display = "none";
+            newsBtn.hidden = true;
           } else {
-            newsBtn.style.display = "";
+            newsBtn.hidden = false;
             newsState.textContent = edOptout ? tr("cli.optedOut") : tr("cli.optedIn");
             newsState.className = "ed-hint" + (edOptout ? " warn" : " ok");
             newsBtn.setAttribute("aria-checked", edOptout ? "false" : "true");
@@ -1541,7 +1541,7 @@ const ssrClientsJson = ssrClients ? JSON.stringify(ssrClients).replace(/</g, "\\
             const parti = nome.trim().split(/\s+/).filter(Boolean);
             edAvatar.textContent = ((parti[0]?.[0] ?? "") + (parti[1]?.[0] ?? "")).toUpperCase() || "?";
           }
-          edPhotoRm.style.display = edPhotoUrl ? "" : "none";
+          edPhotoRm.hidden = !edPhotoUrl;
         }
         function apriNuovo() {
           edCliente = null;
@@ -1549,7 +1549,7 @@ const ssrClientsJson = ssrClients ? JSON.stringify(ssrClients).replace(/</g, "\\
           edOptout = false;
           edBlocked = false;
           (document.getElementById("ed-title") as HTMLElement).textContent = tr("cli.addClient");
-          (document.getElementById("ed-block-row") as HTMLElement).style.display = "none";
+          (document.getElementById("ed-block-row") as HTMLElement).hidden = true;
           for (const idc of ["ed-fname", "ed-lname", "ed-email", "ed-phone"])
             (document.getElementById(idc) as HTMLInputElement).value = "";
           edPrefixEl().value = PREFISSO_DEFAULT;
@@ -1567,7 +1567,7 @@ const ssrClientsJson = ssrClients ? JSON.stringify(ssrClients).replace(/</g, "\\
           edCliente = c;
           edPhotoUrl = c.photo_url ?? "";
           (document.getElementById("ed-title") as HTMLElement).textContent = tr("cli.editClient");
-          (document.getElementById("ed-block-row") as HTMLElement).style.display = "";
+          (document.getElementById("ed-block-row") as HTMLElement).hidden = false;
           (document.getElementById("ed-save") as HTMLButtonElement).textContent = tr("common.save");
           edOptout = Boolean(c.newsletter_optout);
           edBlocked = Boolean(c.blocked);
