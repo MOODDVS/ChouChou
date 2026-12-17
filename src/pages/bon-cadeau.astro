@@ -15,9 +15,12 @@ export const prerender = false;
 const { lang } = await linguaVetrina(await ambitoPubblicoChiesto(Astro.request), Astro.url);
 const { titolo, descrizione } = titoloBon("acquisto", lang, CLIENT.nome);
 ---
-<Layout title={titolo} description={descrizione}>
-  <section class="bon-pagina"><BonNelSito vista="acquisto" lang={lang} /></section>
+<Layout lightHeader={true} title={titolo} description={descrizione}>
+  <div class="bon-fondo"><section class="bon-pagina"><BonNelSito vista="acquisto" lang={lang} /></section></div>
 </Layout>
 <style>
-  .bon-pagina { max-width: var(--maxw, 1440px); margin: 0 auto; padding: 5rem 1.5rem; }
+  /* Fondo bianco e testata chiara, come le pagine legali (cookies.astro):
+     l'header e' fisso, quindi il contenuto parte piu' in basso. */
+  .bon-fondo { background: #ffffff; color: #2e3243; }
+  .bon-pagina { max-width: var(--maxw, 1440px); margin: 0 auto; padding: clamp(11rem, 22vh, 16rem) 1.5rem 5rem; }
 </style>
