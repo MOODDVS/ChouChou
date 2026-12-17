@@ -30,11 +30,11 @@
 import { ambitoPubblicoChiesto, leggi, leggiConfig } from "../lib/admin/sede";
 import { getMenu, type MenuCategoria } from "../lib/db";
 import { testoPiatto } from "../lib/i18nMenu";
-import { brandPubblico, coloreTema } from "../lib/brandPubblico";
+import { brandPubblico } from "../lib/brandPubblico";
+import { stileVetrina, type ChiaveColore } from "../lib/vetrinaStile";
 import { normalizzaLinguePubbliche } from "../lib/admin/superAdmin";
 import Fonts from "./Fonts.astro";
 
-type ChiaveColore = "bg" | "header" | "card" | "line" | "muted" | "text" | "accent";
 interface Props {
   /** `font-family` dei titoli (default: i caratteri del motore). */
   fontTitoli?: string;
@@ -90,28 +90,7 @@ const indirizzo = (l: Lingua) => {
 };
 
 const brand = await brandPubblico(ambito);
-const HEX = /^#[0-9a-f]{6}$/i;
-const C = (k: ChiaveColore) => (HEX.test(colori[k] ?? "") ? String(colori[k]) : coloreTema(brand.tema, k));
-/* Il testo su un fondo: il primo colore proposto che si legge (contrasto
-   WCAG 4,5:1); se nessuno, il migliore fra quelli e il bianco / il nero. */
-const lum = (hex: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
-  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
-};
-const contrasto = (a: string, b: string) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05);
-const leggibile = (fondo: string, ...proposte: string[]) =>
-  proposte.find((c) => contrasto(fondo, c) >= 4.5) ??
-  [...proposte, "#ffffff", "#111111"].reduce((m, c) => (contrasto(fondo, c) > contrasto(fondo, m) ? c : m));
-const stile = [
-  `--sc-bg:${C("bg")}`, `--sc-testa:${C("header")}`, `--sc-card:${C("card")}`, `--sc-linea:${C("line")}`,
-  `--sc-muto:${C("muted")}`, `--sc-testo:${leggibile(C("bg"), C("text"))}`, `--sc-accento:${C("accent")}`,
-  `--sc-testa-testo:${leggibile(C("header"), C("text"), C("accent"))}`,
-  `--sc-su-accento:${leggibile(C("accent"), C("bg"), C("header"))}`,
-  /* L'accento come TESTO sul fondo (titolo, bottone non scelto): se sul fondo
-     si legge poco (oro su chiaro), il colore del testo. */
-  `--sc-accento-testo:${contrasto(C("bg"), C("accent")) >= 3 ? C("accent") : leggibile(C("bg"), C("text"))}`,
-  `--sc-titoli:${fontTitoli}`, `--sc-font:${fontTesto}`,
-].join(";");
+const { stile, testata } = stileVetrina(brand.tema, colori, fontTitoli, fontTesto);
 const conLogoSito = Astro.slots.has("logo");
 
 type Voce = { src: string; nome: string; desc: string; prezzo: string; tipo: "food" | "drink"; cat: string };
@@ -156,7 +135,7 @@ const primo: "food" | "drink" = voci.some((v) => v.tipo === "food") || !voci.len
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <meta name="theme-color" content={C("header")} />
+    <meta name="theme-color" content={testata} />
     <title>{brand.nome ? `${brand.nome} — ${t("titolo")}` : t("titolo")}</title>
     <link rel="icon" href={brand.favicon} />
     <Fonts />

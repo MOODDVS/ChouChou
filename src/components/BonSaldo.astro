@@ -1,0 +1,28 @@
+---
+/**
+ * IL SALDO DI UN BUONO — `/bon?c=CODICE`, pagina a se' del MOTORE
+ * (17/12/2026): testata col logo e le lingue (`VetrinaPagina`) intorno al
+ * corpo (`BonSaldoModulo`). Un sito che vuole la SUA testata e il SUO piede
+ * usa `BonNelSito vista="saldo"` dentro il suo layout.
+ */
+import { ambitoPubblicoChiesto } from "../lib/admin/sede";
+import { linguaVetrina } from "../lib/vetrinaLingua";
+import type { ChiaveColore } from "../lib/vetrinaStile";
+import VetrinaPagina from "./VetrinaPagina.astro";
+import BonSaldoModulo from "./BonSaldoModulo.astro";
+
+interface Props {
+  fontTitoli?: string;
+  fontTesto?: string;
+  colori?: Partial<Record<ChiaveColore, string>>;
+  linkPrenota?: string;
+}
+const TITOLO: Record<string, string> = { fr: "Votre bon cadeau", en: "Your gift card", it: "Il tuo buono regalo", nl: "Je cadeaubon", es: "Tu tarjeta regalo" };
+const ambito = await ambitoPubblicoChiesto(Astro.request);
+const { lang, lingue } = await linguaVetrina(ambito, Astro.url);
+const logoSito = Astro.slots.has("logo") ? await Astro.slots.render("logo") : "";
+Astro.response.headers.set("Cache-Control", "no-store");
+---
+<VetrinaPagina ambito={ambito} lang={lang} lingue={lingue} titolo={TITOLO[lang]} noindex logoHtml={logoSito} {...Astro.props}>
+  <BonSaldoModulo lang={lang} logoHtml={logoSito} linkPrenota={Astro.props.linkPrenota} />
+</VetrinaPagina>

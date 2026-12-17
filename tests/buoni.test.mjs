@@ -483,9 +483,11 @@ test("le due funzioni del PDF stanno in un posto solo", () => {
   // font standard LANCIA su un carattere fuori WinAnsi — non fa un
   // quadratino, non produce il PDF — quindi due versioni che divergono
   // vogliono dire un documento che a volte non esce.
-  const bon = readFileSync("src/pages/api/bon-pdf.ts", "utf8");
+  // Dal 17/12/2026 il buono lo disegna `lib/bonPdf.ts` (fronte e retro).
+  const bon = readFileSync("src/lib/bonPdf.ts", "utf8");
   const rep = readFileSync("src/pages/api/admin/gift-cards-pdf.ts", "utf8");
-  for (const f of [bon, rep]) assert.match(f, /from "(\.\.\/)+lib\/pdfTesto"/);
+  assert.match(bon, /from "\.\/pdfTesto"/);
+  assert.match(rep, /from "(\.\.\/)+lib\/pdfTesto"/);
   assert.ok(!/function pulisci\s*\(/.test(bon), "nessuna copia locale di pulisci");
 });
 
@@ -494,9 +496,12 @@ test("i PDF usano i colori dichiarati dal cliente, non tre costanti", () => {
   // l'oro di un ALTRO cliente: tre `rgb(...)` scritti a mano e mai piu' visti.
   // Non dava errore, non finiva in nessun log — si vedeva solo aprendo il
   // PDF, e nessuno apre il PDF di un cliente che non e' il suo.
-  for (const f of ["src/pages/api/bon-pdf.ts", "src/pages/api/admin/gift-cards-pdf.ts"]) {
+  // Il buono (17/12/2026): il tema dell'admin, o i colori del sito (`public/bon/bon.json`).
+  const bon = readFileSync("src/pages/api/bon-pdf.ts", "utf8");
+  assert.match(bon, /coloreTema\(tema, "accent"\)/, "bon-pdf.ts non legge il tema del cliente");
+  for (const f of ["src/lib/bonPdf.ts", "src/pages/api/admin/gift-cards-pdf.ts"]) {
     const src = readFileSync(f, "utf8");
-    assert.match(src, /temaEmail\(\)/, `${f} non legge il tema del cliente`);
+    if (f.includes("gift-cards-pdf")) assert.match(src, /temaEmail\(\)/, `${f} non legge il tema del cliente`);
     assert.ok(
       !/rgb\(0\.874,\s*0\.671,\s*0\.306\)/.test(src),
       `${f} ha ancora l'accento di un altro ristorante scritto a mano`,

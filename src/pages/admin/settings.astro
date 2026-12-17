@@ -6,6 +6,7 @@ import AdminNav from "../../components/admin/AdminNav.astro";
 import AdminHead from "../../components/admin/AdminHead.astro";
 import AdminHeader from "../../components/admin/AdminHeader.astro";
 import AdminFooter from "../../components/admin/AdminFooter.astro";
+import GiftShopForm from "../../components/admin/GiftShopForm.astro";
 import SpecialDaysForm from "../../components/admin/SpecialDaysForm.astro";
 import Modal from "../../components/admin/Modal.astro";
 // Elenco lingue (bandiera + nome nativo) per il selettore della lettera di disdetta.
@@ -79,6 +80,10 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
       /* Tab Liens: riga = icona + label a sinistra, campo largo a destra */
       #content[data-tab="liens"], #content[data-tab="general"], #content[data-tab="team"], #content[data-tab="notifications"], #content[data-tab="documents"] { max-width: none; }
       #content[data-tab="reservations"] { grid-template-columns: 1fr 1fr; max-width: none; align-items: start; }
+      /* Marketing (17/12/2026): il modulo dei buoni ha il suo bottone. */
+      .gsf-salva { display: flex; align-items: center; gap: 1rem; margin-top: 1.6rem; }
+      #gsf-corpo { margin-top: 1.6rem; }
+      .gsf-salva .msg { color: var(--c-muted); font-size: 0.85rem; }
       #content[data-tab="cuisine"] { grid-template-columns: 1fr 1fr; max-width: none; align-items: start; }
       /* 1279/1280: le righe di questo tab hanno un label fisso da 300px, due
          colonne stanno comode solo su schermi larghi. Era 1100. */
@@ -1198,6 +1203,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           <button type="button" data-t="reservations"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><polyline points="9 15 11 17 15 13" /></svg>{t("tab.settings.reservations")}</button>
           <button type="button" data-t="cuisine"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 13.87A4 4 0 0 1 7.41 6a5.11 5.11 0 0 1 1.05-1.54 5 5 0 0 1 7.08 0A5.11 5.11 0 0 1 16.59 6 4 4 0 0 1 18 13.87V21H6Z" /><line x1="6" y1="17" x2="18" y2="17" /></svg>{t("tab.settings.cuisine")}</button>
           <button type="button" data-t="liens"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>{t("tab.settings.liens")}</button>
+          <button type="button" data-t="marketing"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="20 12 20 22 4 22 4 12" /><rect x="2" y="7" width="20" height="5" /><line x1="12" y1="22" x2="12" y2="7" /><path d="M12 7H7.5a2.5 2.5 0 0 1 0-5C11 2 12 7 12 7z" /><path d="M12 7h4.5a2.5 2.5 0 0 0 0-5C13 2 12 7 12 7z" /></svg>{t("nav.marketing")}</button>
           <button type="button" data-t="team"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /></svg>{t("tab.settings.team")}</button>
           <button type="button" data-t="documents"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /><line x1="16" y1="13" x2="8" y2="13" /><line x1="16" y1="17" x2="8" y2="17" /></svg>{t("tab.settings.documents")}</button>
           <button type="button" data-t="notifications"><svg class="t-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" /><path d="M13.73 21a2 2 0 0 1-3.46 0" /></svg>{t("tab.settings.notifications")}</button>
@@ -2046,6 +2052,20 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 <input type="url" id={"lnk-" + l.k} placeholder={l.ph} />
               </div>
             ))}
+          </div>
+
+          {/* MARKETING (17/12/2026): le regole dei buoni venduti sul sito. Lo
+              stesso modulo del modale «Vente en ligne» di Marketing → Bons
+              cadeaux, con il suo bottone: la barra «Enregistrer» di Réglages
+              salva un'altra cosa. */}
+          <div class="section gsf-sez" data-tab="marketing" style="display:none">
+            <h2>{t("mk.gsTitle")}</h2>
+            <p class="hint">{t("set.mk.intro")}</p>
+            <p class="hint" id="gsf-stato">{t("sup.loading")}</p>
+            <div id="gsf-corpo" hidden>
+              <GiftShopForm />
+              <div class="gsf-salva"><button type="button" class="save" id="gsf-save">{t("common.save")}</button><span class="msg" id="gsf-msg"></span></div>
+            </div>
           </div>
 
           <div class="section" data-tab="team" style="display:none">
@@ -4630,6 +4650,27 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
         // Réglages. Il codice e' in `lib/admin/settings/teamDocumenti.ts`.
         let tdPronto = false;
         const contenutoTD = document.getElementById("content");
+        // Il tab Marketing: il modulo dei buoni si avvia alla prima apertura.
+        let gsfPronto = false;
+        const gsfServe = () => {
+          if (gsfPronto || contenutoTD?.dataset.tab !== "marketing") return;
+          gsfPronto = true;
+          void import("../../lib/admin/giftShopForm").then(async (m) => {
+            const modulo = m.avviaModuloVendita({ tr, intestazioni: () => headers });
+            const stato = document.getElementById("gsf-stato") as HTMLElement;
+            const corpo = document.getElementById("gsf-corpo") as HTMLElement;
+            const msg = document.getElementById("gsf-msg") as HTMLElement;
+            if (!(await modulo.carica())) { stato.textContent = tr("res.connErr"); gsfPronto = false; return; }
+            stato.hidden = true;
+            corpo.hidden = false;
+            document.getElementById("gsf-save")?.addEventListener("click", async () => {
+              msg.textContent = "";
+              if (await modulo.salva()) { msg.textContent = tr("mk.gsSaved"); setTimeout(() => { msg.textContent = ""; }, 2500); }
+            });
+          });
+        };
+        new MutationObserver(gsfServe).observe(contenutoTD as HTMLElement, { attributes: true, attributeFilter: ["data-tab"] });
+        gsfServe();
         const tdServe = () => {
           const tab = contenutoTD?.dataset.tab;
           if (tdPronto || (tab !== "team" && tab !== "documents")) return;

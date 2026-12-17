@@ -105,6 +105,8 @@ function regolaPer(path: string): Regola | null {
   if (path === "/api/reservation") return { bucket: "resa", max: 8, finestra: M };
   // Costano soldi / scrivono ordini
   if (path === "/api/checkout") return { bucket: "checkout", max: 10, finestra: M };
+  // La vendita dei buoni sul sito (17/12/2026): apre una sessione Stripe.
+  if (path === "/api/bon-cadeau") return { bucket: "checkout", max: 10, finestra: M };
   if (path === "/api/coupon") return { bucket: "coupon", max: 20, finestra: M };
   if (path === "/api/order-cancel" || path === "/api/newsletter-unsubscribe")
     return { bucket: "token", max: 15, finestra: M };
@@ -189,7 +191,9 @@ const securityHeaders = defineMiddleware(async (context, next) => {
      15/12/2026) la apre dentro di se', dallo stesso sito e da nessun altro. */
   const salaInCornice = path === "/admin/salle" || path.startsWith("/admin/salle/");
   h.set("X-Frame-Options", path.startsWith("/admin") && !salaInCornice ? "DENY" : "SAMEORIGIN");
-  h.set("Permissions-Policy", "geolocation=(), camera=(), microphone=(), payment=(self)");
+  /* La fotocamera SOLO all'admin, dallo stesso sito: il bottone «Scanner» dei
+     buoni regalo (17/12/2026) legge il QR del buono. Il sito pubblico no. */
+  h.set("Permissions-Policy", `geolocation=(), camera=${path.startsWith("/admin") ? "(self)" : "()"}, microphone=(), payment=(self)`);
   h.set("X-XSS-Protection", "0"); // deprecato: disattivato esplicitamente (best practice)
 
   // CSP — base ovunque (niente plugin, niente base-tag injection, form solo

@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { json } from "../../../lib/rispostaJson";
 import { segretoUguale } from "../../../lib/cronAuth";
 import { eseguiDailyBrief } from "../../../lib/admin/dailyBrief";
+import { inviaBuoniProgrammati } from "../../../lib/buoniOnline";
 
 export const prerender = false;
 
@@ -23,9 +24,14 @@ export const GET: APIRoute = async ({ request, url }) => {
   if (!segretoUguale(chiave, CRON_SECRET)) return json({ error: "Non autorisé" }, 401);
 
   const force = url.searchParams.get("force") === "1";
+  // I buoni comprati sul sito con un giorno d'invio (17/12/2026): passano
+  // di qui, che gira ogni ora su ogni cliente — un job in piu' da
+  // programmare a mano sarebbe un regalo che non parte. Non blocca il brief.
+  let buoni = 0;
+  try { buoni = (await inviaBuoniProgrammati()).inviati; } catch (e) { console.error("[daily-brief] buoni programmati:", e); }
   try {
     const esito = await eseguiDailyBrief(force);
-    return json(esito);
+    return json(buoni ? { ...esito, buoni } : esito);
   } catch {
     return json({ sent: false, reason: "errore interno" }, 500);
   }

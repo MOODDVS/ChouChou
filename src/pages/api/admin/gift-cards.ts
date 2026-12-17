@@ -3,9 +3,9 @@ import { msg } from "../../../lib/admin/msgApi";
 import { json } from "../../../lib/rispostaJson";
 import { supabaseAdmin } from "../../../lib/db";
 import { verificaStaff, nonAutorizzato } from "../../../lib/admin/adminAuth";
-import { ambitoDiRichiesta, inserisci, elencoSedi, type Ambito } from "../../../lib/admin/sede";
+import { ambitoDiRichiesta, inserisci, elencoSedi } from "../../../lib/admin/sede";
 import { sedeDiVendita, contoDeiBuoni } from "../../../lib/buoniRegole";
-import { randomInt } from "node:crypto";
+import { prefissoCodice, generaCodice } from "../../../lib/codiceBuono";
 import { normalizzaCodice } from "../../../lib/coupons";
 import { datiRistorante } from "../../../lib/ristorante";
 import { emailBonCadeau, emailBonRistoratore, type BonEmail } from "../../../lib/notifications";
@@ -23,43 +23,10 @@ export const prerender = false;
 // DELETE → elimina (?id=…) — cancella anche i riscatti (FK cascade)
 
 const RE_DATA = /^\d{4}-\d{2}-\d{2}$/;
-// Alfabeto senza caratteri ambigui (niente 0/O, 1/I)
-const ALF = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Colonne arrivate dopo il primo rilascio: su un cliente non ancora migrato
 // non esistono, e un insert che le nomina fallisce tutto. Ordine indifferente.
 const GIOVANI = ["sender_lang", "recipient_lang", "sold_at_location"] as const;
 
-
-/**
- * Prefisso del codice: le 5 iniziali del nome del ristorante (Réglages →
- * Général, fallback client.ts), accenti tolti, solo A-Z0-9.
- * Es. « Bella Napoli » → BELLA. Fallback: BON.
- */
-async function prefissoCodice(ambito: Ambito): Promise<string> {
-  try {
-    const dati = await datiRistorante(ambito);
-    const n = String(dati.nome ?? "")
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toUpperCase()
-      .replace(/[^A-Z0-9]+/g, "")
-      .slice(0, 5);
-    return n || "BON";
-  } catch {
-    return "BON";
-  }
-}
-
-function generaCodice(prefisso: string): string {
-  let blocco = "";
-  for (let i = 0; i < 8; i++) {
-    if (i === 4) blocco += "-";
-    // ⚠️ Generatore crittografico: il codice di un buono E' il buono (chi lo
-    // conosce lo spende). Con Math.random era prevedibile (audit 12/11/2026).
-    blocco += ALF[randomInt(ALF.length)];
-  }
-  return prefisso + "-" + blocco;
-}
 
 function intPos(v: unknown): number {
   const n = Math.floor(Number(v));
@@ -109,6 +76,7 @@ interface GiftInput {
   payment_method?: string;
   message?: string;
   active?: boolean;
+  shipped?: boolean;
 }
 
 export const GET: APIRoute = async ({ request }) => {
@@ -182,7 +150,10 @@ export const GET: APIRoute = async ({ request }) => {
     lista.push(r);
     usi.set(r.gift_card_id, lista);
   }
-  const cards = (data ?? []).map((c) => {
+  // I buoni comprati sul sito e MAI pagati sono carrelli abbandonati su
+  // Stripe (17/12/2026): non sono buoni, e nella lista sembrerebbero dei
+  // regali in attesa di qualcuno. Restano nella tabella, non nell'elenco.
+  const cards = (data ?? []).filter((c) => !(c.source === "purchase" && c.paid === false)).map((c) => {
     const lista = usi.get(c.id) ?? [];
     // Il nome lo attacca il server: il client non ha l'elenco delle sedi, e
     // farglielo chiedere a parte vorrebbe dire due letture per una etichetta.
@@ -229,6 +200,19 @@ export const POST: APIRoute = async ({ request }) => {
     body = await request.json();
   } catch {
     return json({ error: await msg("err.body") }, 400);
+  }
+
+  // --- Buono stampato spedito per posta (Accueil, 17/12/2026) ---
+  // Prima del controllo della sede: segnare una busta partita non incassa
+  // niente, e si puo' fare anche guardando «toutes les adresses».
+  if (body.action === "shipped") {
+    if (!body.id) return json({ error: await msg("err.idMissing") }, 400);
+    const { error } = await supabaseAdmin
+      .from("gift_cards")
+      .update({ shipped_at: body.shipped === false ? null : new Date().toISOString() })
+      .eq("id", body.id);
+    if (error) return json({ error: await msg(/shipped_at/.test(error.message || "") ? "err.migrGiftShip" : "err.save") }, 500);
+    return json({ ok: true });
   }
 
   // ⚠️ L'AGGREGATO NON VENDE E NON RISCATTA. Con «toutes les adresses»

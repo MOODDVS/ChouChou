@@ -860,6 +860,10 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
          dicono prima che si legga la pastiglia. */
       .j-menu .j-li.m-off .m-foto { opacity: 0.42; }
       .j-menu .j-li.m-off .j-nome { color: var(--c-muted); }
+      /* Bons cadeaux (17/12/2026) */
+      .j-bon .j-li { align-items: center; cursor: default; }
+      .j-bon-sotto { display: flex; flex-wrap: wrap; gap: 0.2rem 0.6rem; margin-top: 3px; font-size: 0.76rem; font-weight: 500; color: var(--c-muted); }
+      .j-bon-ok { flex: none; font-size: 0.75rem; padding: 0.35rem 0.8rem; }
       .j-menu .j-li { align-items: center; }
       /* ⚠️ La riga NON e' un link: l'unica cosa che si tocca e' l'interruttore
          (vedi `rigaMenu`). Quindi niente mano del cursore e niente colore da
@@ -2765,6 +2769,72 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
           ` data-f="${esc(v.f)}"${v.ico ? ` aria-label="${esc(v.testo)}" title="${esc(v.testo)}"` : ""}>` +
           `${v.ico ?? ""}<span class="et">${esc(v.testo)}</span></button>`).join("");
       }
+
+      /* ---------- Bons cadeaux : la colonna (17/12/2026) ---------- */
+      type BuonoHome = {
+        id: string; code: string; initial_cents: number; balance_cents: number; active: boolean;
+        expires_at: string | null; paid?: boolean | null; created_at: string; source?: string | null;
+        recipient_name?: string | null; ship?: boolean | null; shipped_at?: string | null;
+        ship_address?: string | null; ship_zip?: string | null; ship_city?: string | null;
+      };
+      async function disegnaBuoni(): Promise<void> {
+        const r = await fetch("/api/admin/gift-cards", { headers: await authFresh() });
+        if (!r.ok) return; // senza la pagina Marketing: la colonna resta spenta
+        const buoni = (((await r.json()) as { cards?: BuonoHome[] }).cards ?? []).filter((b) => b.paid !== false);
+        const oggi = new Date().toLocaleDateString("en-CA", { timeZone: TZ_LOCALE });
+        const mese = oggi.slice(0, 7);
+        const daSpedire = buoni.filter((b) => b.ship && !b.shipped_at);
+        const attivi = buoni.filter((b) => b.active && b.balance_cents > 0 && !(b.expires_at && b.expires_at < oggi));
+        const delMese = buoni.filter((b) => new Date(b.created_at).toLocaleDateString("en-CA", { timeZone: TZ_LOCALE }).startsWith(mese));
+        const quando = (iso: string) => new Date(iso).toLocaleDateString(LOC, { timeZone: TZ_LOCALE, day: "numeric", month: "short" });
+        const riga = (b: BuonoHome, conBottone: boolean) => {
+          const dove = [b.ship_address, [b.ship_zip, b.ship_city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+          const sotto = conBottone
+            ? `<span>${esc(dove)}</span>`
+            : [
+                b.recipient_name ? `<span>${esc(b.recipient_name)}</span>` : "",
+                `<span>${quando(b.created_at)}</span>`,
+                b.source === "purchase" ? `<span class="spx-b">${esc(tr("home.gcOnline"))}</span>` : "",
+              ].filter(Boolean).join("");
+          return `<div class="j-li j-bon-li">` +
+            `<span class="tx"><span class="j-ord-testa"><span class="j-nome">${esc(b.code)}</span><span class="j-ord-tot">${euro(b.initial_cents)}</span></span>` +
+            `<small class="j-bon-sotto">${sotto}</small></span>` +
+            (conBottone ? `<button type="button" class="btn j-bon-ok" data-spedito="${esc(b.id)}">${esc(tr("home.gcShipped"))}</button>` : "") +
+            `</div>`;
+        };
+        const lista = document.getElementById("j-bon-lista");
+        pastigliaConta("j-bon-cnt", daSpedire.length);
+        if (lista) {
+          const ultimi = buoni.slice(0, 10); // gli ultimi dieci: la colonna scorre
+          lista.innerHTML =
+            (daSpedire.length ? `<div class="j-lista-h"><span>${esc(tr("home.gcToShip"))}</span></div>` + daSpedire.map((b) => riga(b, true)).join("") : "") +
+            (ultimi.length
+              ? (daSpedire.length ? `<div class="j-lista-h"><span>${esc(tr("home.gcLast"))}</span></div>` : "") + ultimi.map((b) => riga(b, false)).join("")
+              : vuotoHTML(tr("home.gcNone"), lista));
+        }
+        numero("j-bon-mese", euro(delMese.reduce((s, b) => s + b.initial_cents, 0)), tr("home.gcN").replace("{n}", String(delMese.length)));
+        numero("j-bon-attivi", String(attivi.length), tr("home.gcOutOf").replace("{x}", String(buoni.length)));
+        numero("j-bon-resto", euro(attivi.reduce((s, b) => s + b.balance_cents, 0)), "");
+        const box = document.getElementById("j-bon");
+        if (box) box.style.display = "";
+        const nums = document.getElementById("j-bon-nums");
+        if (nums) nums.style.display = "";
+      }
+      document.getElementById("j-bon-lista")?.addEventListener("click", async (ev) => {
+        const b = (ev.target as HTMLElement).closest<HTMLButtonElement>("[data-spedito]");
+        if (!b || b.disabled) return;
+        b.disabled = true;
+        try {
+          const r = await fetch("/api/admin/gift-cards", {
+            method: "POST", headers: await authFresh({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ action: "shipped", id: b.dataset.spedito }),
+          });
+          if (r.ok) { await disegnaBuoni(); return; }
+          const j = (await r.json().catch(() => ({}))) as { error?: string };
+          toast(j.error ?? tr("common.saveErr"), true);
+        } catch { /* rete */ }
+        b.disabled = false;
+      });
 
       function disegnaMenu(): void {
         disegnaMenuFiltri();
@@ -5336,6 +5406,12 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
             if (nums) nums.style.display = "";
             disegnaMenu();
           }
+
+          // ---------- Bons cadeaux (17/12/2026) ----------
+          // Da spedire per posta in cima (col bottone «Envoyé»), poi gli
+          // ultimi venduti; in fondo venduto nel mese, attivi e quanto resta.
+          // La lista e' quella della pagina Marketing (`/api/admin/gift-cards`).
+          if (document.getElementById("j-bon")) await disegnaBuoni();
         } catch {
           /* i tile degradano in silenzio; la pagina resta usabile */
         }

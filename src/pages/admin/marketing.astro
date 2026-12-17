@@ -19,6 +19,7 @@ import "../../styles/datepicker.css";
 import { caricaBootAdmin } from "../../lib/admin/adminBoot";
 import { LINGUE_PUBBLICHE } from "../../lib/admin/superAdmin";
 import { SITE_PAGES } from "../../config/sitePages";
+import GiftShopForm from "../../components/admin/GiftShopForm.astro";
 
 const lang = await adminLang();
 const t = adminT(lang);
@@ -132,6 +133,8 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
       .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
       /* La card usabile E' il bottone «Usa». Il contorno corallo al passaggio
          dice che si puo' toccare; quella non usabile resta inerte. */
+      /* Il buono comprato sul sito (17/12/2026): un'etichetta sotto il codice. */
+      #giftcards .gc-tag-online { margin: -0.2rem 0 0.6rem; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-accent); }
       #giftcards .pop.gc-clic { cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
       #giftcards .pop.gc-clic:hover { border-color: var(--c-accent); transform: translateY(-2px); }
       #giftcards .pop.gc-clic:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
@@ -236,6 +239,14 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
 
         <div id="tab-giftcards" style="display:none">
           <div class="actionsbar">
+            <button type="button" class="btn gcv-apri" id="gcv-apri">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+              {t("mk.gsOnline")}<span class="gcv-punto" id="gcv-punto" hidden></span>
+            </button>
+            <button type="button" class="btn gcv-apri" id="gcs-apri">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10" /></svg>
+              {t("mk.gsScan")}
+            </button>
             <button type="button" class="btn" id="gc-shop">{t("mk.buyVouchers")}</button>
             <button type="button" class="btn" id="gc-report">{t("mk.gcReport")}</button>
           </div>
@@ -708,6 +719,38 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
       </Fragment>
     </Modal>
 
+    <!-- Vente en ligne des bons (17/12/2026): le regole di /bon-cadeau.
+         Il modulo e' lo stesso del tab «Marketing» di Réglages. -->
+    <Modal id="gcv-overlay" title={t("mk.gsTitle")} width="560px">
+      <GiftShopForm />
+      <Fragment slot="foot">
+        <button class="md-btn" type="button" data-md-close>{t("common.cancel")}</button>
+        <button class="md-btn md-btn-primary" id="gcv-save" type="button">{t("common.save")}</button>
+      </Fragment>
+    </Modal>
+    <style>
+      .gcv-apri { display: inline-flex; align-items: center; gap: 0.45rem; }
+      .gcv-apri svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+      .gcv-punto { width: 8px; height: 8px; margin-left: 0.2rem; border-radius: 50%; background: var(--c-ok); }
+    </style>
+    <!-- Scanner un bon (17/12/2026): la fotocamera legge il QR del buono -->
+    <Modal id="gcs-overlay" title={t("mk.gsScanTitle")} width="460px">
+      <p class="f-hint" id="gcs-hint">{t("mk.gsScanHint")}</p>
+      <div class="gcs-video"><video id="gcs-video" playsinline muted></video><span class="gcs-mirino" aria-hidden="true"></span></div>
+      <label class="f-lab gcv-lab" for="gcs-code">{t("mk.gsScanCode")}</label>
+      <div class="gcv-link">
+        <input class="f-input" id="gcs-code" autocomplete="off" autocapitalize="characters" spellcheck="false" style="text-transform:uppercase" />
+        <button type="button" class="btn" id="gcs-ok">{t("mk.gsScanOpen")}</button>
+      </div>
+      <p class="m-err" id="gcs-err"></p>
+    </Modal>
+    <style>
+      .gcs-video { position: relative; margin-top: 0.6rem; aspect-ratio: 1; max-height: 52vh; background: #000; border-radius: 12px; overflow: hidden; }
+      .gcs-video video { width: 100%; height: 100%; object-fit: cover; display: block; }
+      .gcs-mirino { position: absolute; inset: 18%; border: 2px solid rgba(255, 255, 255, 0.85); border-radius: 14px; box-shadow: 0 0 0 999px rgba(0, 0, 0, 0.35); }
+      #gcs-err:empty { display: none; }
+    </style>
+
     <!-- Modale bon cadeau : utilisation manuelle (salle) -->
     <Modal id="gc-use-overlay" title={t("mk.useVoucher")} width="420px">
       <p class="f-hint gcu-info" id="gc-use-info"></p>
@@ -782,6 +825,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
 
     <script>
       import { esc } from "../../lib/esc";
+      import { avviaModuloVendita } from "../../lib/admin/giftShopForm";
       import { supabaseBrowser } from "../../lib/supabaseBrowser";
       import { collegaRte } from "../../lib/admin/rte";
       import { testoNudo } from "../../lib/htmlRicco";
@@ -2657,6 +2701,9 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
           sender_lang?: string | null; recipient_lang?: string | null;
           ship?: boolean; ship_address?: string | null; ship_zip?: string | null;
           ship_city?: string | null; ship_country?: string | null; shipping_cents?: number | null;
+          // Comprato sul sito (17/12/2026) e il giorno in cui parte per il destinatario.
+          source?: string | null; send_at?: string | null; recipient_sent_at?: string | null;
+          pay_token?: string | null; // il link del PDF del buono (/api/bon-pdf?t=…)
         }
         const gcConto = document.getElementById("gc-conto") as HTMLParagraphElement;
         // Il conto fra le societa': quanto ha incassato e quanto ha servito
@@ -2748,6 +2795,9 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
               // resta spendibile ovunque — questa riga non e' un vincolo, e'
               // un fatto contabile.
               if (c.sold_at_name) righe.push(riga(ICO_GC_SEDE, tr("mk.gcSoldAt"), esc(c.sold_at_name)));
+              // Comprato sul sito con un giorno d'invio, non ancora partito.
+              if (c.send_at && !c.recipient_sent_at) righe.push(riga(ICO_GC_EXP, tr("mk.gsSendOn"), gcDate(c.send_at)));
+              if (c.source === "purchase" && c.ship) righe.push(riga(ICO_GC_SEDE, tr("mk.gsPost"), esc([c.ship_address, [c.ship_zip, c.ship_city].filter(Boolean).join(" ")].filter(Boolean).join(", "))));
               const pagato = c.paid !== false;
               const badgePay = pagato
                 ? `<span class="gc-pay ok" title="${tr("ord.paid")}"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>`
@@ -2782,6 +2832,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
                 <div class="pop ${usabile ? "gc-clic" : "is-off"} ${pagato ? "" : "is-pending"}"${apri}>
                   ${badgePay}
                   <div class="pop-top"><div class="pop-title">${esc(c.code)}</div></div>
+                  ${c.source === "purchase" ? `<div class="gc-tag-online">${tr("mk.gsBought")}</div>` : ""}
                   <div class="gc-val">${gcEuro(c.balance_cents)}<span class="gc-val-sur">/ ${gcEuro(c.initial_cents)}</span></div>
                   ${righe.length ? `<div class="gc-lines">${righe.join("")}</div>` : ""}
                   ${tags.length ? `<div class="pop-meta">${tags.join("")}</div>` : ""}
@@ -2791,6 +2842,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
                       <span class="sw-lab">${tr("menu.active")}</span>
                     </span>
                     <button type="button" class="i-btn i-edit" data-edit="${c.id}" aria-label="${tr("common.edit")}">${ICO_PEN}</button>
+                    ${pagato && c.pay_token ? `<a class="i-btn" href="/api/bon-pdf?t=${esc(c.pay_token)}" target="_blank" rel="noopener" title="PDF" aria-label="PDF"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></a>` : ""}
                     <button type="button" class="i-btn i-del" data-del="${c.id}" aria-label="${tr("common.delete")}">${ICO_TRASH}</button>
                   </div>
                 </div>`;
@@ -2799,6 +2851,9 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
         }
 
         async function caricaGiftcards() {
+          // Il pallino verde di «Vente en ligne». Dopo un giro: al primo caricamento
+          // questa funzione parte prima che lo script arrivi al modulo.
+          setTimeout(() => void gcvModulo.carica(), 0);
           try {
             const res = await fetch("/api/admin/gift-cards", { headers });
             if (!res.ok) { toast(tr("mk.giftsLoadErr"), true); return; }
@@ -2929,6 +2984,119 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
         gsOverlay?.querySelectorAll("[data-md-close]").forEach((el) => {
           el.addEventListener("click", () => { gsOverlay.hidden = true; });
         });
+
+        /* ---------- Vente en ligne des bons (17/12/2026) ----------
+           Il modulo e la sua logica sono in comune con Réglages → Marketing
+           (`components/admin/GiftShopForm.astro`, `lib/admin/giftShopForm.ts`). */
+        const gcvOverlay = document.getElementById("gcv-overlay") as HTMLDivElement;
+        const gcvPunto = document.getElementById("gcv-punto") as HTMLSpanElement;
+        const gcvModulo = avviaModuloVendita({ tr, intestazioni: () => headers, stato: (on) => { gcvPunto.hidden = !on; } });
+        document.getElementById("gcv-apri")?.addEventListener("click", async () => {
+          if (!(await gcvModulo.carica())) { toast(tr("res.connErr"), true); return; }
+          gcvOverlay.hidden = false;
+        });
+        gcvOverlay?.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", () => { gcvOverlay.hidden = true; }));
+        document.getElementById("gcv-save")?.addEventListener("click", async () => {
+          if (!(await gcvModulo.salva())) return;
+          gcvOverlay.hidden = true;
+          toast(tr("mk.gsSaved"));
+        });
+
+        /* ---------- Scanner un bon (17/12/2026) ----------
+           La fotocamera legge il QR stampato sul buono (`/bon?c=CODICE`) o
+           un codice scritto; si apre «Utiliser le bon». BarcodeDetector dove
+           c'e' (Chrome, Android); altrove jsQR, caricato solo al primo uso. */
+        const gcsOverlay = document.getElementById("gcs-overlay") as HTMLDivElement;
+        const gcsVideo = document.getElementById("gcs-video") as HTMLVideoElement;
+        const gcsErr = document.getElementById("gcs-err") as HTMLParagraphElement;
+        const gcsCode = document.getElementById("gcs-code") as HTMLInputElement;
+        let gcsStream: MediaStream | null = null;
+        let gcsGiro = 0;
+        const gcsCodiceDa = (testo: string): string => {
+          const s = testo.trim();
+          try { const u = new URL(s); return (u.searchParams.get("c") ?? u.searchParams.get("bon") ?? "").trim(); } catch { return s; }
+        };
+        const gcsNorm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+        function gcsChiudi() {
+          gcsGiro++;
+          gcsStream?.getTracks().forEach((tr2) => tr2.stop());
+          gcsStream = null;
+          gcsVideo.srcObject = null;
+          gcsOverlay.hidden = true;
+        }
+        async function gcsApriBuono(testo: string) {
+          const code = gcsNorm(gcsCodiceDa(testo));
+          if (!code) return;
+          if (!giftCards.length) await caricaGiftcards();
+          const c = giftCards.find((x) => gcsNorm(x.code) === code);
+          if (!c) { gcsErr.textContent = tr("mk.gsScanUnknown"); return; }
+          const oggi = gcOggi();
+          if (!c.active || c.balance_cents <= 0 || c.paid === false || (c.expires_at && String(c.expires_at) < oggi)) {
+            gcsErr.textContent = `${c.code} — ${tr("mk.gsScanOff")}`;
+            return;
+          }
+          gcsChiudi();
+          gcApriUso(c.id);
+        }
+        async function gcsLeggi() {
+          const giro = ++gcsGiro;
+          type Rilevatore = { detect: (s: CanvasImageSource) => Promise<{ rawValue: string }[]> };
+          const BD = (window as unknown as { BarcodeDetector?: new (o: { formats: string[] }) => Rilevatore }).BarcodeDetector;
+          let rileva: (() => Promise<string>) | null = null;
+          if (BD) {
+            const d = new BD({ formats: ["qr_code"] });
+            rileva = async () => (await d.detect(gcsVideo))[0]?.rawValue ?? "";
+          } else {
+            const { default: jsQR } = await import("jsqr");
+            const tela = document.createElement("canvas");
+            const ctx = tela.getContext("2d", { willReadFrequently: true });
+            rileva = async () => {
+              const w = gcsVideo.videoWidth, h = gcsVideo.videoHeight;
+              if (!ctx || !w || !h) return "";
+              const s = Math.min(1, 640 / Math.max(w, h));
+              tela.width = Math.round(w * s); tela.height = Math.round(h * s);
+              ctx.drawImage(gcsVideo, 0, 0, tela.width, tela.height);
+              const img = ctx.getImageData(0, 0, tela.width, tela.height);
+              return jsQR(img.data, img.width, img.height)?.data ?? "";
+            };
+          }
+          while (giro === gcsGiro && !gcsOverlay.hidden) {
+            try {
+              const v = gcsVideo.readyState >= 2 ? await rileva() : "";
+              if (v) { await gcsApriBuono(v); if (gcsOverlay.hidden) return; }
+            } catch { /* fotogramma illeggibile: il prossimo */ }
+            await new Promise((r) => setTimeout(r, 180));
+          }
+        }
+        document.getElementById("gcs-apri")?.addEventListener("click", async () => {
+          gcsErr.textContent = "";
+          gcsCode.value = "";
+          gcsOverlay.hidden = false;
+          if (!giftCards.length) void caricaGiftcards();
+          try {
+            gcsStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+            gcsVideo.srcObject = gcsStream;
+            await gcsVideo.play();
+            void gcsLeggi();
+          } catch {
+            gcsErr.textContent = tr("mk.gsScanNoCam");
+            gcsCode.focus();
+          }
+        });
+        gcsOverlay?.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", gcsChiudi));
+        document.getElementById("gcs-ok")?.addEventListener("click", () => { gcsErr.textContent = ""; void gcsApriBuono(gcsCode.value); });
+        gcsCode?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); gcsErr.textContent = ""; void gcsApriBuono(gcsCode.value); } });
+        // Dal link del QR (`/bon?c=…` → «Utiliser ce bon») o da un altro punto dell'admin: `?bon=CODICE`.
+        (async () => {
+          const bon = new URLSearchParams(location.search).get("bon");
+          if (!bon) return;
+          document.querySelector<HTMLElement>('.mtab[data-tab="giftcards"]')?.click();
+          await caricaGiftcards();
+          gcsOverlay.hidden = false;
+          gcsCode.value = bon;
+          await gcsApriBuono(bon);
+          history.replaceState(null, "", location.pathname);
+        })();
 
         /* ---------- Relevé comptable (PDF) ---------- */
         const grOverlay = document.getElementById("gr-overlay") as HTMLDivElement;

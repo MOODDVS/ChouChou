@@ -1,0 +1,38 @@
+---
+/**
+ * IL BUONO REGALO IN VENDITA SUL SITO — `/bon-cadeau`, pagina del MOTORE
+ * (17/12/2026). Il corpo e' `BonCadeauModulo.astro`; la pagina intorno
+ * (testata col logo e le lingue, colori del pannello) e' `VetrinaPagina`.
+ *
+ * ⚠️ VESTITA DAL PANNELLO: colori dal tema dell'admin (`admin_theme`), logo,
+ * nome, lingue pubbliche. Le regole della vendita (importi, validita', posta)
+ * le scrive il ristoratore in Marketing → Bons cadeaux → «Vente en ligne».
+ * ⚠️ IL SITO DEL CLIENTE PUO' VESTIRLA COME SE', dal suo
+ * `src/pages/bon-cadeau.astro` (merge=ours), come la carta in foto:
+ *   - `fontTitoli` / `fontTesto`, `colori` (hex), lo slot `logo`;
+ * oppure mettere `BonCadeauModulo` dentro il SUO layout, con la sua testata e
+ * il suo piede (vedi il commento in cima al modulo).
+ * ⚠️ Una lingua per indirizzo: `?lang=en`. `noindex` quando la vendita e' spenta.
+ */
+import { ambitoPubblicoChiesto } from "../lib/admin/sede";
+import type { ChiaveColore } from "../lib/vetrinaStile";
+import { linguaVetrina } from "../lib/vetrinaLingua";
+import { leggiVendita } from "../lib/buoniOnline";
+import { venditaAperta } from "../lib/buoniVendita";
+import VetrinaPagina from "./VetrinaPagina.astro";
+import BonCadeauModulo from "./BonCadeauModulo.astro";
+
+interface Props {
+  fontTitoli?: string;
+  fontTesto?: string;
+  colori?: Partial<Record<ChiaveColore, string>>;
+}
+const TITOLO: Record<string, string> = { fr: "Bon cadeau", en: "Gift card", it: "Buono regalo", nl: "Cadeaubon", es: "Tarjeta regalo" };
+const ambito = await ambitoPubblicoChiesto(Astro.request);
+const { lang, lingue } = await linguaVetrina(ambito, Astro.url);
+const logoSito = Astro.slots.has("logo") ? await Astro.slots.render("logo") : "";
+const aperta = venditaAperta(await leggiVendita());
+---
+<VetrinaPagina ambito={ambito} lang={lang} lingue={lingue} titolo={TITOLO[lang]} noindex={!aperta} logoHtml={logoSito} {...Astro.props}>
+  <BonCadeauModulo lang={lang} logoHtml={logoSito} />
+</VetrinaPagina>

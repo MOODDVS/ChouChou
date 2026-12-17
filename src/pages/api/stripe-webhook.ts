@@ -7,6 +7,7 @@ import { aggiorna, tutteLeSedi, segretiDOgniSede } from "../../lib/admin/sede";
 import { supabaseAdmin } from "../../lib/db";
 import { confermaOrdinePagato } from "../../lib/confermaOrdine";
 import { segnaPagato } from "../../lib/contoServer";
+import { dopoPagamentoBuono } from "../../lib/buoniOnline";
 
 export const prerender = false;
 
@@ -83,13 +84,21 @@ export const POST: APIRoute = async ({ request }) => {
     // --- Buono regalo pagato con lien de paiement ---
     const giftId = session.metadata?.gift_card_id;
     if (giftId) {
-      const { error: eGift } = await supabaseAdmin
+      const { data: pagato, error: eGift } = await supabaseAdmin
         .from("gift_cards")
         .update({ paid: true, paid_at: new Date().toISOString() })
         .eq("id", giftId)
-        .eq("paid", false);
+        .eq("paid", false)
+        .select("id")
+        .maybeSingle();
       if (eGift) console.error("Errore aggiornamento bon cadeau:", eGift);
       else console.log(`Bon cadeau ${giftId} payé`);
+      // Comprato sul sito (17/12/2026): il buono parte da solo. Solo se la
+      // riga e' passata a pagata ADESSO — Stripe rimanda lo stesso evento, e
+      // il regalo non deve arrivare due volte. Le email non bloccano Stripe.
+      if (pagato) {
+        try { await dopoPagamentoBuono(giftId); } catch (e) { console.error("Email bon cadeau en ligne:", e); }
+      }
       return new Response(JSON.stringify({ received: true }), {
         status: 200,
         headers: { "Content-Type": "application/json" },

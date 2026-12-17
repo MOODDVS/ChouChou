@@ -1,0 +1,14 @@
+---
+/**
+ * IL SALDO DI UN BUONO REGALO (17/12/2026): ci porta il QR stampato sul
+ * buono (`/bon?c=CODICE`). Il corpo e' nel motore, `components/BonSaldo.astro`.
+ * Il sito puo' riscrivere questo file per vestirla come se' e dare il link
+ * delle sue prenotazioni:
+ *
+ *   <BonSaldo colori={{ … }} linkPrenota="/reservation"><Logo slot="logo" /></BonSaldo>
+ */
+import BonSaldo from "../components/BonSaldo.astro";
+
+export const prerender = false;
+---
+<BonSaldo />
