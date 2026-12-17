@@ -1,14 +1,23 @@
 ---
 /**
- * IL SALDO DI UN BUONO REGALO (17/12/2026): ci porta il QR stampato sul
- * buono (`/bon?c=CODICE`). Il corpo e' nel motore, `components/BonSaldo.astro`.
- * Il sito puo' riscrivere questo file per vestirla come se' e dare il link
- * delle sue prenotazioni:
- *
- *   <BonSaldo colori={{ … }} linkPrenota="/reservation"><Logo slot="logo" /></BonSaldo>
+ * IL SALDO DI UN BUONO REGALO (il QR stampato sul buono) (17/12/2026): il modulo del motore (`components/BonNelSito.astro`)
+ * dentro il layout del sito, con la sua testata e il suo piede.
+ * La lingua: quella del sito, o `?lang=`.
  */
-import BonSaldo from "../components/BonSaldo.astro";
+import Layout from "../layouts/Layout.astro";
+import BonNelSito from "../components/BonNelSito.astro";
+import { ambitoPubblicoChiesto } from "../lib/admin/sede";
+import { linguaVetrina } from "../lib/vetrinaLingua";
+import { titoloBon } from "../lib/bonTesti";
+import { CLIENT } from "../config/client";
 
 export const prerender = false;
+const { lang } = await linguaVetrina(await ambitoPubblicoChiesto(Astro.request), Astro.url);
+const { titolo, descrizione } = titoloBon("saldo", lang, CLIENT.nome);
 ---
-<BonSaldo />
+<Layout title={titolo} description={descrizione} noindex>
+  <section class="bon-pagina"><BonNelSito vista="saldo" lang={lang} linkPrenota="/reservation" /></section>
+</Layout>
+<style>
+  .bon-pagina { max-width: var(--maxw, 1440px); margin: 0 auto; padding: 5rem 1.5rem; }
+</style>
