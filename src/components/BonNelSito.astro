@@ -1,0 +1,83 @@
+---
+/**
+ * IL BUONO REGALO DENTRO IL SITO DI UN CLIENTE (17/12/2026): la vendita
+ * (`vista="acquisto"`, `/bon-cadeau`) o il saldo (`vista="saldo"`, `/bon`)
+ * con la testata e il piede del sito. Il sito lo mette nel suo layout:
+ *
+ *   <Sito lang={lang} titolo={…} descrizione={…}>
+ *     <section class="sz"><BonNelSito vista="acquisto" lang={lang} /></section>
+ *   </Sito>
+ *
+ * ⚠️ SI VESTE DAL SITO, NON DAL PANNELLO: il testo prende il colore della
+ * pagina (`currentColor`), le linee e i campi ne sono sfumature, i titoli
+ * il carattere dei titoli del sito (`--font-titoli` o `--font-title`). Dal
+ * pannello viene solo l'ACCENTO (`admin_theme.accent`). Un sito che vuole
+ * di piu' passa `colori` (hex), `fontTitoli`, `fontTesto`.
+ */
+import { ambitoPubblicoChiesto } from "../lib/admin/sede";
+import { brandPubblico } from "../lib/brandPubblico";
+import { coloreTema } from "../lib/brandRegole";
+import { stileVetrina, leggibile, type ChiaveColore } from "../lib/vetrinaStile";
+import { linguaVetrina } from "../lib/vetrinaLingua";
+import BonCadeauModulo from "./BonCadeauModulo.astro";
+import BonSaldoModulo from "./BonSaldoModulo.astro";
+
+interface Props {
+  vista: "acquisto" | "saldo";
+  lang?: string;
+  colori?: Partial<Record<ChiaveColore, string>>;
+  fontTitoli?: string;
+  fontTesto?: string;
+  linkPrenota?: string;
+}
+const { vista, colori, fontTitoli, fontTesto, linkPrenota } = Astro.props;
+const ambito = await ambitoPubblicoChiesto(Astro.request);
+const lang = Astro.props.lang ?? (await linguaVetrina(ambito, Astro.url)).lang;
+const brand = await brandPubblico(ambito);
+const logoHtml = Astro.slots.has("logo") ? await Astro.slots.render("logo") : "";
+
+const titoli = fontTitoli ?? "var(--font-titoli, var(--font-title, inherit))";
+const testo = fontTesto ?? "inherit";
+let stile: string;
+if (colori && Object.keys(colori).length) {
+  stile = stileVetrina(brand.tema, colori, titoli, testo).stile;
+} else {
+  const acc = coloreTema(brand.tema, "accent");
+  stile = [
+    "--sc-testo:currentColor",
+    "--sc-muto:color-mix(in srgb, currentColor 62%, transparent)",
+    "--sc-linea:color-mix(in srgb, currentColor 22%, transparent)",
+    "--sc-card:color-mix(in srgb, currentColor 6%, transparent)",
+    `--sc-accento:${acc}`,
+    `--sc-accento-testo:${acc}`,
+    `--sc-su-accento:${leggibile(acc, "#ffffff", "#111111")}`,
+    `--sc-titoli:${titoli}`,
+    `--sc-font:${testo}`,
+  ].join(";");
+}
+const neutro = !(colori && Object.keys(colori).length);
+---
+<div class:list={["bc-sito", { "bc-sito--neutro": neutro }]} style={stile}>
+  {vista === "acquisto"
+    ? <BonCadeauModulo lang={lang} logoHtml={logoHtml} />
+    : <BonSaldoModulo lang={lang} logoHtml={logoHtml} linkPrenota={linkPrenota} conTitolo />}
+</div>
+
+<style is:global>
+  .bc-sito { --sc-hd: var(--hd-h, 96px); max-width: 1240px; margin: 0 auto; text-align: left; }
+  .bc-sito .bc-griglia { padding-top: 0; }
+  .bc-sito .bs { padding-top: 0; }
+  /* Senza i colori del sito: campi, scelte e anteprima dalle sfumature del
+     testo della pagina e dall'accento. */
+  .bc-sito--neutro .bc-in, .bc-sito--neutro .bs-in { background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; color-scheme: light dark; }
+  .bc-sito--neutro .bc-seg input:checked + span { background: var(--sc-accento); border-color: var(--sc-accento); color: var(--sc-su-accento); }
+  .bc-sito--neutro .bc-chip { color: inherit; }
+  .bc-sito--neutro .bc-carta, .bc-sito--neutro .bs-carta {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--sc-accento) 92%, #fff), color-mix(in srgb, var(--sc-accento) 55%, #000) 80%);
+    border-color: transparent; color: var(--sc-su-accento);
+    --sc-muto: color-mix(in srgb, var(--sc-su-accento) 75%, transparent);
+  }
+  .bc-sito--neutro .bc-carta :is(.bc-carta-tipo, .bc-codice, .bc-carta-logo), .bc-sito--neutro .bs-carta :is(.bs-codice, .bs-logo) { color: var(--sc-su-accento); }
+  .bc-sito--neutro .bc-carta-giu b, .bc-sito--neutro .bc-carta-val { color: var(--sc-su-accento); }
+  .bc-sito--neutro .bc-carta::after, .bc-sito--neutro .bs-carta::after { border-color: color-mix(in srgb, var(--sc-su-accento) 35%, transparent); }
+</style>
