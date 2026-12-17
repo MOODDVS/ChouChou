@@ -24,6 +24,7 @@ import { leggiVendita } from "../lib/buoniOnline";
 import { venditaAperta } from "../lib/buoniVendita";
 import { giornoLocale } from "../lib/buoniRegole";
 import { fusoDi } from "../lib/fuso";
+import { nomeDelMarchio } from "../lib/marchioBuono";
 
 type Lingua = "fr" | "en" | "it" | "nl" | "es";
 interface Props {
@@ -159,7 +160,7 @@ let stripeOk = false;
 try { stripeOk = await pagamentoOnlineAttivo(ambito); } catch { /* resta chiusa */ }
 const aperta = venditaAperta(cfg) && stripeOk;
 const brand = await brandPubblico(ambito);
-const nome = brand.nome;
+const nome = await nomeDelMarchio(); // il buono e' del marchio, non della prima sede
 let oggi = new Date().toISOString().slice(0, 10);
 try { oggi = giornoLocale(new Date().toISOString(), await fusoDi(ambito)) || oggi; } catch { /* UTC */ }
 const fraUnAnno = (() => { const d = new Date(`${oggi}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 366); return d.toISOString().slice(0, 10); })();

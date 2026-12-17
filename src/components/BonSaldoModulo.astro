@@ -25,6 +25,7 @@ import { leggiVendita } from "../lib/buoniOnline";
 import { venditaAperta } from "../lib/buoniVendita";
 import { giornoLocale } from "../lib/buoniRegole";
 import { fusoDi } from "../lib/fuso";
+import { nomeDelMarchio, PERCORSO_BUONO } from "../lib/marchioBuono";
 import { brandPubblico } from "../lib/brandPubblico";
 import { urlConSede } from "../lib/sedeUrl";
 
@@ -51,6 +52,7 @@ const t = (k: string) => T[lang]?.[k] ?? T.fr[k];
 const euro = (c: number) => new Intl.NumberFormat(LOCALE[lang], { style: "currency", currency: "EUR", minimumFractionDigits: c % 100 ? 2 : 0 }).format(c / 100);
 const data = (d: string) => d.split("-").reverse().join("/");
 const brand = await brandPubblico(ambito);
+const nome = await nomeDelMarchio();
 const logoSito = Astro.props.logoHtml ?? (Astro.slots.has("logo") ? await Astro.slots.render("logo") : "");
 
 const chiesto = (Astro.url.searchParams.get("c") ?? "").trim().slice(0, 60);
@@ -95,7 +97,7 @@ const conLingua = (p: string) => urlConSede(`${p}${p.includes("?") ? "&" : "?"}l
         {Astro.props.conTitolo ? <h1 class="bs-h1">{t("titolo")}</h1> : <p class="bs-occhiello">{t("titolo")}</p>}
         <div class="bs-carta" data-stato={stato}>
           <div class="bs-su">
-            <span class="bs-logo">{logoSito ? <Fragment set:html={logoSito} /> : brand.logo ? <img src={brand.logo} alt={brand.nome} width="120" height="56" /> : brand.nome}</span>
+            <span class="bs-logo">{logoSito ? <Fragment set:html={logoSito} /> : brand.logo ? <img src={brand.logo} alt={nome} width="120" height="56" /> : nome}</span>
             {b && <span class="bs-codice">{t("codice")} · {b.code}</span>}
           </div>
           {stato === "ok" && b ? (
@@ -118,7 +120,7 @@ const conLingua = (p: string) => urlConSede(`${p}${p.includes("?") ? "&" : "?"}l
         <div class="bs-bottoni">
           {staff && b && <a class="bs-bt" href={`/admin/marketing?bon=${encodeURIComponent(b.code)}`}>{t("admin")}</a>}
           {Astro.props.linkPrenota && <a class={staff ? "bs-bt bs-bt--vuoto" : "bs-bt"} href={Astro.props.linkPrenota}>{t("prenota")}</a>}
-          {vendita && <a class="bs-bt bs-bt--vuoto" href={conLingua("/bon-cadeau")}>{t("offri")}</a>}
+          {vendita && <a class="bs-bt bs-bt--vuoto" href={conLingua(PERCORSO_BUONO)}>{t("offri")}</a>}
           <a class="bs-bt bs-bt--vuoto" href="/">{t("sito")}</a>
         </div>
       </>

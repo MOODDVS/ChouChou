@@ -7,9 +7,9 @@ import { validaAcquisto } from "../../lib/buoniVendita";
 import { leggiVendita } from "../../lib/buoniOnline";
 import { prefissoCodice, generaCodice } from "../../lib/codiceBuono";
 import { normalizzaCodice } from "../../lib/coupons";
-import { datiRistorante } from "../../lib/ristorante";
 import { creaCheckoutBon } from "../../lib/stripe";
 import { fusoDi } from "../../lib/fuso";
+import { nomeDelMarchio } from "../../lib/marchioBuono";
 
 export const prerender = false;
 
@@ -116,7 +116,7 @@ export const POST: APIRoute = async ({ request }) => {
     const site = String(import.meta.env.PUBLIC_SITE_URL ?? process.env.PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
     const pagina = ritornoSicuro(body.retour);
     try {
-      const nome = (await datiRistorante(ambito)).nome;
+      const nome = await nomeDelMarchio(); // del marchio: si spende in ogni punto
       const url = await creaCheckoutBon({
         ambito,
         giftCardId: data.id,
