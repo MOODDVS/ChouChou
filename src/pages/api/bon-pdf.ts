@@ -9,6 +9,7 @@ import { leggibile } from "../../lib/vetrinaStile";
 import { leggiVendita } from "../../lib/buoniOnline";
 import { disegnaBuono, vestitoDelSito, type ColoriBon } from "../../lib/bonPdf";
 import { linguaBon, orariCompatti, indirizzoSaldo } from "../../lib/bonPdfRegole";
+import { nomeDelMarchio } from "../../lib/marchioBuono";
 
 export const prerender = false;
 
@@ -81,7 +82,8 @@ export const GET: APIRoute = async ({ url }) => {
     langAdmin: langAdmin || "fr",
     condizioni: cfg.conditions,
     risto: {
-      nome: dati.nome, via: dati.via, cap: dati.cap, citta: dati.citta, indirizzo: dati.indirizzo,
+      // Il nome del MARCHIO (il buono vale ovunque), l'indirizzo del punto che l'ha venduto.
+      nome: await nomeDelMarchio(), via: dati.via, cap: dati.cap, citta: dati.citta, indirizzo: dati.indirizzo,
       tel: dati.tel, email: dati.email, sito, orari,
     },
     colori,

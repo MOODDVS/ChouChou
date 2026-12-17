@@ -11,12 +11,13 @@ import { adminT } from "../../i18n/admin";
 import { qrSvg } from "../../lib/qrSvg";
 import { indirizzoPubblico } from "../../lib/indirizzoPubblico";
 import { CONDIZIONI_BASE, linguaBon } from "../../lib/bonPdfRegole";
+import { PERCORSO_BUONO } from "../../lib/marchioBuono";
 
 const lang = await adminLang();
 const t = adminT(lang);
 // Il link della pagina pubblica e il suo QR: il buono e' del marchio, un
 // indirizzo solo, senza sede.
-const bonLink = `${indirizzoPubblico(Astro.request)}/bon-cadeau`;
+const bonLink = `${indirizzoPubblico(Astro.request)}${PERCORSO_BUONO}`;
 const bonQr = qrSvg(bonLink);
 // Le condizioni di base del retro del PDF, nella lingua dell'admin: il segnaposto.
 const condBase = CONDIZIONI_BASE[linguaBon(lang) || "fr"].join("\n");
