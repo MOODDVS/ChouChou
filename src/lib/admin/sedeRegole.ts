@@ -614,6 +614,9 @@ export const CLASSIFICA_CONFIG: Record<string, ApparCfg> = {
   // --- DEL MARCHIO --------------------------------------------------
   admin_lang: "marchio",         // la sceglie il super, vale per il pannello
   admin_theme: "marchio",
+  // La vendita dei buoni sul sito (17/12/2026): il buono e' del MARCHIO, si
+  // compra una volta e si spende in ogni punto. Le stesse regole per tutti.
+  gift_shop: "marchio",
   admin_features: "marchio",
   admin_pages_hidden: "marchio",
   admin_tabs_hidden: "marchio",

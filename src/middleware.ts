@@ -105,6 +105,8 @@ function regolaPer(path: string): Regola | null {
   if (path === "/api/reservation") return { bucket: "resa", max: 8, finestra: M };
   // Costano soldi / scrivono ordini
   if (path === "/api/checkout") return { bucket: "checkout", max: 10, finestra: M };
+  // La vendita dei buoni sul sito (17/12/2026): apre una sessione Stripe.
+  if (path === "/api/bon-cadeau") return { bucket: "checkout", max: 10, finestra: M };
   if (path === "/api/coupon") return { bucket: "coupon", max: 20, finestra: M };
   if (path === "/api/order-cancel" || path === "/api/newsletter-unsubscribe")
     return { bucket: "token", max: 15, finestra: M };

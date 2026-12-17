@@ -240,6 +240,7 @@ export const API_PAGINA: Record<string, string> = {
   "gift-cards": "marketing",
   "gift-cards-pdf": "marketing",
   "gift-cards-shop": "marketing",
+  "gift-shop": "marketing", // la vendita dei buoni sul sito (17/12/2026)
   // --- Assets -----------------------------------------------------------
   "images": "assets",
   // --- Stampa -----------------------------------------------------------

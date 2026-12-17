@@ -211,7 +211,16 @@ export async function creaCheckoutBon(opts: {
   /** Lingua della pagina da cui si compra. Assente = la lingua di base del
    *  sito, cioe' la radice: e' il comportamento che c'era prima. */
   lang?: string;
+  /** La pagina da cui si compra, con la sua lingua gia' dentro (es.
+   *  `/bon-cadeau?lang=en`): il buono comprato sul sito torna li', con
+   *  `merci=1` o `annule=1` (17/12/2026). Assente = `/order-confirm` e
+   *  `/order-cancel`, come prima. */
+  returnBase?: string;
+  /** L'email gia' scritta dal cliente: Stripe non la richiede. */
+  email?: string;
 }): Promise<string> {
+  const prefix = prefissoLingua(opts.lang, defaultLang);
+  const sep = opts.returnBase?.includes("?") ? "&" : "?";
   const voci: { name: string; amount: number }[] = [
     { name: `Bon cadeau ${opts.nomeRistorante} — ${opts.code}`, amount: opts.valueCents },
   ];
@@ -231,8 +240,9 @@ export async function creaCheckoutBon(opts: {
     // si ritrovava la conferma in francese. Senza `lang` il risultato e'
     // identico a prima — la radice — quindi per i clienti di oggi non
     // cambia niente finche' non gliela passano.
-    success_url: `${opts.siteUrl}${prefissoLingua(opts.lang, defaultLang)}/order-confirm?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${opts.siteUrl}${prefissoLingua(opts.lang, defaultLang)}/order-cancel`,
+    ...(opts.email ? { customer_email: opts.email } : {}),
+    success_url: `${opts.siteUrl}${opts.returnBase ? `${opts.returnBase}${sep}merci=1` : `${prefix}/order-confirm?session_id={CHECKOUT_SESSION_ID}`}`,
+    cancel_url: `${opts.siteUrl}${opts.returnBase ? `${opts.returnBase}${sep}annule=1` : `${prefix}/order-cancel`}`,
   });
   if (!session.url) throw new Error("Stripe non ha restituito un URL di checkout");
   return session.url;

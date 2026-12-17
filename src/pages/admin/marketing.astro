@@ -19,6 +19,8 @@ import "../../styles/datepicker.css";
 import { caricaBootAdmin } from "../../lib/admin/adminBoot";
 import { LINGUE_PUBBLICHE } from "../../lib/admin/superAdmin";
 import { SITE_PAGES } from "../../config/sitePages";
+import { qrSvg } from "../../lib/qrSvg";
+import { indirizzoPubblico } from "../../lib/indirizzoPubblico";
 
 const lang = await adminLang();
 const t = adminT(lang);
@@ -29,6 +31,11 @@ const pubLangsJson = JSON.stringify({
   labels: Object.fromEntries(LINGUE_PUBBLICHE.map((l) => [l.code, { label: l.label, flag: l.flag }])),
 }).replace(/</g, "\\u003c");
 const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
+// LA VENDITA DEI BUONI SUL SITO (17/12/2026): il link della pagina pubblica
+// `/bon-cadeau` e il suo QR, disegnato qui. Il buono e' del marchio: un
+// indirizzo solo, senza sede.
+const bonLink = `${indirizzoPubblico(Astro.request)}/bon-cadeau`;
+const bonQr = qrSvg(bonLink);
 ---
 
 <html lang={lang}>
@@ -132,6 +139,8 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
       .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
       /* La card usabile E' il bottone «Usa». Il contorno corallo al passaggio
          dice che si puo' toccare; quella non usabile resta inerte. */
+      /* Il buono comprato sul sito (17/12/2026): un'etichetta sotto il codice. */
+      #giftcards .gc-tag-online { margin: -0.2rem 0 0.6rem; font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-accent); }
       #giftcards .pop.gc-clic { cursor: pointer; transition: border-color 0.15s, transform 0.15s; }
       #giftcards .pop.gc-clic:hover { border-color: var(--c-accent); transform: translateY(-2px); }
       #giftcards .pop.gc-clic:focus-visible { outline: 2px solid var(--c-accent); outline-offset: 2px; }
@@ -236,6 +245,10 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
 
         <div id="tab-giftcards" style="display:none">
           <div class="actionsbar">
+            <button type="button" class="btn gcv-apri" id="gcv-apri">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" /></svg>
+              {t("mk.gsOnline")}<span class="gcv-punto" id="gcv-punto" hidden></span>
+            </button>
             <button type="button" class="btn" id="gc-shop">{t("mk.buyVouchers")}</button>
             <button type="button" class="btn" id="gc-report">{t("mk.gcReport")}</button>
           </div>
@@ -707,6 +720,88 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
         <button class="md-btn md-btn-primary" id="gc-save" type="button" hidden>{t("us.gen")}</button>
       </Fragment>
     </Modal>
+
+    <!-- Vente en ligne des bons (17/12/2026): le regole di /bon-cadeau -->
+    <Modal id="gcv-overlay" title={t("mk.gsTitle")} width="560px">
+      <div class="gcv-riga">
+        <div><span class="f-lab">{t("mk.gsOn")}</span><p class="f-hint">{t("mk.gsOnHint")}</p></div>
+        <span class="sw-wrap"><label class="switch"><input type="checkbox" id="gcv-on" /><span class="track"></span></label></span>
+      </div>
+      <p class="gcv-avviso" id="gcv-nostripe" hidden>{t("mk.gsNoStripe")}</p>
+      <label class="f-lab gcv-lab" for="gcv-link">{t("mk.gsLink")}</label>
+      <div class="gcv-link">
+        <input class="f-input" id="gcv-link" readonly value={bonLink} />
+        <button type="button" class="btn" id="gcv-copia">{t("common.copy")}</button>
+        <button type="button" class="btn" id="gcv-qr-btn" aria-expanded="false">QR</button>
+      </div>
+      <div class="gcv-qr" id="gcv-qr" hidden>
+        <div class="gcv-qr-img" set:html={bonQr} />
+        <p class="f-hint">{t("mk.gsQrHint")}</p>
+        <a class="btn" href={bonLink} target="_blank" rel="noopener">{t("mk.gsOpen")}</a>
+      </div>
+
+      <label class="f-lab gcv-lab">{t("mk.gsAmounts")}</label>
+      <div class="picks" id="gcv-importi"></div>
+      <div class="gcv-aggiungi" id="gcv-agg-box" hidden>
+        <input type="number" class="f-input" id="gcv-agg" min="1" step="1" placeholder="€" />
+        <button type="button" class="btn" id="gcv-agg-ok">{t("mk.gsAdd")}</button>
+      </div>
+
+      <div class="gcv-riga">
+        <div><span class="f-lab">{t("mk.gsFree")}</span><p class="f-hint">{t("mk.gsFreeHint")}</p></div>
+        <span class="sw-wrap"><label class="switch"><input type="checkbox" id="gcv-free" /><span class="track"></span></label></span>
+      </div>
+      <div class="f-row" id="gcv-free-box">
+        <input type="number" class="f-input" id="gcv-min" min="1" step="1" placeholder={t("mk.gsMin")} aria-label={t("mk.gsMin")} />
+        <input type="number" class="f-input" id="gcv-max" min="1" step="1" placeholder={t("mk.gsMax")} aria-label={t("mk.gsMax")} />
+      </div>
+
+      <label class="f-lab gcv-lab">{t("mk.gsValidity")}</label>
+      <div class="picks" id="gcv-mesi">
+        <span class="pick" data-m="0">{t("mk.gsNoLimit")}</span>
+        <span class="pick" data-m="6">{t("mk.gs6")}</span>
+        <span class="pick" data-m="12">{t("mk.gs12")}</span>
+        <span class="pick" data-m="24">{t("mk.gs24")}</span>
+      </div>
+
+      <label class="f-lab gcv-lab">{t("mk.gsDelivery")}</label>
+      <p class="f-hint">{t("mk.gsDeliveryHint")}</p>
+      <div class="gcv-riga">
+        <div><span class="f-lab">{t("mk.gsShip")}</span><p class="f-hint">{t("mk.gsShipHint")}</p></div>
+        <span class="sw-wrap"><label class="switch"><input type="checkbox" id="gcv-ship" /><span class="track"></span></label></span>
+      </div>
+      <div id="gcv-ship-box">
+        <input type="number" class="f-input" id="gcv-ship-fee" min="0" step="0.01" placeholder={t("mk.gsShipFee")} aria-label={t("mk.gsShipFee")} />
+      </div>
+
+      <Fragment slot="foot">
+        <span class="m-err" id="gcv-err"></span>
+        <button class="md-btn" type="button" data-md-close>{t("common.cancel")}</button>
+        <button class="md-btn md-btn-primary" id="gcv-save" type="button">{t("common.save")}</button>
+      </Fragment>
+    </Modal>
+    <style>
+      .gcv-apri { display: inline-flex; align-items: center; gap: 0.45rem; }
+      .gcv-apri svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+      .gcv-punto { width: 8px; height: 8px; margin-left: 0.2rem; border-radius: 50%; background: var(--c-ok); }
+      .gcv-riga { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; margin-top: 1.1rem; }
+      .gcv-riga .f-lab { margin: 0; }
+      label.f-lab.gcv-lab { display: block; margin-top: 1.3rem; }
+      .gcv-riga .f-hint { margin: 0.2rem 0 0; }
+      .gcv-link, .gcv-aggiungi { display: flex; gap: 0.5rem; align-items: center; }
+      .gcv-link .f-input, .gcv-aggiungi .f-input { flex: 1; min-width: 0; margin: 0; }
+      .gcv-link .btn, .gcv-aggiungi .btn { flex: none; }
+      .gcv-aggiungi { margin-top: 0.6rem; max-width: 260px; }
+      .gcv-qr { margin-top: 0.8rem; display: grid; justify-items: center; gap: 0.6rem; text-align: center; }
+      .gcv-qr-img { width: min(200px, 60vw); padding: 10px; background: #fff; border-radius: 8px; }
+      .gcv-qr-img :global(svg) { display: block; width: 100%; height: auto; }
+      .gcv-avviso { margin: 0.8rem 0 0; padding: 0.7rem 0.9rem; border: 1px solid color-mix(in srgb, var(--c-accent) 50%, transparent); border-radius: 10px; font-size: 0.85rem; }
+      #gcv-importi .pick[data-x] { padding-right: 0.5rem; }
+      #gcv-importi .pick .gcv-x { margin-left: 0.5rem; opacity: 0.6; cursor: pointer; }
+      #gcv-importi .gcv-piu { border-style: dashed; }
+      #gcv-free-box, #gcv-ship-box { margin-top: 0.5rem; }
+      #gcv-ship-box .f-input { max-width: 200px; }
+    </style>
 
     <!-- Modale bon cadeau : utilisation manuelle (salle) -->
     <Modal id="gc-use-overlay" title={t("mk.useVoucher")} width="420px">
@@ -2657,6 +2752,8 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
           sender_lang?: string | null; recipient_lang?: string | null;
           ship?: boolean; ship_address?: string | null; ship_zip?: string | null;
           ship_city?: string | null; ship_country?: string | null; shipping_cents?: number | null;
+          // Comprato sul sito (17/12/2026) e il giorno in cui parte per il destinatario.
+          source?: string | null; send_at?: string | null; recipient_sent_at?: string | null;
         }
         const gcConto = document.getElementById("gc-conto") as HTMLParagraphElement;
         // Il conto fra le societa': quanto ha incassato e quanto ha servito
@@ -2748,6 +2845,9 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
               // resta spendibile ovunque — questa riga non e' un vincolo, e'
               // un fatto contabile.
               if (c.sold_at_name) righe.push(riga(ICO_GC_SEDE, tr("mk.gcSoldAt"), esc(c.sold_at_name)));
+              // Comprato sul sito con un giorno d'invio, non ancora partito.
+              if (c.send_at && !c.recipient_sent_at) righe.push(riga(ICO_GC_EXP, tr("mk.gsSendOn"), gcDate(c.send_at)));
+              if (c.source === "purchase" && c.ship) righe.push(riga(ICO_GC_SEDE, tr("mk.gsPost"), esc([c.ship_address, [c.ship_zip, c.ship_city].filter(Boolean).join(" ")].filter(Boolean).join(", "))));
               const pagato = c.paid !== false;
               const badgePay = pagato
                 ? `<span class="gc-pay ok" title="${tr("ord.paid")}"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></span>`
@@ -2782,6 +2882,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
                 <div class="pop ${usabile ? "gc-clic" : "is-off"} ${pagato ? "" : "is-pending"}"${apri}>
                   ${badgePay}
                   <div class="pop-top"><div class="pop-title">${esc(c.code)}</div></div>
+                  ${c.source === "purchase" ? `<div class="gc-tag-online">${tr("mk.gsBought")}</div>` : ""}
                   <div class="gc-val">${gcEuro(c.balance_cents)}<span class="gc-val-sur">/ ${gcEuro(c.initial_cents)}</span></div>
                   ${righe.length ? `<div class="gc-lines">${righe.join("")}</div>` : ""}
                   ${tags.length ? `<div class="pop-meta">${tags.join("")}</div>` : ""}
@@ -2799,6 +2900,7 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
         }
 
         async function caricaGiftcards() {
+          void gcvCarica();
           try {
             const res = await fetch("/api/admin/gift-cards", { headers });
             if (!res.ok) { toast(tr("mk.giftsLoadErr"), true); return; }
@@ -2928,6 +3030,150 @@ const sitePagesJson = JSON.stringify(SITE_PAGES).replace(/</g, "\\u003c");
         // Chiusura: le ancore del guscio condiviso (sfondo, ×, Annulla).
         gsOverlay?.querySelectorAll("[data-md-close]").forEach((el) => {
           el.addEventListener("click", () => { gsOverlay.hidden = true; });
+        });
+
+        /* ---------- Vente en ligne des bons (17/12/2026) ----------
+           Le regole della pagina pubblica /bon-cadeau: una chiave sola,
+           `gift_shop`, letta e scritta da /api/admin/gift-shop. Il server la
+           ripulisce (buoniVendita.ts): qui si sceglie e basta. */
+        interface ConfigVendita { on: boolean; amounts: number[]; free: boolean; min: number; max: number; months: number; ship: boolean; ship_cents: number }
+        const gcvOverlay = document.getElementById("gcv-overlay") as HTMLDivElement;
+        const gcvPunto = document.getElementById("gcv-punto") as HTMLSpanElement;
+        const gcvImporti = document.getElementById("gcv-importi") as HTMLDivElement;
+        const gcvAggBox = document.getElementById("gcv-agg-box") as HTMLDivElement;
+        const gcvAgg = document.getElementById("gcv-agg") as HTMLInputElement;
+        const gcvOn = document.getElementById("gcv-on") as HTMLInputElement;
+        const gcvFree = document.getElementById("gcv-free") as HTMLInputElement;
+        const gcvMin = document.getElementById("gcv-min") as HTMLInputElement;
+        const gcvMax = document.getElementById("gcv-max") as HTMLInputElement;
+        const gcvShip = document.getElementById("gcv-ship") as HTMLInputElement;
+        const gcvFee = document.getElementById("gcv-ship-fee") as HTMLInputElement;
+        const gcvMesi = document.getElementById("gcv-mesi") as HTMLDivElement;
+        const gcvErr = document.getElementById("gcv-err") as HTMLSpanElement;
+        const gcvQr = document.getElementById("gcv-qr") as HTMLDivElement;
+        const GCV_BASE = [2500, 5000, 7500, 10000, 15000, 20000];
+        let gcvCfg: ConfigVendita | null = null;
+        let gcvScelti = new Set<number>();
+        let gcvExtra: number[] = [];
+        const gcvEuro = (c: number) => (c % 100 ? (c / 100).toFixed(2).replace(".", ",") : String(c / 100)) + " €";
+        const gcvNum = (v: string) => { const n = parseFloat(String(v).replace(",", ".")); return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0; };
+
+        async function gcvCarica(): Promise<ConfigVendita | null> {
+          try {
+            const r = await fetch("/api/admin/gift-shop", { headers });
+            if (!r.ok) return null;
+            const j = (await r.json()) as { config: ConfigVendita; stripe: boolean };
+            gcvCfg = j.config;
+            gcvPunto.hidden = !j.config.on;
+            (document.getElementById("gcv-nostripe") as HTMLElement).hidden = j.stripe;
+            return j.config;
+          } catch { return null; }
+        }
+        function gcvRenderImporti() {
+          const tutti = [...new Set([...GCV_BASE, ...gcvExtra, ...gcvScelti])].sort((a, b) => a - b);
+          gcvImporti.innerHTML = tutti.map((c) => {
+            const extra = !GCV_BASE.includes(c);
+            return `<span class="pick${gcvScelti.has(c) ? " is-on" : ""}" data-c="${c}"${extra ? " data-x" : ""}>${gcvEuro(c)}${extra ? `<span class="gcv-x" data-togli="${c}" aria-hidden="true">×</span>` : ""}</span>`;
+          }).join("") + `<span class="pick gcv-piu" data-piu>+ ${esc(tr("mk.gsAddAmount"))}</span>`;
+        }
+        function gcvRiempi(c: ConfigVendita) {
+          gcvOn.checked = c.on;
+          gcvScelti = new Set(c.amounts);
+          gcvExtra = c.amounts.filter((x) => !GCV_BASE.includes(x));
+          gcvRenderImporti();
+          gcvFree.checked = c.free;
+          gcvMin.value = c.min ? String(c.min / 100) : "";
+          gcvMax.value = c.max ? String(c.max / 100) : "";
+          gcvMesi.querySelectorAll<HTMLElement>(".pick").forEach((p) => p.classList.toggle("is-on", Number(p.dataset.m) === c.months));
+          gcvShip.checked = c.ship;
+          gcvFee.value = (c.ship_cents / 100).toFixed(2);
+          gcvAggiornaBox();
+        }
+        function gcvAggiornaBox() {
+          (document.getElementById("gcv-free-box") as HTMLElement).hidden = !gcvFree.checked;
+          (document.getElementById("gcv-ship-box") as HTMLElement).hidden = !gcvShip.checked;
+        }
+        document.getElementById("gcv-apri")?.addEventListener("click", async () => {
+          gcvErr.textContent = "";
+          gcvQr.hidden = true;
+          gcvAggBox.hidden = true;
+          const c = gcvCfg ?? (await gcvCarica());
+          if (!c) { toast(tr("res.connErr"), true); return; }
+          gcvRiempi(c);
+          gcvOverlay.hidden = false;
+        });
+        gcvOverlay?.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", () => { gcvOverlay.hidden = true; }));
+        gcvFree?.addEventListener("change", gcvAggiornaBox);
+        gcvShip?.addEventListener("change", gcvAggiornaBox);
+        gcvMesi?.addEventListener("click", (e) => {
+          const p = (e.target as HTMLElement).closest<HTMLElement>(".pick");
+          if (!p) return;
+          gcvMesi.querySelectorAll(".pick").forEach((x) => x.classList.toggle("is-on", x === p));
+        });
+        gcvImporti?.addEventListener("click", (e) => {
+          const el = e.target as HTMLElement;
+          const togli = el.closest<HTMLElement>("[data-togli]");
+          if (togli) {
+            const c = Number(togli.dataset.togli);
+            gcvExtra = gcvExtra.filter((x) => x !== c);
+            gcvScelti.delete(c);
+            gcvRenderImporti();
+            return;
+          }
+          if (el.closest("[data-piu]")) { gcvAggBox.hidden = false; gcvAgg.focus(); return; }
+          const p = el.closest<HTMLElement>("[data-c]");
+          if (!p) return;
+          const c = Number(p.dataset.c);
+          if (gcvScelti.has(c)) gcvScelti.delete(c); else gcvScelti.add(c);
+          p.classList.toggle("is-on", gcvScelti.has(c));
+        });
+        const gcvAggiungi = () => {
+          const c = gcvNum(gcvAgg.value);
+          if (!c) return;
+          if (!GCV_BASE.includes(c) && !gcvExtra.includes(c)) gcvExtra.push(c);
+          gcvScelti.add(c);
+          gcvAgg.value = "";
+          gcvAggBox.hidden = true;
+          gcvRenderImporti();
+        };
+        document.getElementById("gcv-agg-ok")?.addEventListener("click", gcvAggiungi);
+        gcvAgg?.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); gcvAggiungi(); } });
+        document.getElementById("gcv-qr-btn")?.addEventListener("click", (e) => {
+          gcvQr.hidden = !gcvQr.hidden;
+          (e.currentTarget as HTMLElement).setAttribute("aria-expanded", String(!gcvQr.hidden));
+        });
+        const gcvCopia = document.getElementById("gcv-copia") as HTMLButtonElement | null;
+        gcvCopia?.addEventListener("click", async () => {
+          const testo = gcvCopia.textContent ?? "";
+          try {
+            await navigator.clipboard.writeText((document.getElementById("gcv-link") as HTMLInputElement).value);
+            gcvCopia.textContent = "✓";
+            setTimeout(() => { gcvCopia.textContent = testo; }, 1500);
+          } catch { (document.getElementById("gcv-link") as HTMLInputElement).select(); }
+        });
+        document.getElementById("gcv-save")?.addEventListener("click", async () => {
+          gcvErr.textContent = "";
+          const mese = gcvMesi.querySelector<HTMLElement>(".pick.is-on");
+          const config: ConfigVendita = {
+            on: gcvOn.checked,
+            amounts: [...gcvScelti].sort((a, b) => a - b),
+            free: gcvFree.checked,
+            min: gcvNum(gcvMin.value),
+            max: gcvNum(gcvMax.value),
+            months: Number(mese?.dataset.m ?? 12),
+            ship: gcvShip.checked,
+            ship_cents: Math.round((parseFloat(gcvFee.value.replace(",", ".")) || 0) * 100),
+          };
+          if (config.on && !config.amounts.length && !config.free) { gcvErr.textContent = tr("mk.gsNeedAmount"); return; }
+          try {
+            const r = await fetch("/api/admin/gift-shop", { method: "PUT", headers: { ...headers, "Content-Type": "application/json" }, body: JSON.stringify({ config }) });
+            const j = (await r.json().catch(() => ({}))) as { config?: ConfigVendita; error?: string };
+            if (!r.ok || !j.config) { gcvErr.textContent = j.error ?? tr("common.saveErr"); return; }
+            gcvCfg = j.config;
+            gcvPunto.hidden = !j.config.on;
+            gcvOverlay.hidden = true;
+            toast(tr("mk.gsSaved"));
+          } catch { gcvErr.textContent = tr("res.connErr"); }
         });
 
         /* ---------- Relevé comptable (PDF) ---------- */

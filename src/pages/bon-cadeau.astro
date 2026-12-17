@@ -1,0 +1,18 @@
+---
+/**
+ * IL BUONO REGALO IN VENDITA SUL SITO (17/12/2026): il corpo e' nel motore,
+ * `components/BonCadeau.astro` (colori, logo e lingue dal pannello; le
+ * regole della vendita da Marketing → Bons cadeaux → «Vente en ligne»).
+ * Il sito di un cliente puo' riscrivere QUESTO file per vestirla come se':
+ *
+ *   <BonCadeau fontTitoli="var(--font-...)" fontTesto="var(--font-...)" colori={{ … }}>
+ *     <Logo slot="logo" />
+ *   </BonCadeau>
+ *
+ * oppure mettere `BonCadeauModulo` dentro il suo layout (testata e piede del sito).
+ */
+import BonCadeau from "../components/BonCadeau.astro";
+
+export const prerender = false;
+---
+<BonCadeau />
