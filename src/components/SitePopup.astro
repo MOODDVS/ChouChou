@@ -67,6 +67,8 @@ const btn2 = pop?.btn2_label && pop?.btn2_url ? { label: pop.btn2_label, url: lo
 )}
 
 <style>
+  /* ⚠️ Con un ripiego (20/12/2026): un sito che non ha le variabili
+     dell'admin (BROS) aveva il riquadro trasparente e il testo sopra la home. */
   .sitepop {
     position: fixed;
     inset: 0;
@@ -99,7 +101,7 @@ const btn2 = pop?.btn2_label && pop?.btn2_url ? { label: pop.btn2_label, url: lo
     width: min(480px, 100%);
     max-height: calc(100dvh - 32px);
     overflow-y: auto;
-    background: var(--c-bg);
+    background: var(--c-bg, #ffffff);
     border: 1px solid rgba(255, 255, 255, 0.14);
     border-radius: 16px;
     box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
@@ -158,14 +160,14 @@ const btn2 = pop?.btn2_label && pop?.btn2_url ? { label: pop.btn2_label, url: lo
     font-weight: 400;
     font-size: 1.6rem;
     line-height: 1.2;
-    color: var(--c-accent);
+    color: var(--c-accent, #cb534d);
     margin: 0 0 0.8rem;
   }
   .sitepop__text {
     font-family: var(--font-body);
     font-size: 0.98rem;
     line-height: 1.65;
-    color: var(--c-text);
+    color: var(--c-text, #222222);
     margin: 0;
     white-space: pre-line;
   }
@@ -193,17 +195,17 @@ const btn2 = pop?.btn2_label && pop?.btn2_url ? { label: pop.btn2_label, url: lo
   }
   .sitepop__btn:hover { transform: scale(0.97); }
   .sitepop__btn--solid {
-    background: var(--c-accent);
-    color: var(--c-bg);
-    border: 1px solid var(--c-accent);
+    background: var(--c-accent, #cb534d);
+    color: var(--c-bg, #ffffff);
+    border: 1px solid var(--c-accent, #cb534d);
   }
-  .sitepop__btn--solid:hover { background: #fff; border-color: #fff; color: var(--c-bg); }
+  .sitepop__btn--solid:hover { background: #fff; border-color: #fff; color: var(--c-bg, #ffffff); }
   .sitepop__btn--outline {
     background: transparent;
-    color: var(--c-text);
+    color: var(--c-text, #222222);
     border: 1px solid rgba(255, 255, 255, 0.5);
   }
-  .sitepop__btn--outline:hover { background: #fff; border-color: #fff; color: var(--c-bg); }
+  .sitepop__btn--outline:hover { background: #fff; border-color: #fff; color: var(--c-bg, #ffffff); }
 </style>
 
 <script>
