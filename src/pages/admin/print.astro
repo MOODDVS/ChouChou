@@ -83,7 +83,7 @@ const prodotti = catalogo
             {prodotti.map((p) => (
               <article class="pcard" data-name={p.label}>
                 {p.haPagina ? (
-                  <div class="pcard-cover pbtn-preview" data-route={p.route} role="button" tabindex="0" aria-label={t("print.card.preview")}>
+                  <div class="pcard-cover palco-stampa pbtn-preview" data-route={p.route} role="button" tabindex="0" aria-label={t("print.card.preview")}>
                     <iframe src={p.route} title={p.label} loading="lazy" tabindex="-1"></iframe>
                     <span class="pcard-zoom" aria-hidden="true">
                       <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
@@ -144,7 +144,7 @@ const prodotti = catalogo
             <button type="button" class="pbtn pbtn-primary" id="pmodal-dl" aria-label={t("print.card.download")}><svg class="pbtn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>PDF</button>
             <button type="button" class="pbtn pbtn-ghost" data-close>{t("common.close")}</button>
           </div>
-          <iframe id="pmodal-frame" title={t("print.card.preview")}></iframe>
+          <iframe id="pmodal-frame" class="palco-stampa" title={t("print.card.preview")}></iframe>
         </div>
       </div>
     </div>
@@ -162,7 +162,14 @@ const prodotti = catalogo
          stringe, la traccia resta 320 e la griglia esce dallo schermo. */
       .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 0.9rem; align-items: stretch; }
       .pcard { border: 1px solid var(--c-line); border-radius: 14px; background: var(--c-card); overflow: hidden; display: flex; flex-direction: column; }
-      .pcard-cover { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #fff; cursor: pointer; display: block; }
+      /* IL PALCO DELLE ANTEPRIME (21/12/2026). Ogni pagina di stampa del sito
+         si da' il SUO fondo per lo schermo (grigio #777, beige, bianco…) e nelle
+         card si vedevano quattro fondi diversi. Lo script toglie il fondo dello
+         schermo dentro l'iframe (vedi `palco()`), e il fondo lo da' questa
+         classe, uguale per tutte, nelle card e nel modale. Solo allo schermo:
+         la stampa resta quella della pagina. */
+      .palco-stampa { background: color-mix(in srgb, var(--c-text) 7%, var(--c-card)); }
+      .pcard-cover { position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; cursor: pointer; display: block; }
       /* overflow:hidden sostituisce l'attributo scrolling="no", deprecato. */
       .pcard-cover iframe { position: absolute; top: 0; left: 0; width: 1240px; height: 882px; border: 0; overflow: hidden; transform-origin: top left; pointer-events: none; }
       .pcard-cover .pcard-zoom { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; opacity: 0; background: rgba(0, 0, 0, 0.15); transition: opacity 0.15s; }
@@ -201,7 +208,7 @@ const prodotti = catalogo
       .pmodal-title { font-family: var(--font-title); font-size: 1.05rem; letter-spacing: 0.03em; color: var(--c-text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .pmodal-head .pbtn { flex: 0 0 auto; }
       .pmodal-sp { flex: 1; }
-      #pmodal-frame { flex: 1; width: 100%; border: 0; background: #fff; }
+      #pmodal-frame { flex: 1; width: 100%; border: 0; }
 
       .pbanner { border-radius: 10px; padding: 0.7rem 1rem; margin-bottom: 1.2rem; font-size: 0.9rem; }
       .pbanner.ok { background: color-mix(in srgb, #2e9e5b 15%, transparent); color: #2e9e5b; border: 1px solid color-mix(in srgb, #2e9e5b 40%, transparent); }
@@ -282,6 +289,23 @@ const prodotti = catalogo
           const nome = card?.dataset.name || "";
           if (!route) return;
           apri(route, nome, btn.classList.contains("pbtn-dl"));
+        });
+        // Il palco: dentro ogni anteprima (stesso sito, quindi si puo') il fondo
+        // che la pagina si da' per lo schermo diventa trasparente, e si vede
+        // quello di `.palco-stampa`. Solo `@media screen`: la stampa non cambia.
+        function palco(fr: HTMLIFrameElement) {
+          try {
+            const d = fr.contentDocument;
+            if (!d?.head || d.getElementById("palco-stampa")) return;
+            const s = d.createElement("style");
+            s.id = "palco-stampa";
+            s.textContent = "@media screen { html, body { background: transparent !important; } }";
+            d.head.appendChild(s);
+          } catch { /* un'altra origine: resta il suo fondo */ }
+        }
+        document.querySelectorAll<HTMLIFrameElement>("iframe.palco-stampa, .palco-stampa iframe").forEach((fr) => {
+          fr.addEventListener("load", () => palco(fr));
+          if (fr.contentDocument?.readyState === "complete") palco(fr);
         });
         // Miniature: scala l'iframe della pagina di stampa dentro la card.
         const PREV_W = 1240;
