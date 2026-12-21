@@ -13,6 +13,8 @@
  *     "logo": "/SVG/logo-oro.svg", "logoRetro": "/SVG/logo-oro.svg",
  *     "font": { "titoli": "titoli.ttf", "testo": "testo.ttf",
  *               "testoBold": "testo-bold.ttf", "corsivo": "corsivo.ttf" } }
+ * (+ "foto": "/images/…/sala.webp" — solo per il buono DA COMPILARE,
+ *   `/print/bon-cadeau`: la foto sotto il colore, 21/12/2026.)
  * I font stanno accanto, in `public/bon/` (TTF o OTF statici). Senza il
  * file: i colori del tema dell'admin, il logo del pannello, Helvetica e
  * Times — il buono esce lo stesso, coi colori del ristorante.
