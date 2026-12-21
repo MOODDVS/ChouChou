@@ -1,0 +1,13 @@
+/*
+ * IL BUONO DA COMPILARE DI COMPTOIR CHOUCHOU (21/12/2026) — Admin → Print.
+ * Si carica DOPO gli stili del motore (`/print/bon-cadeau`): qui solo cio'
+ * che e' di ChouChou. Il resto (modulo a righe, tagliando magenta, foto
+ * leggera, niente cornice, logo, colori) sta in `bon.json`.
+ */
+/* Il fronte bianco pieno, senza la sfumatura del motore. */
+.fronte, .fronte.con-foto { background: #ffffff; }
+/* Caselle bianche col bordo sottile e vero; quelle dei nomi e del numero un po' piu' alte. */
+.w, .data i, .ck i { box-shadow: none; border: 0.2mm solid rgba(0, 0, 0, 0.14); }
+.w { height: 5.6mm; }
+/* Sul retro bianco il magenta pieno: scurito dal motore diventava un rosa sporco. */
+.info dt, .rtit small, .uso b, .cond li::before { color: #ed2289; }

@@ -1,0 +1,24 @@
+{
+  "colori": {
+    "fondo": "#ffffff",
+    "pannello": "#f1efea",
+    "accento": "#ed2289",
+    "testo": "#353c4e",
+    "muto": "#8a8f9b",
+    "tagliando": "#ed2289",
+    "campo": "#ffffff"
+  },
+  "logo": "/SVG/chouchou-bon-navy.svg",
+  "logoAltezza": 17,
+  "logoRetro": "/SVG/chouchou-bon-navy.svg",
+  "font": {
+    "titoli": "titoli.ttf",
+    "testo": "testo.ttf",
+    "testoBold": "testo-bold.ttf",
+    "corsivo": "corsivo.ttf"
+  },
+  "modulo": "righe",
+  "cornice": false,
+  "fotoTagliando": "/chouchou-restaurant.webp",
+  "restohub": "scuro"
+}
