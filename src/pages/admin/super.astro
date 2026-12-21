@@ -3420,7 +3420,10 @@ const prI18n = {
           // Nasce nascosto e senza prezzi, come i prodotti del seed: l'API
           // rifiuta un prodotto visibile senza nemmeno una quantita'.
           sync();
-          catalogo.push({ slug, label: slug, route, visible: false, meta: {}, tiers: [] });
+          // Una pagina che il motore conosce (il buono da compilare) arriva col
+          // suo nome e le sue caratteristiche; le altre col nome del file.
+          const base = defaults.find((d: any) => d.slug === slug);
+          catalogo.push({ slug, label: base?.label || slug, route, visible: false, meta: { ...(base?.meta || {}) }, tiers: [] });
           ricalcola();
           render();
           renderTrovate();

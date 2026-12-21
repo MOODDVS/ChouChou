@@ -10,6 +10,7 @@ import {
 } from "../src/lib/bonStampaRegole.ts";
 import { LINGUE_BON } from "../src/lib/bonPdfRegole.ts";
 import { derivaPagine } from "../src/lib/admin/printRegole.ts";
+import { PRINT_DEFAULTS } from "../src/config/printCatalog.ts";
 
 test("un buono per foglio: 210 × 99 mm al taglio, 3 mm di abbondanza", () => {
   assert.deepEqual({ ...TAGLIO }, { w: 210, h: 99, abbondanza: 3 });
@@ -54,8 +55,12 @@ test("chiaro(): il retro usa il fondo del marchio solo se e' scuro", () => {
   assert.equal(chiaro("non un colore"), false);
 });
 
-test("la pagina del motore non diventa una «pagina nuova» del catalogo", () => {
-  assert.deepEqual(derivaPagine(["/src/pages/print/bon-cadeau.astro", "/src/pages/print/menu.astro"]).map((p) => p.slug), ["menu"]);
+test("il super admin la trova fra le pagine e la aggiunge col suo nome", () => {
+  assert.deepEqual(derivaPagine(["/src/pages/print/bon-cadeau.astro"]).map((p) => p.route), ["/print/bon-cadeau"]);
+  const b = PRINT_DEFAULTS.find((p) => p.slug === "bon-cadeau");
+  assert.equal(b?.route, "/print/bon-cadeau");
+  assert.equal(b?.visible, false);
+  assert.ok(b?.label && b.meta.format);
 });
 
 test("la pagina: formato di stampa, segni di taglio, foto in multiply su un'immagine", () => {
@@ -65,7 +70,4 @@ test("la pagina: formato di stampa, segni di taglio, foto in multiply su un'imma
   // ⚠️ background-blend-mode nel PDF di Chrome si perde: la foto va su un elemento.
   assert.match(s, /mix-blend-mode: multiply/);
   assert.ok(!/background-blend-mode/.test(s.replace(/\/\*[\s\S]*?\*\/|^\s*\*.*$/gm, "")));
-  // Admin → Print la mostra sempre.
-  const print = readFileSync(new URL("../src/pages/admin/print.astro", import.meta.url), "utf8");
-  assert.match(print, /route: "\/print\/bon-cadeau"/);
 });

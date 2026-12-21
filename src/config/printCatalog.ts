@@ -110,6 +110,17 @@ export const PRINT_DEFAULTS: PrintProduct[] = [
       { qty: 1000, price_cents: 14000 },
     ],
   },
+  {
+    // La pagina e' del MOTORE (`src/pages/print/bon-cadeau.astro`, 21/12/2026):
+    // ce l'hanno tutti i clienti, coi loro colori. Il super admin la trova fra
+    // le «pagine trovate» e la aggiunge: nome e caratteristiche vengono da qui.
+    slug: "bon-cadeau",
+    label: "Bon cadeau à remplir",
+    route: "/print/bon-cadeau",
+    visible: false,
+    meta: { format: "210 × 99 mm + 3 mm de fond perdu", pages: "2 (recto-verso)", paper: "350 g/m²", color: "Quadrichromie" },
+    tiers: [],
+  },
 ];
 
 const SLUG_RE = /^[a-z0-9-]{1,40}$/;
