@@ -35,6 +35,25 @@ export const TESTI_CARTA: Record<LinguaBon, TestiCarta> = {
   es: { bon: "Vale regalo", importo: "Importe", per: "Para", da: "De parte de", messaggio: "Mensaje", numero: "N.º del vale", valido: "Válido hasta", timbro: "Sello y firma", emesso: "Emitido el", utilizzi: "Usos", lingua: "Español", altro: "Otro importe" },
 };
 
+/**
+ * Il modulo «a righe» (bon.json `"modulo": "righe"`, ChouChou 21/12/2026): come
+ * il vecchio buono del ristorante, frasi da completare sui puntini invece di
+ * caselle e importi da spuntare.
+ */
+export interface TestiRighe {
+  valore: string; lettere: string; offerto: string; da: string;
+  uso: (nome: string, indirizzo: string, tel: string) => string;
+  regole: string;
+}
+
+export const TESTI_RIGHE: Record<LinguaBon, TestiRighe> = {
+  fr: { valore: "d'une valeur de", lettere: "euros", offerto: "offert à", da: "de la part de", uso: (n, i, t) => `à utiliser au restaurant ${n}${i ? `, ${i}` : ""}${t ? ` (sur réservation au ${t})` : ""}`, regole: "Non échangeable, non remboursable" },
+  en: { valore: "worth", lettere: "euros", offerto: "offered to", da: "from", uso: (n, i, t) => `to be used at ${n}${i ? `, ${i}` : ""}${t ? ` (booking required: ${t})` : ""}`, regole: "Not exchangeable, not refundable" },
+  it: { valore: "del valore di", lettere: "euro", offerto: "offerto a", da: "da parte di", uso: (n, i, t) => `da usare al ristorante ${n}${i ? `, ${i}` : ""}${t ? ` (su prenotazione al ${t})` : ""}`, regole: "Non cambiabile, non rimborsabile" },
+  nl: { valore: "ter waarde van", lettere: "euro", offerto: "aangeboden aan", da: "van", uso: (n, i, t) => `te gebruiken in restaurant ${n}${i ? `, ${i}` : ""}${t ? ` (na reservatie op ${t})` : ""}`, regole: "Niet inwisselbaar, niet terugbetaalbaar" },
+  es: { valore: "por un valor de", lettere: "euros", offerto: "ofrecido a", da: "de parte de", uso: (n, i, t) => `para usar en el restaurante ${n}${i ? `, ${i}` : ""}${t ? ` (con reserva al ${t})` : ""}`, regole: "No canjeable, no reembolsable" },
+};
+
 /** Le condizioni del buono DI CARTA, nelle cinque lingue. La sesta riga e' quella della firma. */
 export const CONDIZIONI_CARTA: Record<LinguaBon, string[]> = {
   fr: [
@@ -124,13 +143,17 @@ export function euroCarta(c: number): string {
   return `${Number.isInteger(e) ? String(e) : e.toFixed(2).replace(".", ",")} €`;
 }
 
-/** Testo leggibile su un colore: true se il colore e' chiaro. */
-export function chiaro(hex: string): boolean {
+/** La luminanza relativa (WCAG) di un «#rrggbb», o null. */
+export function luminanza(hex: string): number | null {
   const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim());
-  if (!m) return false;
+  if (!m) return null;
   const n = parseInt(m[1], 16);
   const lin = (x: number) => { const s = x / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
-  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
-  return L > 0.4;
+  return 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
 }
 
+/** Testo leggibile su un colore: true se il colore e' chiaro. */
+export function chiaro(hex: string): boolean {
+  const L = luminanza(hex);
+  return L !== null && L > 0.4;
+}

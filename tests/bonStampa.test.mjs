@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  TAGLIO, TESTI_CARTA, CONDIZIONI_CARTA, condizioniCarta, colonneCondizioni, importiCarta, euroCarta, chiaro,
+  TAGLIO, TESTI_CARTA, TESTI_RIGHE, CONDIZIONI_CARTA, condizioniCarta, colonneCondizioni, importiCarta, euroCarta, chiaro,
 } from "../src/lib/bonStampaRegole.ts";
 import { LINGUE_BON } from "../src/lib/bonPdfRegole.ts";
 import { derivaPagine } from "../src/lib/admin/printRegole.ts";
@@ -70,4 +70,25 @@ test("la pagina: formato di stampa, segni di taglio, foto in multiply su un'imma
   // ⚠️ background-blend-mode nel PDF di Chrome si perde: la foto va su un elemento.
   assert.match(s, /mix-blend-mode: multiply/);
   assert.ok(!/background-blend-mode/.test(s.replace(/\/\*[\s\S]*?\*\/|^\s*\*.*$/gm, "")));
+});
+
+test("il modulo a righe: le frasi in tutte le lingue, col luogo dal pannello", () => {
+  for (const l of LINGUE_BON) {
+    const R = TESTI_RIGHE[l];
+    for (const k of ["valore", "lettere", "offerto", "da", "regole"]) assert.ok(String(R[k]).trim(), `${l}.${k}`);
+    assert.match(R.uso("Chez X", "Rue 1", "+32 2"), /Chez X, Rue 1.*\+32 2/);
+    assert.ok(!R.uso("Chez X", "", "").includes("("), l);
+  }
+});
+
+
+test("le opzioni del vestito di carta sono nella pagina", () => {
+  const s = readFileSync(new URL("../src/pages/print/bon-cadeau.astro", import.meta.url), "utf8");
+  for (const k of ["modulo", "cornice", "fotoTagliando", "tagliando", "logoAltezza", "logoRiquadro", "fotoColori", "restohub", "campo"]) assert.ok(s.includes(k), k);
+  // Il ritocco di un sito sta nel SUO file, caricato dopo gli stili del motore.
+  assert.match(s, /fileDelSito\("bon\/stampa\.css"\)/);
+  assert.match(s, /<style id="stampa-sito" set:html=\{stampaCss\} \/>\}\s*<\/body>/);
+  // Senza chiavi, il buono di base resta quello di prima (Enzo, 21/12).
+  assert.match(s, /\|\| "#fbf8f1"/);
+  assert.match(s, /height: 4\.4mm/);
 });

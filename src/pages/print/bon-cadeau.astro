@@ -17,8 +17,13 @@
  * condizioni nella lingua dell'admin e in inglese; le righe «Utilisations».
  *
  * ⚠️ IL VESTITO viene dallo stesso `public/bon/bon.json` del PDF digitale
- * (colori, logo, caratteri in `public/bon/`), piu' una chiave sua:
- *   "foto": "/images/…/sala.webp"
+ * (colori, logo, caratteri in `public/bon/`), piu' le chiavi della carta,
+ * TUTTE FACOLTATIVE (elenco in `lib/bonPdf.ts`): senza, il buono e' quello
+ * di base del motore. In piu' `public/bon/stampa.css`, se c'e', si carica
+ * DOPO gli stili del motore: il posto dove un sito ritocca il suo buono
+ * senza toccare quello degli altri (Enzo, 21/12: «il motore deve avere
+ * quello di prima»). Arion: foto della sala in multiply. ChouChou: fondo
+ * bianco, modulo a righe, tagliando magenta con la facciata, stampa.css.
  * Senza il file: il tema dell'admin, il logo del pannello, nessuna foto.
  *
  * ⚠️ E' una pagina del MOTORE dentro `src/pages/print/` (che di solito e'
@@ -36,7 +41,7 @@ import { leggibile } from "../../lib/vetrinaStile";
 import { leggiVendita } from "../../lib/buoniOnline";
 import { vestitoDelSito, fileDelSito } from "../../lib/bonPdf";
 import { linguaBon, orariCompatti, sitoLeggibile, TESTI_RETRO } from "../../lib/bonPdfRegole";
-import { TESTI_CARTA, TAGLIO, colonneCondizioni, importiCarta, euroCarta, chiaro } from "../../lib/bonStampaRegole";
+import { TESTI_CARTA, TESTI_RIGHE, TAGLIO, colonneCondizioni, importiCarta, euroCarta, chiaro } from "../../lib/bonStampaRegole";
 import { nomeDelMarchio } from "../../lib/marchioBuono";
 
 export const prerender = false;
@@ -47,7 +52,11 @@ const lang = linguaBon(await adminLang().catch(() => "fr")) || "fr";
 const T = TESTI_CARTA[lang];
 const nome = await nomeDelMarchio();
 
-const vestito = (await vestitoDelSito()) as Awaited<ReturnType<typeof vestitoDelSito>> & { foto?: string };
+type Carta = {
+  foto?: string; fotoColori?: boolean; fotoTagliando?: string; modulo?: string; cornice?: boolean;
+  logoAltezza?: number; logoRiquadro?: string; restohub?: string; colori?: { tagliando?: string; campo?: string };
+};
+const vestito = (await vestitoDelSito()) as Awaited<ReturnType<typeof vestitoDelSito>> & Carta;
 let tema: Record<string, string> = {};
 try {
   const { valori } = await leggiConfig(ambito, CHIAVI_BRAND);
@@ -65,8 +74,24 @@ const colori = {
 const scuro = chiaro(colori.fondo) ? "#1d211b" : colori.fondo;
 
 const logoFronte = vestito.logo ?? (dati.logoNeg || dati.logo || dati.logoPos);
+// LE CHIAVI FACOLTATIVE: senza, tutto resta com'era.
+const colore = (v: unknown) => (/^#[0-9a-f]{3,8}$/i.test(String(v ?? "")) ? String(v) : "");
+const piastra = colore(vestito.logoRiquadro);                                   // il logo su una piastra
+const altLogo = Math.min(24, Math.max(8, Number(vestito.logoAltezza) || 11));   // altezza del logo in mm
+const campo = colore(vestito.colori?.campo) || "#fbf8f1";                       // le caselle da scrivere
+const righe = vestito.modulo === "righe";                                       // frasi sui puntini
+const TRg = TESTI_RIGHE[lang];
+const tagliando = colore(vestito.colori?.tagliando);                            // tagliando a tinta piena
+const suTagliando = tagliando ? (chiaro(tagliando) ? colori.testo : "#ffffff") : "";
+const rhFronte = vestito.restohub === "scuro" ? "/restohub/wordmark.svg" : "/restohub/wordmark-negative.svg";
+// ⚠️ In linea in fondo al body: Astro mette i suoi stili DOPO un <link> scritto
+// nel <head>, e il ritocco del sito perdeva contro quelli del motore.
+const cssSito = await fileDelSito("bon/stampa.css");
+const stampaCss = cssSito ? new TextDecoder().decode(cssSito).replace(/<\/style/gi, "") : "";
 const logoRetro = vestito.logoRetro ?? vestito.logo ?? (dati.logoPos || dati.logo || dati.logoNeg);
 const fotoChiesta = typeof vestito.foto === "string" ? vestito.foto.trim() : "";
+const fotoT = typeof vestito.fotoTagliando === "string" ? vestito.fotoTagliando.trim() : "";
+const fotoTagliando = fotoT && (/^https?:\/\//i.test(fotoT) || (await fileDelSito(fotoT))) ? fotoT : "";
 const foto = fotoChiesta && (/^https?:\/\//i.test(fotoChiesta) || (await fileDelSito(fotoChiesta))) ? fotoChiesta : "";
 
 const F = vestito.font ?? {};
@@ -115,6 +140,8 @@ const data = ["", "", "/", "", "", "/", "", ""];
         --fondo: ${colori.fondo}; --pannello: ${colori.pannello}; --accento: ${colori.accento};
         --testo: ${colori.testo}; --muto: ${colori.muto}; --scuro: ${scuro};
         --pw: ${PW}mm; --ph: ${PH}mm; --a: ${A}mm; --tw: ${w}mm; --th: ${h}mm;
+        --logo-h: ${altLogo}mm; --piastra: ${piastra || "transparent"}; --campo: ${campo};
+        ${tagliando ? `--tagliando: ${tagliando}; --su-tagliando: ${suTagliando};` : ""}
       }
     `} />
     <style is:global>
@@ -151,16 +178,17 @@ const data = ["", "", "/", "", "", "/", "", ""];
       .fronte .taglio { grid-template-columns: minmax(0, 1fr) 62mm; }
       .sx { padding: 9.5mm 8mm 9mm 13mm; display: flex; flex-direction: column; }
       .su { display: flex; justify-content: space-between; align-items: flex-start; }
-      .logo { display: block; height: 11mm; width: auto; max-width: 30mm; object-fit: contain; object-position: left center; }
+      .logo { display: block; height: var(--logo-h); width: auto; max-width: calc(var(--logo-h) * 30 / 11); object-fit: contain; object-position: left center; }
+      .piastra { display: inline-block; background: var(--piastra); padding: 3mm 3.6mm; border-radius: 0.6mm; box-shadow: 0 1.2mm 4mm rgba(0, 0, 0, 0.28); }
       .nome { font-family: "BonTitoli", Georgia, serif; font-size: 16pt; line-height: 1; }
       .tipo { font-weight: 700; font-size: 5.6pt; letter-spacing: 0.32em; text-transform: uppercase; color: var(--accento); margin-top: 1.5mm; }
       .corpo { margin-top: auto; display: flex; flex-direction: column; gap: 2.6mm; }
       .lab { font-weight: 700; font-size: 5pt; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accento); }
-      .w { margin-top: 0.8mm; height: 4.4mm; background: #fbf8f1; border-radius: 0.4mm; box-shadow: inset 0 0 0 0.2mm rgba(0, 0, 0, 0.25); }
+      .w { margin-top: 0.8mm; height: 4.4mm; background: var(--campo); border-radius: 0.4mm; box-shadow: inset 0 0 0 0.2mm rgba(0, 0, 0, 0.25); }
       .w.msg { height: 14mm; }
       .importi { display: flex; flex-wrap: wrap; align-items: center; gap: 2mm 5mm; margin: 1.2mm 0 1mm; font-family: "BonTitoli", Georgia, serif; font-size: 11.5pt; }
       .ck { display: inline-flex; align-items: center; gap: 1.6mm; white-space: nowrap; }
-      .ck i { width: 3.4mm; height: 3.4mm; background: #fbf8f1; border-radius: 0.3mm; flex: none; }
+      .ck i { width: 3.4mm; height: 3.4mm; background: var(--campo); border-radius: 0.3mm; flex: none; }
       .ck .w { width: 14mm; height: 5mm; margin: 0; }
       .due { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; max-width: 96mm; }
       .mess { max-width: 96mm; }
@@ -168,8 +196,26 @@ const data = ["", "", "/", "", "", "/", "", ""];
       .rh { width: 12mm; height: auto; opacity: 0.5; flex: none; display: block; }
       .dx { border-left: 0.35mm dashed color-mix(in srgb, var(--accento) 60%, transparent); padding: 9mm 11.7mm 19mm 6.5mm; display: flex; flex-direction: column; justify-content: flex-end; }
       .dx .lab + .lab, .dx .c { margin-top: 2.8mm; }
+
+      /* ---- LE CHIAVI FACOLTATIVE del bon.json (21/12/2026, ChouChou) ---- */
+      .a-colori .foto { filter: none; }                                       /* "fotoColori": true */
+      .senza-cornice .taglio::before, .senza-cornice .taglio::after { display: none; } /* "cornice": false */
+      .pieno .velo { background: var(--tagliando); }                          /* "colori.tagliando" */
+      .pieno .dx { border-left-color: color-mix(in srgb, var(--su-tagliando) 70%, transparent); }
+      .pieno .dx .lab, .pieno .data b { color: var(--su-tagliando); }
+      /* "fotoTagliando": una foto leggera sotto il tagliando, in multiply. */
+      .foto-tagliando { position: absolute; top: 0; bottom: 0; right: 0; left: calc(var(--a) + var(--tw) - 62mm); width: calc(var(--a) + 62mm); height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); mix-blend-mode: multiply; opacity: 0.28; z-index: 1; }
+      /* "modulo": "righe" — le frasi da completare sui puntini. */
+      .frasi { display: flex; flex-direction: column; gap: 3.2mm; font-size: 9pt; line-height: 1.3; }
+      .titolo-bon { font-family: "BonTitoli", Georgia, serif; font-size: 17pt; line-height: 1; color: var(--testo); margin-bottom: 1mm; }
+      .frase { display: flex; align-items: baseline; gap: 1.6mm; white-space: nowrap; }
+      .frase .p { flex: 1; min-width: 6mm; border-bottom: 0.3mm dotted color-mix(in srgb, var(--testo) 55%, transparent); transform: translateY(-0.6mm); }
+      .frase .p.corto { flex: 0 0 18mm; }
+      .frase.luogo { white-space: normal; display: block; margin-top: 1mm; }
+      .frase.regole { color: var(--muto); font-size: 8pt; }
+      .righe .piede { justify-content: flex-end; }
       .data { margin-top: 0.8mm; display: flex; align-items: center; gap: 0.8mm; }
-      .data i { width: 4.6mm; height: 5mm; background: #fbf8f1; border-radius: 0.4mm; box-shadow: inset 0 0 0 0.2mm rgba(0, 0, 0, 0.25); flex: none; }
+      .data i { width: 4.6mm; height: 5mm; background: var(--campo); border-radius: 0.4mm; box-shadow: inset 0 0 0 0.2mm rgba(0, 0, 0, 0.25); flex: none; }
       .data b { width: 3.2mm; text-align: center; font-family: "BonTitoli", Georgia, serif; font-weight: 300; font-size: 11pt; line-height: 1; color: var(--accento); }
       .w.alto { height: 22mm; position: relative; }
       .emis { position: absolute; left: 2.4mm; right: 2.4mm; bottom: 2mm; display: flex; align-items: baseline; font-size: 5pt; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #a8a08a; }
@@ -200,30 +246,46 @@ const data = ["", "", "/", "", "", "/", "", ""];
     </style>
   </head>
   <body>
-    <section class:list={["pag fronte", foto && "con-foto"]}>
+    <section class:list={["pag fronte", foto && "con-foto", vestito.fotoColori === true && "a-colori", tagliando && "pieno", righe && "righe", vestito.cornice === false && "senza-cornice"]}>
       {foto && <img class="foto" data-posto="overlay" src={foto} alt="" style={`-webkit-mask-image:${maschera};mask-image:${maschera}`} />}
       <div class="velo"></div>
+      {fotoTagliando && <img class="foto-tagliando" data-posto="overlay" src={fotoTagliando} alt="" />}
       <div class="taglio">
         <div class="sx">
           <div class="su">
-            {logoFronte ? <img class="logo" data-posto="css" src={logoFronte} alt={nome} /> : <div class="nome">{nome}</div>}
-            <div class="tipo">{T.bon}</div>
+            {logoFronte
+              ? (piastra
+                ? <div class="piastra"><img class="logo" data-posto="css" src={logoFronte} alt={nome} /></div>
+                : <img class="logo" data-posto="css" src={logoFronte} alt={nome} />)
+              : <div class="nome">{nome}</div>}
+            {!righe && <div class="tipo">{T.bon}</div>}
           </div>
-          <div class="corpo">
-            <div class="lab">{T.importo}</div>
-            <div class="importi">
-              {importi.map((v) => <span class="ck"><i></i>{v}</span>)}
-              <span class="ck" aria-label={T.altro}><i></i><span class="w"></span>€</span>
+          {righe ? (
+            <div class="corpo frasi">
+              <div class="titolo-bon">{T.bon}</div>
+              <div class="frase">{TRg.valore}<span class="p corto"></span>€ (<span class="p"></span>{TRg.lettere})</div>
+              <div class="frase">{TRg.offerto}<span class="p"></span></div>
+              <div class="frase">{TRg.da}<span class="p"></span></div>
+              <div class="frase luogo">{TRg.uso(nome, dati.indirizzo, dati.tel)}</div>
+              <div class="frase regole">{TRg.regole}</div>
             </div>
-            <div class="due">
-              <div><div class="lab">{T.per}</div><div class="w"></div></div>
-              <div><div class="lab">{T.da}</div><div class="w"></div></div>
+          ) : (
+            <div class="corpo">
+              <div class="lab">{T.importo}</div>
+              <div class="importi">
+                {importi.map((v) => <span class="ck"><i></i>{v}</span>)}
+                <span class="ck" aria-label={T.altro}><i></i><span class="w"></span>€</span>
+              </div>
+              <div class="due">
+                <div><div class="lab">{T.per}</div><div class="w"></div></div>
+                <div><div class="lab">{T.da}</div><div class="w"></div></div>
+              </div>
+              <div class="mess"><div class="lab">{T.messaggio}</div><div class="w msg"></div></div>
             </div>
-            <div class="mess"><div class="lab">{T.messaggio}</div><div class="w msg"></div></div>
-          </div>
+          )}
           <div class="piede">
-            <span>{piede.join("  ·  ")}</span>
-            <img class="rh" width="420" height="56" src="/restohub/wordmark-negative.svg" alt="RestoHub" />
+            {!righe && <span>{piede.join("  ·  ")}</span>}
+            <img class="rh" width="420" height="56" src={rhFronte} alt="RestoHub" />
           </div>
         </div>
         <div class="dx">
@@ -270,5 +332,6 @@ const data = ["", "", "/", "", "", "/", "", ""];
         </>
       ))}
     </section>
+    {stampaCss && <style id="stampa-sito" set:html={stampaCss} />}
   </body>
 </html>
