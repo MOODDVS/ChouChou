@@ -1,0 +1,273 @@
+---
+/**
+ * IL BUONO REGALO DA COMPILARE A MANO — Admin → Print (21/12/2026).
+ *
+ * Un buono per foglio, fronte e retro: 210 × 99 mm al taglio, 3 mm di
+ * abbondanza tutto intorno (pagina 216 × 105 mm) e i segni di taglio negli
+ * angoli, da mandare cosi' alla tipografia o da stampare in casa.
+ *
+ * FRONTE, coi colori del ristorante: logo, «Bon cadeau», gli importi da
+ * spuntare (quelli di «Vente en ligne», o 25/50/75/100/150) piu' «altro»,
+ * le caselle bianche per chi lo riceve, chi lo offre e il messaggio. A
+ * destra il tagliando: numero, scadenza (GG / MM / AA), timbro e firma con
+ * «Émis le … / … / …». Sotto il colore, se il sito ne indica una, una FOTO
+ * del ristorante in bianco e nero, al 33 % in multiply, che sfuma a zero
+ * prima del tagliando (Enzo, 21/12).
+ * RETRO, sempre bianco: logo, indirizzo, contatti, orari, sito; le
+ * condizioni nella lingua dell'admin e in inglese; le righe «Utilisations».
+ *
+ * ⚠️ IL VESTITO viene dallo stesso `public/bon/bon.json` del PDF digitale
+ * (colori, logo, caratteri in `public/bon/`), piu' una chiave sua:
+ *   "foto": "/images/…/sala.webp"
+ * Senza il file: il tema dell'admin, il logo del pannello, nessuna foto.
+ *
+ * ⚠️ E' una pagina del MOTORE dentro `src/pages/print/` (che di solito e'
+ * del sito): il pannello Print la mostra sempre, fuori dal catalogo del
+ * super admin (`printRegole.ts` la tiene fuori dalle «pagine nuove»).
+ * ⚠️ La foto si fonde in multiply con `mix-blend-mode` su un'immagine: con
+ * `background-blend-mode` il PDF di Chrome la perdeva.
+ */
+import { datiRistorante } from "../../lib/ristorante";
+import { ambitoPubblicoChiesto, leggiConfig, leggiOrari } from "../../lib/admin/sede";
+import { adminLang } from "../../lib/admin/adminLang";
+import { coloreTema, CHIAVI_BRAND } from "../../lib/brandRegole";
+import { leggibile } from "../../lib/vetrinaStile";
+import { leggiVendita } from "../../lib/buoniOnline";
+import { vestitoDelSito, fileDelSito } from "../../lib/bonPdf";
+import { linguaBon, orariCompatti, sitoLeggibile, TESTI_RETRO } from "../../lib/bonPdfRegole";
+import { TESTI_CARTA, TAGLIO, colonneCondizioni, importiCarta, euroCarta, chiaro } from "../../lib/bonStampaRegole";
+import { nomeDelMarchio } from "../../lib/marchioBuono";
+
+export const prerender = false;
+
+const ambito = await ambitoPubblicoChiesto(Astro.request);
+const dati = await datiRistorante(ambito);
+const lang = linguaBon(await adminLang().catch(() => "fr")) || "fr";
+const T = TESTI_CARTA[lang];
+const nome = await nomeDelMarchio();
+
+const vestito = (await vestitoDelSito()) as Awaited<ReturnType<typeof vestitoDelSito>> & { foto?: string };
+let tema: Record<string, string> = {};
+try {
+  const { valori } = await leggiConfig(ambito, CHIAVI_BRAND);
+  tema = JSON.parse(valori.get("admin_theme") ?? "{}") ?? {};
+} catch { tema = {}; }
+const fondo = vestito.colori?.fondo ?? coloreTema(tema, "bg");
+const colori = {
+  fondo,
+  pannello: vestito.colori?.pannello ?? coloreTema(tema, "header"),
+  accento: vestito.colori?.accento ?? coloreTema(tema, "accent"),
+  testo: vestito.colori?.testo ?? leggibile(fondo, coloreTema(tema, "text")),
+  muto: vestito.colori?.muto ?? coloreTema(tema, "muted"),
+};
+// Sul retro bianco: il fondo del marchio se e' scuro, se no un quasi nero.
+const scuro = chiaro(colori.fondo) ? "#1d211b" : colori.fondo;
+
+const logoFronte = vestito.logo ?? (dati.logoNeg || dati.logo || dati.logoPos);
+const logoRetro = vestito.logoRetro ?? vestito.logo ?? (dati.logoPos || dati.logo || dati.logoNeg);
+const fotoChiesta = typeof vestito.foto === "string" ? vestito.foto.trim() : "";
+const foto = fotoChiesta && (/^https?:\/\//i.test(fotoChiesta) || (await fileDelSito(fotoChiesta))) ? fotoChiesta : "";
+
+const F = vestito.font ?? {};
+const facce = [
+  F.titoli && `@font-face { font-family: "BonTitoli"; src: url("/bon/${F.titoli}"); }`,
+  F.testo && `@font-face { font-family: "BonTesto"; src: url("/bon/${F.testo}"); font-weight: 400 600; }`,
+  F.testoBold && `@font-face { font-family: "BonTesto"; src: url("/bon/${F.testoBold}"); font-weight: 700; }`,
+].filter(Boolean).join("\n");
+
+const cfg = await leggiVendita();
+const importi = importiCarta(cfg.amounts).map(euroCarta);
+const colonne = colonneCondizioni(cfg.conditions, lang);
+
+let orari: string[] = [];
+try { orari = orariCompatti(await leggiOrari(ambito), lang).slice(0, 4); } catch { /* senza orari */ }
+const sito = sitoLeggibile(String(import.meta.env.PUBLIC_SITE_URL ?? process.env.PUBLIC_SITE_URL ?? Astro.url.origin));
+const piede = [dati.indirizzo, dati.tel, sito].filter(Boolean);
+const indirizzo = dati.via && dati.citta ? [dati.via, `${dati.cap} ${dati.citta}`.trim()] : [dati.indirizzo].filter(Boolean);
+const TR = TESTI_RETRO[lang];
+const info = [
+  { t: TR.indirizzo, v: indirizzo },
+  { t: TR.prenota, v: [dati.tel, dati.email].filter(Boolean) },
+  { t: TR.orari, v: orari },
+  { t: TR.online, v: [sito].filter(Boolean) },
+].filter((b) => b.v.length);
+
+const { w, h, abbondanza: A } = TAGLIO;
+const PW = w + 2 * A, PH = h + 2 * A;
+// La foto: piena fino a 100 mm dal taglio, a zero sulla linea del tagliando.
+const pc = (mm: number) => `${((mm / PW) * 100).toFixed(2)}%`;
+const maschera = `linear-gradient(90deg, #000 0, #000 ${pc(A + 100)}, transparent ${pc(A + w - 62)})`;
+const segni = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
+const data = ["", "", "/", "", "", "/", "", ""];
+---
+
+<html lang={lang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>{T.bon} — {nome}</title>
+    <style set:html={`
+      ${facce}
+      @page { size: ${PW}mm ${PH}mm; margin: 0; }
+      :root {
+        --fondo: ${colori.fondo}; --pannello: ${colori.pannello}; --accento: ${colori.accento};
+        --testo: ${colori.testo}; --muto: ${colori.muto}; --scuro: ${scuro};
+        --pw: ${PW}mm; --ph: ${PH}mm; --a: ${A}mm; --tw: ${w}mm; --th: ${h}mm;
+      }
+    `} />
+    <style is:global>
+      * { box-sizing: border-box; margin: 0; padding: 0; }
+      html { -webkit-print-color-adjust: exact; print-color-adjust: exact; background: #777; }
+      body { font-family: "BonTesto", "Helvetica Neue", Arial, sans-serif; font-weight: 500; -webkit-font-smoothing: antialiased; }
+      @media screen {
+        body { padding: 24px 0; }
+        .pag { margin: 0 auto 24px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35); zoom: 1.4; }
+      }
+      @media print { html { background: none; } .pag { break-after: page; } }
+
+      .pag { position: relative; width: var(--pw); height: var(--ph); overflow: hidden; isolation: isolate; }
+      /* L'area al taglio: tutto il disegno sta qui dentro, a 3 mm dal bordo. */
+      .taglio { position: absolute; left: var(--a); top: var(--a); width: var(--tw); height: var(--th); display: grid; z-index: 2; }
+      .taglio::before, .taglio::after { content: ""; position: absolute; pointer-events: none; z-index: 3; }
+      .taglio::before { inset: 4mm; border: 0.3mm solid color-mix(in srgb, var(--accento) 55%, transparent); }
+      .taglio::after { inset: 5.2mm; border: 0.15mm solid color-mix(in srgb, var(--accento) 25%, transparent); }
+      /* I segni di taglio negli angoli, nell'abbondanza: neri col bordino bianco, si vedono su ogni fondo. */
+      .segno { position: absolute; z-index: 5; background: #000; box-shadow: 0 0 0 0.12mm #fff; }
+      .segno.o { height: 0.1mm; width: calc(var(--a) - 0.6mm); }
+      .segno.v { width: 0.1mm; height: calc(var(--a) - 0.6mm); }
+
+      /* ------------------------------ FRONTE ------------------------------ */
+      .fronte { color: var(--testo); background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--fondo), #fff 9%) 0%, var(--fondo) 55%, color-mix(in srgb, var(--fondo), #000 15%) 100%); }
+      /* Con la foto il multiply scurisce: il fondo parte piu' chiaro, tenendo la tinta
+         (oklch relativo; dove non c'e', il miscuglio col bianco). */
+      .fronte.con-foto { background: radial-gradient(120% 140% at 0% 0%, color-mix(in srgb, var(--fondo), #fff 24%) 0%, color-mix(in srgb, var(--fondo), #fff 12%) 55%, color-mix(in srgb, var(--fondo), #fff 5%) 100%); }
+      @supports (color: oklch(from red l c h)) {
+        .fronte.con-foto { background: radial-gradient(120% 140% at 0% 0%, oklch(from var(--fondo) calc(l + 0.2) calc(c * 1.6) h) 0%, oklch(from var(--fondo) calc(l + 0.11) calc(c * 1.35) h) 55%, oklch(from var(--fondo) calc(l + 0.06) calc(c * 1.2) h) 100%); }
+      }
+      .foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.1); mix-blend-mode: multiply; opacity: 0.33; z-index: 0; }
+      .velo { position: absolute; top: 0; bottom: 0; right: 0; left: calc(var(--a) + var(--tw) - 62mm); background: color-mix(in srgb, var(--pannello) 55%, transparent); z-index: 1; }
+      .fronte .taglio { grid-template-columns: minmax(0, 1fr) 62mm; }
+      .sx { padding: 9.5mm 8mm 9mm 13mm; display: flex; flex-direction: column; }
+      .su { display: flex; justify-content: space-between; align-items: flex-start; }
+      .logo { display: block; height: 11mm; width: auto; max-width: 30mm; object-fit: contain; object-position: left center; }
+      .nome { font-family: "BonTitoli", Georgia, serif; font-size: 16pt; line-height: 1; }
+      .tipo { font-weight: 700; font-size: 5.6pt; letter-spacing: 0.32em; text-transform: uppercase; color: var(--accento); margin-top: 1.5mm; }
+      .corpo { margin-top: auto; display: flex; flex-direction: column; gap: 2.6mm; }
+      .lab { font-weight: 700; font-size: 5pt; letter-spacing: 0.24em; text-transform: uppercase; color: var(--accento); }
+      .w { margin-top: 0.8mm; height: 4.4mm; background: #fbf8f1; border-radius: 0.4mm; box-shadow: inset 0 0 0 0.2mm rgba(0, 0, 0, 0.25); }
+      .w.msg { height: 14mm; }
+      .importi { display: flex; flex-wrap: wrap; align-items: center; gap: 2mm 5mm; margin: 1.2mm 0 1mm; font-family: "BonTitoli", Georgia, serif; font-size: 11.5pt; }
+      .ck { display: inline-flex; align-items: center; gap: 1.6mm; white-space: nowrap; }
+      .ck i { width: 3.4mm; height: 3.4mm; background: #fbf8f1; border-radius: 0.3mm; flex: none; }
+      .ck .w { width: 14mm; height: 5mm; margin: 0; }
+      .due { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; max-width: 96mm; }
+      .mess { max-width: 96mm; }
+      .piede { margin-top: 5mm; display: flex; justify-content: space-between; align-items: center; gap: 4mm; font-size: 5.6pt; color: var(--muto); }
+      .rh { width: 12mm; height: auto; opacity: 0.5; flex: none; display: block; }
+      .dx { border-left: 0.35mm dashed color-mix(in srgb, var(--accento) 60%, transparent); padding: 9mm 11.7mm 19mm 6.5mm; display: flex; flex-direction: column; justify-content: flex-end; }
+      .dx .lab + .lab, .dx .c { margin-top: 2.8mm; }
+      .data { margin-top: 0.8mm; display: flex; align-items: center; gap: 0.8mm; }
+      .data i { width: 4.6mm; height: 5mm; background: #fbf8f1; border-radius: 0.4mm; box-shadow: inset 0 0 0 0.2mm rgba(0, 0, 0, 0.25); flex: none; }
+      .data b { width: 3.2mm; text-align: center; font-family: "BonTitoli", Georgia, serif; font-weight: 300; font-size: 11pt; line-height: 1; color: var(--accento); }
+      .w.alto { height: 22mm; position: relative; }
+      .emis { position: absolute; left: 2.4mm; right: 2.4mm; bottom: 2mm; display: flex; align-items: baseline; font-size: 5pt; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: #a8a08a; }
+      .emis span:first-child { margin-right: auto; }
+      .emis .sl { width: 9mm; text-align: center; font-family: "BonTitoli", Georgia, serif; font-weight: 400; font-size: 10pt; letter-spacing: 0; color: #8a826c; }
+      .emis .sl:last-child { margin-right: 6mm; }
+
+      /* ------------------------------- RETRO ------------------------------- */
+      .retro { background: #fff; color: var(--scuro); }
+      .retro .taglio { grid-template-columns: 62mm minmax(0, 1fr); }
+      .rsx { margin: 5.2mm 0; padding: 5mm 6mm 4mm 11mm; border-right: 0.2mm solid color-mix(in srgb, var(--accento) 45%, transparent); display: flex; flex-direction: column; }
+      .rlogo { display: block; height: 12mm; width: auto; max-width: 28mm; object-fit: contain; object-position: left center; }
+      .retro .nome { color: var(--scuro); font-size: 14pt; }
+      .info { margin-top: 5mm; display: grid; gap: 2.2mm; font-size: 6.6pt; line-height: 1.35; }
+      .info dt, .rtit small, .uso b, .cond li::before { color: color-mix(in srgb, var(--accento), #000 28%); }
+      .info dt { font-weight: 700; font-size: 5.4pt; letter-spacing: 0.26em; text-transform: uppercase; margin-bottom: 0.4mm; }
+      .rrh { margin-top: auto; width: 13mm; height: auto; opacity: 0.6; display: block; }
+      .rdx { padding: 9.5mm 11mm 9mm 8mm; display: flex; flex-direction: column; }
+      .lingue { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 7mm; }
+      .rtit { font-family: "BonTitoli", Georgia, serif; font-size: 11.5pt; line-height: 1.15; }
+      .rtit small { display: block; margin-top: 1mm; font-family: "BonTesto", "Helvetica Neue", Arial, sans-serif; font-weight: 700; font-size: 5.6pt; letter-spacing: 0.28em; text-transform: uppercase; }
+      .cond { margin-top: 3mm; list-style: none; counter-reset: c; display: grid; gap: 1.1mm; font-size: 5.7pt; line-height: 1.36; }
+      .cond li { position: relative; padding-left: 3.6mm; }
+      .cond li::before { counter-increment: c; content: counter(c); position: absolute; left: 0; font-weight: 700; font-size: 5.6pt; }
+      .uso { margin-top: auto; display: flex; align-items: flex-end; gap: 2mm; font-size: 5.6pt; letter-spacing: 0.2em; text-transform: uppercase; }
+      .uso b { font-weight: 700; padding-bottom: 0.5mm; white-space: nowrap; }
+      .uso .u { flex: 1; height: 5mm; border-bottom: 0.25mm solid #c9c3b2; }
+    </style>
+  </head>
+  <body>
+    <section class:list={["pag fronte", foto && "con-foto"]}>
+      {foto && <img class="foto" data-posto="overlay" src={foto} alt="" style={`-webkit-mask-image:${maschera};mask-image:${maschera}`} />}
+      <div class="velo"></div>
+      <div class="taglio">
+        <div class="sx">
+          <div class="su">
+            {logoFronte ? <img class="logo" data-posto="css" src={logoFronte} alt={nome} /> : <div class="nome">{nome}</div>}
+            <div class="tipo">{T.bon}</div>
+          </div>
+          <div class="corpo">
+            <div class="lab">{T.importo}</div>
+            <div class="importi">
+              {importi.map((v) => <span class="ck"><i></i>{v}</span>)}
+              <span class="ck" aria-label={T.altro}><i></i><span class="w"></span>€</span>
+            </div>
+            <div class="due">
+              <div><div class="lab">{T.per}</div><div class="w"></div></div>
+              <div><div class="lab">{T.da}</div><div class="w"></div></div>
+            </div>
+            <div class="mess"><div class="lab">{T.messaggio}</div><div class="w msg"></div></div>
+          </div>
+          <div class="piede">
+            <span>{piede.join("  ·  ")}</span>
+            <img class="rh" width="420" height="56" src="/restohub/wordmark-negative.svg" alt="RestoHub" />
+          </div>
+        </div>
+        <div class="dx">
+          <div class="lab">{T.numero}</div><div class="w"></div>
+          <div class="lab c">{T.valido}</div>
+          <div class="data">{data.map((d) => (d ? <b>{d}</b> : <i></i>))}</div>
+          <div class="lab c">{T.timbro}</div>
+          <div class="w alto"><div class="emis"><span>{T.emesso}</span><span class="sl">/</span><span class="sl">/</span></div></div>
+        </div>
+      </div>
+      {segni.map(([x, y]) => (
+        <>
+          <div class="segno o" style={`top:calc(var(--a) - 0.05mm + ${y} * var(--th));${x ? "right:0" : "left:0"}`}></div>
+          <div class="segno v" style={`left:calc(var(--a) - 0.05mm + ${x} * var(--tw));${y ? "bottom:0" : "top:0"}`}></div>
+        </>
+      ))}
+    </section>
+
+    <section class="pag retro">
+      <div class="taglio">
+        <div class="rsx">
+          {logoRetro ? <img class="rlogo" data-posto="css" src={logoRetro} alt={nome} /> : <div class="nome">{nome}</div>}
+          <dl class="info">
+            {info.map((b) => <div><dt>{b.t}</dt><dd set:html={b.v.map((r) => r.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)).join("<br>")} /></div>)}
+          </dl>
+          <img class="rrh" width="420" height="56" src="/restohub/wordmark.svg" alt="RestoHub" />
+        </div>
+        <div class="rdx">
+          <div class="lingue" style={`--n:${colonne.length}`}>
+            {colonne.map((c) => (
+              <div>
+                <div class="rtit">{TESTI_RETRO[c.lang].titolo}<small>{TESTI_CARTA[c.lang].bon} · {TESTI_CARTA[c.lang].lingua}</small></div>
+                <ol class="cond">{c.righe.map((r) => <li>{r}</li>)}</ol>
+              </div>
+            ))}
+          </div>
+          <div class="uso"><b>{T.utilizzi}</b><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span></div>
+        </div>
+      </div>
+      {segni.map(([x, y]) => (
+        <>
+          <div class="segno o" style={`top:calc(var(--a) - 0.05mm + ${y} * var(--th));${x ? "right:0" : "left:0"}`}></div>
+          <div class="segno v" style={`left:calc(var(--a) - 0.05mm + ${x} * var(--tw));${y ? "bottom:0" : "top:0"}`}></div>
+        </>
+      ))}
+    </section>
+  </body>
+</html>

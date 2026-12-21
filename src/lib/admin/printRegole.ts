@@ -32,6 +32,14 @@ export interface ConfrontoStampa {
 const NOME_OK = /^[a-z0-9-]{1,40}$/;
 
 /**
+ * Le pagine di stampa del MOTORE (non del sito): il pannello Print le mostra
+ * sempre, da sole, fuori dal catalogo. Qui non diventano «pagine nuove» da
+ * mettere a catalogo nel super admin (21/12/2026: il buono da compilare).
+ */
+export const STAMPE_DEL_MOTORE = ["bon-cadeau"] as const;
+
+
+/**
  * Dai percorsi dei file alle pagine. E' la parte che si puo' provare: il glob
  * non si prova, perche' il motore non ha nessuna pagina `/print/` propria.
  */
@@ -45,7 +53,7 @@ export function derivaPagine(percorsi: string[]): PaginaStampa[] {
     // ⚠️ Le rotte dinamiche (`[qualcosa].astro`) cadono qui, ed e' voluto:
     // senza un parametro non esiste un URL da anteprimare, e l'iframe del
     // pannello mostrerebbe un 404 al ristoratore.
-    if (!NOME_OK.test(slug) || viste.has(slug)) continue;
+    if (!NOME_OK.test(slug) || viste.has(slug) || (STAMPE_DEL_MOTORE as readonly string[]).includes(slug)) continue;
     viste.add(slug);
     fuori.push({ slug, route: `/print/${slug}` });
   }

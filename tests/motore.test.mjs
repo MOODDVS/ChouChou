@@ -105,6 +105,9 @@ const ROTTE_DEL_MOTORE = {
     "il buono regalo in vendita sul sito (17/12/2026): il link lo danno l'admin (Marketing → " +
     "Bons cadeaux → «Vente en ligne», col QR) e Stripe al ritorno; coi colori del pannello, " +
     "un cliente la puo' riscrivere col suo look",
+  "src/pages/print/bon-cadeau.astro":
+    "il buono regalo DA COMPILARE A MANO (21/12/2026): Admin → Print lo mostra sempre, fuori " +
+    "dal catalogo, coi colori del ristorante (`public/bon/bon.json` o il tema del pannello)",
   "src/pages/bon.astro":
     "il saldo di un buono regalo (17/12/2026): ci porta il QR STAMPATO sul PDF del buono, " +
     "quindi deve esistere su ogni installazione",

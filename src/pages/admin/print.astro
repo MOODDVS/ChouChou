@@ -41,6 +41,15 @@ const rotteEsistenti = new Set(pagineStampa().map((pg) => pg.route));
 const prodotti = catalogo
   .filter((p) => p.visible)
   .map((p) => ({ ...p, haPagina: Boolean(p.route) && rotteEsistenti.has(p.route) }));
+// Le stampe del MOTORE, sempre presenti e gratuite (fuori dal catalogo):
+// il buono regalo da compilare a mano, coi colori del ristorante (21/12/2026).
+const fisse = [
+  {
+    label: t("print.bon.title"),
+    route: "/print/bon-cadeau",
+    meta: { format: t("print.bon.format"), pages: t("print.bon.pages"), color: t("print.bon.color") },
+  },
+];
 ---
 
 <html lang={lang}>
@@ -76,11 +85,29 @@ const prodotti = catalogo
         <p class="pr-intro">{t("print.page.intro")}</p>
         <div class="pbanner" id="pbanner" hidden></div>
 
-        {prodotti.length === 0 ? (
-          <p class="state">{t("print.empty")}</p>
-        ) : (
-          <div class="pgrid">
-            {prodotti.map((p) => (
+        <div class="pgrid">
+          {fisse.map((p) => (
+            <article class="pcard" data-name={p.label}>
+              <div class="pcard-cover pbtn-preview" data-route={p.route} role="button" tabindex="0" aria-label={t("print.card.preview")}>
+                <iframe src={p.route} title={p.label} loading="lazy" tabindex="-1"></iframe>
+                <span class="pcard-zoom" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+                </span>
+              </div>
+              <div class="pcard-body">
+                <div class="pcard-title">{p.label}</div>
+                <dl class="pcard-specs">
+                  <div><dt>{t("print.meta.format")}</dt><dd>{p.meta.format}</dd></div>
+                  <div><dt>{t("print.meta.pages")}</dt><dd>{p.meta.pages}</dd></div>
+                  <div><dt>{t("print.meta.color")}</dt><dd>{p.meta.color}</dd></div>
+                </dl>
+                <div class="pcard-foot">
+                  <button type="button" class="pbtn pbtn-primary pbtn-dl" data-route={p.route} aria-label={t("print.card.download")}><svg class="pbtn-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" /><polyline points="14 2 14 8 20 8" /></svg>PDF</button>
+                </div>
+              </div>
+            </article>
+          ))}
+          {prodotti.map((p) => (
               <article class="pcard" data-name={p.label}>
                 {p.haPagina ? (
                   <div class="pcard-cover pbtn-preview" data-route={p.route} role="button" tabindex="0" aria-label={t("print.card.preview")}>
@@ -115,8 +142,7 @@ const prodotti = catalogo
                 </div>
               </article>
             ))}
-          </div>
-        )}
+        </div>
       </main>
       <AdminFooter />
 
