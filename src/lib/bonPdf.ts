@@ -13,8 +13,15 @@
  *     "logo": "/SVG/logo-oro.svg", "logoRetro": "/SVG/logo-oro.svg",
  *     "font": { "titoli": "titoli.ttf", "testo": "testo.ttf",
  *               "testoBold": "testo-bold.ttf", "corsivo": "corsivo.ttf" } }
- * (+ "foto": "/images/…/sala.webp" — solo per il buono DA COMPILARE,
- *   `/print/bon-cadeau`: la foto sotto il colore, 21/12/2026.)
+ * Solo per il buono DA COMPILARE (`/print/bon-cadeau`, 21/12/2026):
+ *   "foto": "/…/sala.webp" (sotto il colore, in multiply), "fotoColori": true,
+ *   "fotoTagliando": "/…/x.webp" (leggera sotto il tagliando), "colori.tagliando"
+ *   (tinta piena del tagliando), "colori.campo" (le caselle), "logoAltezza" (mm),
+ *   "logoRiquadro": "#fff" (logo su una piastra), "cornice": false,
+ *   "modulo": "righe" (frasi sui puntini invece di caselle), "restohub":
+ *   "scuro" (il logo RestoHub scuro, per un fondo chiaro). Tutte facoltative:
+ *   senza, il buono e' quello di base. Ritocchi solo di un sito: il suo
+ *   `public/bon/stampa.css`, caricato dopo gli stili del motore.
  * I font stanno accanto, in `public/bon/` (TTF o OTF statici). Senza il
  * file: i colori del tema dell'admin, il logo del pannello, Helvetica e
  * Times — il buono esce lo stesso, coi colori del ristorante.
