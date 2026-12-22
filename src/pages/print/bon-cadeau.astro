@@ -34,7 +34,7 @@
  * `background-blend-mode` il PDF di Chrome la perdeva.
  */
 import { datiRistorante } from "../../lib/ristorante";
-import { ambitoPubblicoChiesto, leggiConfig, leggiOrari } from "../../lib/admin/sede";
+import { ambitoPubblicoChiesto, ambitoDiRiga, elencoSedi, leggiConfig, leggiOrari } from "../../lib/admin/sede";
 import { adminLang } from "../../lib/admin/adminLang";
 import { coloreTema, CHIAVI_BRAND } from "../../lib/brandRegole";
 import { leggibile } from "../../lib/vetrinaStile";
@@ -108,15 +108,29 @@ const colonne = colonneCondizioni(cfg.conditions, lang);
 let orari: string[] = [];
 try { orari = orariCompatti(await leggiOrari(ambito), lang).slice(0, 4); } catch { /* senza orari */ }
 const sito = sitoLeggibile(String(import.meta.env.PUBLIC_SITE_URL ?? process.env.PUBLIC_SITE_URL ?? Astro.url.origin));
-const piede = [dati.indirizzo, dati.tel, sito].filter(Boolean);
-const indirizzo = dati.via && dati.citta ? [dati.via, `${dati.cap} ${dati.citta}`.trim()] : [dati.indirizzo].filter(Boolean);
+const indirizzoDi = (d: typeof dati) => (d.via && d.citta ? [d.via, `${d.cap} ${d.citta}`.trim()] : [d.indirizzo].filter(Boolean));
 const TR = TESTI_RETRO[lang];
-const info = [
-  { t: TR.indirizzo, v: indirizzo },
-  { t: TR.prenota, v: [dati.tel, dati.email].filter(Boolean) },
-  { t: TR.orari, v: orari },
-  { t: TR.online, v: [sito].filter(Boolean) },
-].filter((b) => b.v.length);
+// ⚠️ PIU' SEDI (450 Gradi, 22/12/2026): il buono vale in tutte, quindi il retro
+// le elenca tutte — indirizzo, telefono, email di ognuna — invece di quella
+// della richiesta; sul fronte i loro nomi e il sito. Una sede sola: com'era.
+let sedi: { nome: string; d: typeof dati }[] = [];
+try {
+  const elenco = await elencoSedi();
+  if (elenco.length > 1) sedi = await Promise.all(elenco.map(async (s) => ({ nome: s.name, d: await datiRistorante(ambitoDiRiga(s.id)) })));
+} catch { sedi = []; }
+const piuSedi = sedi.length > 1;
+const piede = piuSedi ? [sedi.map((s) => s.nome).join(" · "), sito] : [dati.indirizzo, dati.tel, sito].filter(Boolean);
+const info = piuSedi
+  ? [
+      ...sedi.map((s) => ({ t: s.nome, v: [...indirizzoDi(s.d), s.d.tel, s.d.email].filter(Boolean) })),
+      { t: TR.online, v: [sito].filter(Boolean) },
+    ].filter((b) => b.v.length)
+  : [
+      { t: TR.indirizzo, v: indirizzoDi(dati) },
+      { t: TR.prenota, v: [dati.tel, dati.email].filter(Boolean) },
+      { t: TR.orari, v: orari },
+      { t: TR.online, v: [sito].filter(Boolean) },
+    ].filter((b) => b.v.length);
 
 const { w, h, abbondanza: A } = TAGLIO;
 const PW = w + 2 * A, PH = h + 2 * A;
@@ -230,6 +244,8 @@ const data = ["", "", "/", "", "", "/", "", ""];
       .rlogo { display: block; height: 12mm; width: auto; max-width: 28mm; object-fit: contain; object-position: left center; }
       .retro .nome { color: var(--scuro); font-size: 14pt; }
       .info { margin-top: 5mm; display: grid; gap: 2.2mm; font-size: 6.6pt; line-height: 1.35; }
+      /* Piu' sedi: un blocco per sede, un po' piu' stretto per starci tutte. */
+      .info.sedi { margin-top: 3.5mm; gap: 1.6mm; font-size: 6pt; line-height: 1.3; }
       .info dt, .rtit small, .uso b, .cond li::before { color: color-mix(in srgb, var(--accento), #000 28%); }
       .info dt { font-weight: 700; font-size: 5.4pt; letter-spacing: 0.26em; text-transform: uppercase; margin-bottom: 0.4mm; }
       .rrh { margin-top: auto; width: 13mm; height: auto; opacity: 0.6; display: block; }
@@ -266,7 +282,7 @@ const data = ["", "", "/", "", "", "/", "", ""];
               <div class="frase">{TRg.valore}<span class="p corto"></span>€ (<span class="p"></span>{TRg.lettere})</div>
               <div class="frase">{TRg.offerto}<span class="p"></span></div>
               <div class="frase">{TRg.da}<span class="p"></span></div>
-              <div class="frase luogo">{TRg.uso(nome, dati.indirizzo, dati.tel)}</div>
+              <div class="frase luogo">{piuSedi ? TRg.uso(nome, sedi.map((s) => s.nome).join(", "), "") : TRg.uso(nome, dati.indirizzo, dati.tel)}</div>
               <div class="frase regole">{TRg.regole}</div>
             </div>
           ) : (
@@ -308,7 +324,7 @@ const data = ["", "", "/", "", "", "/", "", ""];
       <div class="taglio">
         <div class="rsx">
           {logoRetro ? <img class="rlogo" data-posto="css" src={logoRetro} alt={nome} /> : <div class="nome">{nome}</div>}
-          <dl class="info">
+          <dl class:list={["info", piuSedi && "sedi"]}>
             {info.map((b) => <div><dt>{b.t}</dt><dd set:html={b.v.map((r) => r.replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]!)).join("<br>")} /></div>)}
           </dl>
           <img class="rrh" width="420" height="56" src="/restohub/wordmark.svg" alt="RestoHub" />
