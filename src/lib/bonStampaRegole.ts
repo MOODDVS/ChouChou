@@ -157,3 +157,143 @@ export function chiaro(hex: string): boolean {
   const L = luminanza(hex);
   return L !== null && L > 0.4;
 }
+
+/* ======================================================================== */
+/* IL BUONO DIGITALE (22/12/2026) — la stessa pagina con `?t=<pay_token>`:   */
+/* importo, nomi e messaggio scritti, il QR del saldo al posto del timbro.  */
+/* Il servizio PDF del VPS ne fa il PDF che parte dopo l'acquisto online.   */
+/* ======================================================================== */
+
+export const TESTI_DIGITALE: Record<LinguaBon, { scan: string; saldo: string }> = {
+  fr: { scan: "Scannez pour voir le solde", saldo: "Solde en ligne" },
+  en: { scan: "Scan to see the balance", saldo: "Balance online" },
+  it: { scan: "Inquadra per vedere il saldo", saldo: "Saldo online" },
+  nl: { scan: "Scan om het saldo te zien", saldo: "Saldo online" },
+  es: { scan: "Escanea para ver el saldo", saldo: "Saldo en línea" },
+};
+
+/* --------------------------- I NUMERI IN LETTERE --------------------------- */
+// Da 0 a 999 999, che per un buono basta e avanza. Francese del BELGIO
+// (septante, nonante: i clienti sono a Bruxelles e dintorni).
+
+function fr(n: number): string {
+  const U = ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze", "seize", "dix-sept", "dix-huit", "dix-neuf"];
+  const D = ["", "", "vingt", "trente", "quarante", "cinquante", "soixante", "septante", "quatre-vingt", "nonante"];
+  const sotto100 = (x: number, fine: boolean): string => {
+    if (x < 20) return U[x];
+    const d = Math.floor(x / 10), u = x % 10;
+    if (u === 0) return d === 8 && fine ? "quatre-vingts" : D[d];
+    if (u === 1 && d !== 8) return `${D[d]} et un`;
+    return `${D[d]}-${U[u]}`;
+  };
+  const sotto1000 = (x: number, fine: boolean): string => {
+    const c = Math.floor(x / 100), r = x % 100;
+    if (!c) return sotto100(r, fine);
+    const cento = c === 1 ? "cent" : `${U[c]} cent${r === 0 && fine ? "s" : ""}`;
+    return r ? `${cento} ${sotto100(r, fine)}` : cento;
+  };
+  if (n < 1000) return sotto1000(n, true);
+  const m = Math.floor(n / 1000), r = n % 1000;
+  const mille = m === 1 ? "mille" : `${sotto1000(m, false)} mille`;
+  return r ? `${mille} ${sotto1000(r, true)}` : mille;
+}
+
+function en(n: number): string {
+  const U = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+  const D = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+  const sotto100 = (x: number) => (x < 20 ? U[x] : D[Math.floor(x / 10)] + (x % 10 ? `-${U[x % 10]}` : ""));
+  const sotto1000 = (x: number) => {
+    const c = Math.floor(x / 100), r = x % 100;
+    if (!c) return sotto100(r);
+    return `${U[c]} hundred${r ? ` and ${sotto100(r)}` : ""}`;
+  };
+  if (n < 1000) return sotto1000(n);
+  const m = Math.floor(n / 1000), r = n % 1000;
+  return `${sotto1000(m)} thousand${r ? (r < 100 ? ` and ${sotto100(r)}` : ` ${sotto1000(r)}`) : ""}`;
+}
+
+function it(n: number): string {
+  const U = ["zero", "uno", "due", "tre", "quattro", "cinque", "sei", "sette", "otto", "nove", "dieci", "undici", "dodici", "tredici", "quattordici", "quindici", "sedici", "diciassette", "diciotto", "diciannove"];
+  const D = ["", "", "venti", "trenta", "quaranta", "cinquanta", "sessanta", "settanta", "ottanta", "novanta"];
+  const sotto100 = (x: number): string => {
+    if (x < 20) return U[x];
+    const d = D[Math.floor(x / 10)], u = x % 10;
+    if (!u) return d;
+    const base = u === 1 || u === 8 ? d.slice(0, -1) : d; // ventuno, ventotto
+    return base + (u === 3 ? "tré" : U[u]);
+  };
+  const sotto1000 = (x: number): string => {
+    const c = Math.floor(x / 100), r = x % 100;
+    if (!c) return sotto100(r);
+    const cento = c === 1 ? "cento" : `${U[c]}cento`;
+    if (!r) return cento;
+    return (Math.floor(r / 10) === 8 ? cento.slice(0, -1) : cento) + sotto100(r); // centottanta
+  };
+  if (n < 1000) return sotto1000(n);
+  const m = Math.floor(n / 1000), r = n % 1000;
+  return (m === 1 ? "mille" : `${sotto1000(m)}mila`) + (r ? sotto1000(r) : "");
+}
+
+function nl(n: number): string {
+  const U = ["nul", "een", "twee", "drie", "vier", "vijf", "zes", "zeven", "acht", "negen", "tien", "elf", "twaalf", "dertien", "veertien", "vijftien", "zestien", "zeventien", "achttien", "negentien"];
+  const D = ["", "", "twintig", "dertig", "veertig", "vijftig", "zestig", "zeventig", "tachtig", "negentig"];
+  const sotto100 = (x: number): string => {
+    if (x < 20) return U[x];
+    const d = D[Math.floor(x / 10)], u = x % 10;
+    if (!u) return d;
+    return `${U[u]}${u === 2 || u === 3 ? "ën" : "en"}${d}`; // tweeëntwintig
+  };
+  const sotto1000 = (x: number): string => {
+    const c = Math.floor(x / 100), r = x % 100;
+    if (!c) return sotto100(r);
+    return (c === 1 ? "honderd" : `${U[c]}honderd`) + (r ? sotto100(r) : "");
+  };
+  if (n < 1000) return sotto1000(n);
+  const m = Math.floor(n / 1000), r = n % 1000;
+  return (m === 1 ? "duizend" : `${sotto1000(m)}duizend`) + (r ? sotto1000(r) : "");
+}
+
+function es(n: number): string {
+  const U = ["cero", "un", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce", "trece", "catorce", "quince", "dieciséis", "diecisiete", "dieciocho", "diecinueve"];
+  const VENTI = ["veinte", "veintiún", "veintidós", "veintitrés", "veinticuatro", "veinticinco", "veintiséis", "veintisiete", "veintiocho", "veintinueve"];
+  const D = ["", "", "", "treinta", "cuarenta", "cincuenta", "sesenta", "setenta", "ochenta", "noventa"];
+  const C = ["", "ciento", "doscientos", "trescientos", "cuatrocientos", "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"];
+  const sotto100 = (x: number): string => {
+    if (x < 20) return U[x];
+    if (x < 30) return VENTI[x - 20];
+    const d = D[Math.floor(x / 10)], u = x % 10;
+    return u ? `${d} y ${U[u]}` : d;
+  };
+  const sotto1000 = (x: number): string => {
+    const c = Math.floor(x / 100), r = x % 100;
+    if (!c) return sotto100(r);
+    if (x === 100) return "cien";
+    return r ? `${C[c]} ${sotto100(r)}` : C[c];
+  };
+  if (n < 1000) return sotto1000(n);
+  const m = Math.floor(n / 1000), r = n % 1000;
+  return (m === 1 ? "mil" : `${sotto1000(m)} mil`) + (r ? ` ${sotto1000(r)}` : "");
+}
+
+const PAROLE: Record<LinguaBon, (n: number) => string> = { fr, en, it, nl, es };
+
+/**
+ * L'importo in lettere, con la moneta: «cent euros», «septante-cinq euros et
+ * cinquante cents», «one hundred euros», «cento euro», «honderd euro»,
+ * «cien euros». Fuori da 0–999 999 euro: «».
+ */
+export function importoInLettere(centesimi: number, lang: LinguaBon): string {
+  const c = Math.round(Number(centesimi));
+  if (!Number.isFinite(c) || c < 0 || c >= 100_000_000) return "";
+  const e = Math.floor(c / 100), ct = c % 100;
+  const P = PAROLE[lang] ?? fr;
+  const euro: Record<LinguaBon, [string, string]> = { fr: ["euro", "euros"], en: ["euro", "euros"], it: ["euro", "euro"], nl: ["euro", "euro"], es: ["euro", "euros"] };
+  const cent: Record<LinguaBon, [string, string, string]> = { fr: ["cent", "cents", "et"], en: ["cent", "cents", "and"], it: ["centesimo", "centesimi", "e"], nl: ["cent", "cent", "en"], es: ["céntimo", "céntimos", "con"] };
+  const [eu1, euN] = euro[lang] ?? euro.fr;
+  const [c1, cN, e_] = cent[lang] ?? cent.fr;
+  // «un euro» (es), «uno euro» → «un euro» in italiano si dice «un euro».
+  const parolaEuro = (n: number) => (lang === "it" && n === 1 ? "un" : P(n));
+  const parte = `${parolaEuro(e)} ${e === 1 ? eu1 : euN}`;
+  if (!ct) return parte;
+  return `${parte} ${e_} ${lang === "it" && ct === 1 ? "un" : P(ct)} ${ct === 1 ? c1 : cN}`;
+}
