@@ -32,7 +32,17 @@
  * e caratteristiche arrivano gia' scritti da `PRINT_DEFAULTS`.
  * ⚠️ La foto si fonde in multiply con `mix-blend-mode` su un'immagine: con
  * `background-blend-mode` il PDF di Chrome la perdeva.
+ *
+ * IL BUONO DIGITALE (22/12/2026): la STESSA pagina con `?t=<pay_token>`.
+ * Importo, nomi e messaggio scritti (nel modulo a righe anche l'importo in
+ * lettere), il QR del saldo al posto del timbro, le condizioni del buono
+ * digitale, «Solde en ligne» col link; 210 × 99 mm senza abbondanza ne'
+ * segni. Fronte nella lingua di chi riceve, retro in quella dell'admin +
+ * inglese. Il PDF lo fa il servizio del VPS (`/api/bon-pdf`, `lib/pdfServizio.ts`):
+ * stesso vestito, stesso stampa.css del buono di carta.
  */
+import qrcode from "qrcode-generator";
+import { supabaseAdmin } from "../../lib/db";
 import { datiRistorante } from "../../lib/ristorante";
 import { ambitoPubblicoChiesto, ambitoDiRiga, elencoSedi, leggiConfig, leggiOrari } from "../../lib/admin/sede";
 import { adminLang } from "../../lib/admin/adminLang";
@@ -40,8 +50,8 @@ import { coloreTema, CHIAVI_BRAND } from "../../lib/brandRegole";
 import { leggibile } from "../../lib/vetrinaStile";
 import { leggiVendita } from "../../lib/buoniOnline";
 import { vestitoDelSito, fileDelSito } from "../../lib/bonPdf";
-import { linguaBon, orariCompatti, sitoLeggibile, TESTI_RETRO } from "../../lib/bonPdfRegole";
-import { TESTI_CARTA, TESTI_RIGHE, TAGLIO, colonneCondizioni, importiCarta, euroCarta, chiaro } from "../../lib/bonStampaRegole";
+import { linguaBon, orariCompatti, sitoLeggibile, indirizzoSaldo, condizioniDa, CONDIZIONI_BASE, TESTI_FRONTE, TESTI_RETRO } from "../../lib/bonPdfRegole";
+import { TESTI_CARTA, TESTI_RIGHE, TESTI_DIGITALE, TAGLIO, colonneCondizioni, importiCarta, euroCarta, importoInLettere, chiaro } from "../../lib/bonStampaRegole";
 import { nomeDelMarchio } from "../../lib/marchioBuono";
 
 export const prerender = false;
@@ -51,6 +61,31 @@ const dati = await datiRistorante(ambito);
 const lang = linguaBon(await adminLang().catch(() => "fr")) || "fr";
 const T = TESTI_CARTA[lang];
 const nome = await nomeDelMarchio();
+
+// IL BUONO DIGITALE: `?t=<pay_token>` (il link che sta nelle email).
+const RE_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const token = Astro.url.searchParams.get("t") ?? "";
+type Buono = {
+  code: string; initial_cents: number; balance_cents: number; expires_at: string | null;
+  recipient_name: string | null; sender_name: string | null; message: string | null;
+  paid: boolean | null; recipient_lang: string | null; paid_at: string | null; created_at: string | null;
+};
+let buono: Buono | null = null;
+if (token) {
+  if (!RE_UUID.test(token)) return new Response("Lien invalide", { status: 404 });
+  const { data } = await supabaseAdmin
+    .from("gift_cards")
+    .select("code, initial_cents, balance_cents, expires_at, recipient_name, sender_name, message, paid, recipient_lang, paid_at, created_at")
+    .eq("pay_token", token)
+    .maybeSingle();
+  if (!data) return new Response("Bon introuvable", { status: 404 });
+  if ((data as Buono).paid === false) return new Response("Bon non encore payé", { status: 402 });
+  buono = data as Buono;
+}
+const digitale = buono !== null;
+// Il fronte nella lingua di chi riceve; il retro resta in quella dell'admin.
+const langF = (buono && linguaBon(buono.recipient_lang)) || lang;
+const TF = TESTI_CARTA[langF];
 
 type Carta = {
   foto?: string; fotoColori?: boolean; fotoTagliando?: string; modulo?: string; cornice?: boolean;
@@ -80,7 +115,7 @@ const piastra = colore(vestito.logoRiquadro);                                   
 const altLogo = Math.min(24, Math.max(8, Number(vestito.logoAltezza) || 11));   // altezza del logo in mm
 const campo = colore(vestito.colori?.campo) || "#fbf8f1";                       // le caselle da scrivere
 const righe = vestito.modulo === "righe";                                       // frasi sui puntini
-const TRg = TESTI_RIGHE[lang];
+const TRg = TESTI_RIGHE[langF];
 const tagliando = colore(vestito.colori?.tagliando);                            // tagliando a tinta piena
 const suTagliando = tagliando ? (chiaro(tagliando) ? colori.testo : "#ffffff") : "";
 const rhFronte = vestito.restohub === "scuro" ? "/restohub/wordmark.svg" : "/restohub/wordmark-negative.svg";
@@ -103,7 +138,9 @@ const facce = [
 
 const cfg = await leggiVendita();
 const importi = importiCarta(cfg.amounts).map(euroCarta);
-const colonne = colonneCondizioni(cfg.conditions, lang);
+const colonne = digitale
+  ? [{ lang, righe: condizioniDa(cfg.conditions, lang) }, ...(lang === "en" ? [] : [{ lang: "en" as const, righe: CONDIZIONI_BASE.en }])]
+  : colonneCondizioni(cfg.conditions, lang);
 
 let orari: string[] = [];
 try { orari = orariCompatti(await leggiOrari(ambito), lang).slice(0, 4); } catch { /* senza orari */ }
@@ -132,21 +169,52 @@ const info = piuSedi
       { t: TR.online, v: [sito].filter(Boolean) },
     ].filter((b) => b.v.length);
 
-const { w, h, abbondanza: A } = TAGLIO;
+const { w, h } = TAGLIO;
+// Il digitale e' il buono al taglio: niente abbondanza, niente segni.
+const A = digitale ? 0 : TAGLIO.abbondanza;
 const PW = w + 2 * A, PH = h + 2 * A;
 // La foto: piena fino a 100 mm dal taglio, a zero sulla linea del tagliando.
 const pc = (mm: number) => `${((mm / PW) * 100).toFixed(2)}%`;
 const maschera = `linear-gradient(90deg, #000 0, #000 ${pc(A + 100)}, transparent ${pc(A + w - 62)})`;
 const segni = [[0, 0], [1, 0], [0, 1], [1, 1]] as const;
 const data = ["", "", "/", "", "", "/", "", ""];
+
+// I valori del buono digitale.
+const giorno = (iso: string | null | undefined) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso ?? ""));
+  return m ? `${m[3]} / ${m[2]} / ${m[1]}` : "";
+};
+const siteUrl = String(import.meta.env.PUBLIC_SITE_URL ?? process.env.PUBLIC_SITE_URL ?? Astro.url.origin).replace(/\/$/, "");
+const TD = TESTI_DIGITALE;
+const D = buono && (() => {
+  const saldo = Number(buono.balance_cents), iniziale = Number(buono.initial_cents);
+  const link = indirizzoSaldo(siteUrl, buono.code);
+  const q = qrcode(0, "M"); q.addData(link); q.make();
+  const n = q.getModuleCount(); let r = "";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (q.isDark(y, x)) r += `<rect x="${x}" y="${y}" width="1.02" height="1.02"/>`;
+  const inchiostro = chiaro(colori.testo) ? "#16181c" : colori.testo;
+  return {
+    importo: euroCarta(saldo),
+    lettere: importoInLettere(saldo, langF),
+    resto: saldo !== iniziale ? TESTI_FRONTE[langF].restano(euroCarta(saldo), euroCarta(iniziale)) : "",
+    per: String(buono.recipient_name ?? "").trim(),
+    da: String(buono.sender_name ?? "").trim(),
+    msg: String(buono.message ?? "").trim(),
+    codice: buono.code,
+    scadenza: giorno(buono.expires_at) || TESTI_FRONTE[langF].senzaScadenza,
+    emesso: giorno(buono.paid_at ?? buono.created_at),
+    qr: `<svg viewBox="-2 -2 ${n + 4} ${n + 4}" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR"><rect x="-2" y="-2" width="${n + 4}" height="${n + 4}" fill="#ffffff"/><g fill="${inchiostro}">${r}</g></svg>`,
+    link: sitoLeggibile(link),
+  };
+})();
 ---
 
-<html lang={lang}>
+<html lang={langF}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, nofollow" />
-    <title>{T.bon} — {nome}</title>
+    <title>{TF.bon} — {nome}{D ? ` — ${D.codice}` : ""}</title>
     <style set:html={`
       ${facce}
       @page { size: ${PW}mm ${PH}mm; margin: 0; }
@@ -230,6 +298,25 @@ const data = ["", "", "/", "", "", "/", "", ""];
       .frase.luogo { white-space: normal; display: block; margin-top: 1mm; }
       .frase.regole { color: var(--muto); font-size: 8pt; }
       .righe .piede { justify-content: flex-end; }
+      /* ---- IL BUONO DIGITALE (`?t=`) ---- */
+      .importo { font-family: "BonTitoli", Georgia, serif; font-size: 34pt; line-height: 1; margin: 0.6mm 0 1mm; }
+      .resto { font-size: 7pt; color: var(--muto); }
+      .val { margin-top: 0.9mm; padding-bottom: 1.2mm; border-bottom: 0.2mm solid color-mix(in srgb, var(--accento) 55%, transparent); font-size: 9pt; }
+      .val.msg { font-style: italic; font-size: 9.5pt; line-height: 1.35; border-bottom: 0; padding-bottom: 0; }
+      .dx .val { font-size: 8.5pt; }
+      .val.code { font-weight: 700; letter-spacing: 0.12em; }
+      .pieno .dx .val { color: var(--su-tagliando); border-bottom-color: color-mix(in srgb, var(--su-tagliando) 70%, transparent); }
+      .qrbox { margin-top: 4mm; display: flex; align-items: center; gap: 3mm; }
+      .qr { width: 20mm; flex: none; }
+      .qr svg { display: block; width: 100%; height: auto; }
+      .qrtx { font-size: 5.6pt; line-height: 1.5; color: var(--muto); }
+      .qrtx b { display: block; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--accento); margin-bottom: 0.5mm; }
+      .qrtx .em { display: block; font-size: 8pt; color: var(--testo); margin-bottom: 1.4mm; white-space: nowrap; }
+      .pieno .qrtx, .pieno .qrtx b, .pieno .qrtx .em { color: var(--su-tagliando); }
+      .frase b.v { font-weight: 600; border-bottom: 0.3mm dotted color-mix(in srgb, var(--testo) 45%, transparent); padding: 0 1.2mm 0.3mm; }
+      .digitale .frasi { gap: 1.6mm; line-height: 1.2; }
+      .frase.mess { white-space: normal; display: block; font-style: italic; font-size: 9.5pt; }
+      .uso .link { padding-bottom: 0.5mm; font-size: 6.4pt; letter-spacing: 0.04em; text-transform: none; color: var(--scuro); }
       .data { margin-top: 0.8mm; display: flex; align-items: center; gap: 0.8mm; }
       .data i { width: 4.6mm; height: 5mm; background: var(--campo); border-radius: 0.4mm; box-shadow: inset 0 0 0 0.2mm rgba(0, 0, 0, 0.25); flex: none; }
       .data b { width: 3.2mm; text-align: center; font-family: "BonTitoli", Georgia, serif; font-weight: 300; font-size: 11pt; line-height: 1; color: var(--accento); }
@@ -264,7 +351,7 @@ const data = ["", "", "/", "", "", "/", "", ""];
     </style>
   </head>
   <body>
-    <section class:list={["pag fronte", foto && "con-foto", vestito.fotoColori === true && "a-colori", tagliando && "pieno", righe && "righe", vestito.cornice === false && "senza-cornice"]}>
+    <section class:list={["pag fronte", foto && "con-foto", vestito.fotoColori === true && "a-colori", tagliando && "pieno", righe && "righe", vestito.cornice === false && "senza-cornice", digitale && "digitale"]}>
       {foto && <img class="foto" data-posto="overlay" src={foto} alt="" style={`-webkit-mask-image:${maschera};mask-image:${maschera}`} />}
       <div class="velo"></div>
       {fotoTagliando && <img class="foto-tagliando" data-posto="overlay" src={fotoTagliando} alt="" />}
@@ -276,9 +363,32 @@ const data = ["", "", "/", "", "", "/", "", ""];
                 ? <div class="piastra"><img class="logo" data-posto="css" src={logoFronte} alt={nome} /></div>
                 : <img class="logo" data-posto="css" src={logoFronte} alt={nome} />)
               : <div class="nome">{nome}</div>}
-            {righe ? <div class="titolo-bon">{T.bon}</div> : <div class="tipo">{T.bon}</div>}
+            {righe ? <div class="titolo-bon">{TF.bon}</div> : <div class="tipo">{TF.bon}</div>}
           </div>
-          {righe ? (
+          {D && righe ? (
+            <div class="corpo frasi">
+              <div class="frase">{TRg.valore} <b class="v">{D.importo}</b>{D.lettere && <><span>(</span><b class="v">{D.lettere}</b><span>)</span></>}</div>
+              {D.per && <div class="frase">{TRg.offerto} <b class="v">{D.per}</b></div>}
+              {D.da && <div class="frase">{TRg.da} <b class="v">{D.da}</b></div>}
+              {D.resto && <div class="frase regole">{D.resto}</div>}
+              {D.msg && <div class="frase mess">« {D.msg} »</div>}
+              <div class="frase luogo">{piuSedi ? TRg.uso(nome, sedi.map((s) => s.nome).join(", "), "") : TRg.uso(nome, dati.indirizzo, dati.tel)}</div>
+              <div class="frase regole">{TRg.regole}</div>
+            </div>
+          ) : D ? (
+            <div class="corpo">
+              <div class="lab">{TF.importo}</div>
+              <div class="importo">{D.importo}</div>
+              {D.resto && <div class="resto">{D.resto}</div>}
+              {(D.per || D.da) && (
+                <div class="due">
+                  {D.per && <div><div class="lab">{TF.per}</div><div class="val">{D.per}</div></div>}
+                  {D.da && <div><div class="lab">{TF.da}</div><div class="val">{D.da}</div></div>}
+                </div>
+              )}
+              {D.msg && <div class="mess"><div class="lab">{TF.messaggio}</div><div class="val msg">{D.msg}</div></div>}
+            </div>
+          ) : righe ? (
             <div class="corpo frasi">
               <div class="frase">{TRg.valore}<span class="p corto"></span>€ (<span class="p"></span>{TRg.lettere})</div>
               <div class="frase">{TRg.offerto}<span class="p"></span></div>
@@ -288,16 +398,16 @@ const data = ["", "", "/", "", "", "/", "", ""];
             </div>
           ) : (
             <div class="corpo">
-              <div class="lab">{T.importo}</div>
+              <div class="lab">{TF.importo}</div>
               <div class="importi">
                 {importi.map((v) => <span class="ck"><i></i>{v}</span>)}
-                <span class="ck" aria-label={T.altro}><i></i><span class="w"></span>€</span>
+                <span class="ck" aria-label={TF.altro}><i></i><span class="w"></span>€</span>
               </div>
               <div class="due">
-                <div><div class="lab">{T.per}</div><div class="w"></div></div>
-                <div><div class="lab">{T.da}</div><div class="w"></div></div>
+                <div><div class="lab">{TF.per}</div><div class="w"></div></div>
+                <div><div class="lab">{TF.da}</div><div class="w"></div></div>
               </div>
-              <div class="mess"><div class="lab">{T.messaggio}</div><div class="w msg"></div></div>
+              <div class="mess"><div class="lab">{TF.messaggio}</div><div class="w msg"></div></div>
             </div>
           )}
           <div class="piede">
@@ -305,15 +415,26 @@ const data = ["", "", "/", "", "", "/", "", ""];
             <img class="rh" width="420" height="56" src={rhFronte} alt="RestoHub" />
           </div>
         </div>
-        <div class="dx">
-          <div class="lab">{T.numero}</div><div class="w"></div>
-          <div class="lab c">{T.valido}</div>
-          <div class="data">{data.map((d) => (d ? <b>{d}</b> : <i></i>))}</div>
-          <div class="lab c">{T.timbro}</div>
-          <div class="w alto"><div class="emis"><span>{T.emesso}</span><span class="sl">/</span><span class="sl">/</span></div></div>
-        </div>
+        {D ? (
+          <div class="dx">
+            <div class="lab">{TF.numero}</div><div class="val code">{D.codice}</div>
+            <div class="lab c">{TF.valido}</div><div class="val">{D.scadenza}</div>
+            <div class="qrbox">
+              <div class="qr" set:html={D.qr} />
+              <div class="qrtx"><b>{TF.emesso}</b>{D.emesso && <span class="em">{D.emesso}</span>}{TD[langF].scan}</div>
+            </div>
+          </div>
+        ) : (
+          <div class="dx">
+            <div class="lab">{TF.numero}</div><div class="w"></div>
+            <div class="lab c">{TF.valido}</div>
+            <div class="data">{data.map((d) => (d ? <b>{d}</b> : <i></i>))}</div>
+            <div class="lab c">{TF.timbro}</div>
+            <div class="w alto"><div class="emis"><span>{TF.emesso}</span><span class="sl">/</span><span class="sl">/</span></div></div>
+          </div>
+        )}
       </div>
-      {segni.map(([x, y]) => (
+      {!digitale && segni.map(([x, y]) => (
         <>
           <div class="segno o" style={`top:calc(var(--a) - 0.05mm + ${y} * var(--th));${x ? "right:0" : "left:0"}`}></div>
           <div class="segno v" style={`left:calc(var(--a) - 0.05mm + ${x} * var(--tw));${y ? "bottom:0" : "top:0"}`}></div>
@@ -339,10 +460,12 @@ const data = ["", "", "/", "", "", "/", "", ""];
               </div>
             ))}
           </div>
-          <div class="uso"><b>{T.utilizzi}</b><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span></div>
+          {D
+            ? <div class="uso"><b>{TD[lang].saldo}{lang === "en" ? "" : ` · ${TD.en.saldo}`}</b><span class="link">{D.link}</span></div>
+            : <div class="uso"><b>{T.utilizzi}</b><span class="u"></span><span class="u"></span><span class="u"></span><span class="u"></span></div>}
         </div>
       </div>
-      {segni.map(([x, y]) => (
+      {!digitale && segni.map(([x, y]) => (
         <>
           <div class="segno o" style={`top:calc(var(--a) - 0.05mm + ${y} * var(--th));${x ? "right:0" : "left:0"}`}></div>
           <div class="segno v" style={`left:calc(var(--a) - 0.05mm + ${x} * var(--tw));${y ? "bottom:0" : "top:0"}`}></div>

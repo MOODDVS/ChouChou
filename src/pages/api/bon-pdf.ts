@@ -10,6 +10,7 @@ import { leggiVendita } from "../../lib/buoniOnline";
 import { disegnaBuono, vestitoDelSito, type ColoriBon } from "../../lib/bonPdf";
 import { linguaBon, orariCompatti, indirizzoSaldo } from "../../lib/bonPdfRegole";
 import { nomeDelMarchio } from "../../lib/marchioBuono";
+import { pdfDalServizio } from "../../lib/pdfServizio";
 
 export const prerender = false;
 
@@ -38,6 +39,24 @@ export const GET: APIRoute = async ({ url }) => {
     .maybeSingle();
   if (error || !data) return new Response("Bon introuvable", { status: 404 });
   if (data.paid === false) return new Response("Bon non encore payé", { status: 402 });
+
+  // IL PDF NUOVO (22/12/2026): lo fa il servizio del VPS dalla pagina del
+  // buono, stesso disegno della carta. Se non risponde, si va avanti col PDF
+  // di prima (pdf-lib), qui sotto.
+  const sitoPubblico = String(import.meta.env.PUBLIC_SITE_URL ?? process.env.PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
+  if (sitoPubblico) {
+    const nuovo = await pdfDalServizio(`${sitoPubblico}/print/bon-cadeau?t=${t.toLowerCase()}`);
+    if (nuovo) {
+      return new Response(nuovo as unknown as BodyInit, {
+        status: 200,
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `inline; filename="bon-cadeau-${data.code}.pdf"`,
+          "Cache-Control": "no-store",
+        },
+      });
+    }
+  }
 
   const ambito = ambitoDiRiga((data as { sold_at_location?: string | null }).sold_at_location ?? null);
   const dati = await datiRistorante(ambito);
