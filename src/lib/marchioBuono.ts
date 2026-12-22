@@ -24,6 +24,12 @@ export async function nomeDelMarchio(): Promise<string> {
   }
 }
 
-const PAGINA_INGLESE = import.meta.glob("../pages/gift-card.astro");
+// ⚠️ `query: "?raw"` OBBLIGATORIO (22/12/2026, stessa trappola di printRoutes.ts).
+// Senza, il glob attaccava `gift-card.astro` (col suo layout) al grafo di ogni
+// pagina che importa questo file: su 450 Gradi il CSS della Vetrina finiva
+// dentro il buono da stampare (`body { font-family: var(--font-sans) }`, una
+// variabile che li' non esiste) e i testi uscivano in Times. Qui servono
+// solo i nomi dei file.
+const PAGINA_INGLESE = import.meta.glob("../pages/gift-card.astro", { query: "?raw", import: "default" });
 /** Il percorso della pagina che vende i buoni su questo sito. */
 export const PERCORSO_BUONO: string = Object.keys(PAGINA_INGLESE).length ? "/gift-card" : "/bon-cadeau";

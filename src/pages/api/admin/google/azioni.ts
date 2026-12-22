@@ -19,7 +19,8 @@ export const prerender = false;
 // Tutto in POST: il WAF di Hostinger blocca DELETE e PATCH dai browser.
 
 // Il sito ha una pagina prenotazioni intera? Si sa alla build.
-const PAGINE_PRENOTA = import.meta.glob(["/src/pages/reservation.astro", "/src/pages/reservation/index.astro"]);
+// `?raw`: servono solo i nomi, non le pagine (vedi lib/marchioBuono.ts).
+const PAGINE_PRENOTA = import.meta.glob(["/src/pages/reservation.astro", "/src/pages/reservation/index.astro"], { query: "?raw", import: "default" });
 const PAGINA = Object.keys(PAGINE_PRENOTA).length ? "/reservation" : "/reservation-embed";
 
 async function preludio(request: Request) {
