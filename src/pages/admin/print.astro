@@ -293,19 +293,29 @@ const prodotti = catalogo
         // Il palco: dentro ogni anteprima (stesso sito, quindi si puo') il fondo
         // che la pagina si da' per lo schermo diventa trasparente, e si vede
         // quello di `.palco-stampa`. Solo `@media screen`: la stampa non cambia.
+        // ⚠️ Due trappole viste su ChouChou (22/12/2026):
+        // - le pagine scrivono `html, html body { background: … !important }`:
+        //   `html body` pesa piu' di `body`, e il nostro !important perdeva.
+        //   Qui `html:root` (una classe di peso in piu') vince comunque;
+        // - paged.js (carta, lunch) riscrive i fogli di stile DOPO il load e li
+        //   rimette in fondo: si riaccoda il nostro in coda, piu' volte.
+        const PALCO = "@media screen { html:root, html:root body { background: transparent !important; } }";
         function palco(fr: HTMLIFrameElement) {
           try {
             const d = fr.contentDocument;
-            if (!d?.head || d.getElementById("palco-stampa")) return;
-            const s = d.createElement("style");
-            s.id = "palco-stampa";
-            s.textContent = "@media screen { html, body { background: transparent !important; } }";
-            d.head.appendChild(s);
+            if (!d?.head) return;
+            let s = d.getElementById("palco-stampa") as HTMLStyleElement | null;
+            if (!s) { s = d.createElement("style"); s.id = "palco-stampa"; s.textContent = PALCO; }
+            d.head.appendChild(s); // anche se c'e' gia': torna l'ultimo
           } catch { /* un'altra origine: resta il suo fondo */ }
         }
+        function palcoTenace(fr: HTMLIFrameElement) {
+          palco(fr);
+          for (const ms of [400, 1200, 2500, 5000]) window.setTimeout(() => palco(fr), ms);
+        }
         document.querySelectorAll<HTMLIFrameElement>("iframe.palco-stampa, .palco-stampa iframe").forEach((fr) => {
-          fr.addEventListener("load", () => palco(fr));
-          if (fr.contentDocument?.readyState === "complete") palco(fr);
+          fr.addEventListener("load", () => palcoTenace(fr));
+          if (fr.contentDocument?.readyState === "complete") palcoTenace(fr);
         });
         // Miniature: scala l'iframe della pagina di stampa dentro la card.
         const PREV_W = 1240;
