@@ -8,7 +8,6 @@ const en = lang === "en";
 
 const L = {
   titolo: en ? "A certain idea of the restaurant" : "Une certaine idée du restaurant",
-  titoletto: en ? "Welcome" : "Bienvenue",
   // Il testo di Yasmina (22/12/2026), un paragrafo per riga.
   p: en
     ? [
@@ -41,7 +40,6 @@ const L = {
     </div>
 
     <div class="intro-right">
-      <p class="intro-titoletto">{L.titoletto}</p>
       {L.p.map((r) => <p class="intro-p">{r}</p>)}
     </div>
   </div>
@@ -153,16 +151,8 @@ const L = {
      démarrent en haut, à la hauteur du grand titre) --- */
   .intro-right {
     text-align: right;
-    padding-top: clamp(3rem, 9vw, 7rem);
-  }
-  .intro-titoletto {
-    font-family: var(--font-title);
-    font-weight: 700;
-    font-size: 1.1rem;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--mag);
-    margin: 0 0 1.4rem;
+    /* Senza il titoletto «Bienvenue» (22/12/2026) il testo parte all'altezza del titolo. */
+    padding-top: 0.6rem;
   }
   .intro-p {
     font-family: var(--font-body);
