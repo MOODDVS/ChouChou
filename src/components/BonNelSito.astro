@@ -71,7 +71,9 @@ const neutro = !(colori && Object.keys(colori).length);
      testo della pagina e dall'accento. */
   .bc-sito--neutro .bc-in, .bc-sito--neutro .bs-in { background: color-mix(in srgb, currentColor 6%, transparent); color: inherit; color-scheme: light dark; }
   .bc-sito--neutro .bc-seg input:checked + span { background: var(--sc-accento); border-color: var(--sc-accento); color: var(--sc-su-accento); }
-  .bc-sito--neutro .bc-chip { color: inherit; }
+  /* :not(scelto) — se no `inherit` vince sul colore dell'importo scelto e la
+     scritta prende il colore del testo sul fondo dell'accento (Villa 77, 23/12). */
+  .bc-sito--neutro .bc-chip:not([aria-pressed="true"]) { color: inherit; }
   .bc-sito--neutro .bc-carta, .bc-sito--neutro .bs-carta {
     background: linear-gradient(135deg, color-mix(in srgb, var(--sc-accento) 92%, #fff), color-mix(in srgb, var(--sc-accento) 55%, #000) 80%);
     border-color: transparent; color: var(--sc-su-accento);
