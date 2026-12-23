@@ -134,6 +134,9 @@ const facce = [
   F.titoli && `@font-face { font-family: "BonTitoli"; src: url("/bon/${F.titoli}"); }`,
   F.testo && `@font-face { font-family: "BonTesto"; src: url("/bon/${F.testo}"); font-weight: 400 600; }`,
   F.testoBold && `@font-face { font-family: "BonTesto"; src: url("/bon/${F.testoBold}"); font-weight: 700; }`,
+  // Il corsivo del sito (23/12/2026): il motore non lo usa, ma lo rende
+  // disponibile allo `stampa.css` del sito come «BonCorsivo».
+  F.corsivo && `@font-face { font-family: "BonCorsivo"; src: url("/bon/${F.corsivo}"); }`,
 ].filter(Boolean).join("\n");
 
 const cfg = await leggiVendita();
