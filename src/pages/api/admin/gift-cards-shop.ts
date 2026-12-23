@@ -94,7 +94,7 @@ export const POST: APIRoute = async ({ request }) => {
             currency: "eur",
             product_data: {
               name: `${pack.qty} bons cadeaux imprimés — ${CLIENT.nome}`,
-              description: "Cartes cadeaux physiques personnalisées, livrées par MOODD",
+              description: "Cartes cadeaux physiques personnalisées, livrées par RestoHub",
             },
             unit_amount: pack.amount_cents,
           },
@@ -108,7 +108,7 @@ export const POST: APIRoute = async ({ request }) => {
       cancel_url: `${base}/admin/marketing`,
     });
   } catch (e) {
-    console.error("[bons] Stripe MOODD error:", e);
+    console.error("[bons] Stripe RestoHub error:", e);
     return json({ error: await msg("err.paymentCreate") }, 502);
   }
   if (!session.url) return json({ error: await msg("err.stripeNoUrl") }, 502);

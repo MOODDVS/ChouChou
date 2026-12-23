@@ -123,7 +123,7 @@ export function sezioniAcquisto(d: DatiAcquisto): { titolo: string; righe: [stri
     });
   }
   out.push({
-    titolo: "Stripe (MOODD)",
+    titolo: "Stripe (RestoHub)",
     righe: righe([
       ["Session", d.stripe.sessione],
       ["Paiement", d.stripe.pagamento],
@@ -157,7 +157,7 @@ export function componiAvvisoAcquisto(d: DatiAcquisto): { oggetto: string; html:
         <p style="margin:8px 0 0;color:#555;font-size:15px;">${esc(`${d.quantita}× ${d.prodotto}`)} · <b>${esc(euroAcquisto(d.importoCents))}</b></p>
       </td></tr>
       ${tabelle}
-      <tr><td style="padding:16px 30px 22px;color:#9a9a94;font-size:12px;text-align:center;">Facture à établir par MOODD · paiement reçu sur le Stripe MOODD</td></tr>
+      <tr><td style="padding:16px 30px 22px;color:#9a9a94;font-size:12px;text-align:center;">Facture à établir par RestoHub · paiement reçu sur le Stripe RestoHub</td></tr>
     </table>
   </div>`;
 
@@ -165,7 +165,7 @@ export function componiAvvisoAcquisto(d: DatiAcquisto): { oggetto: string; html:
     `${titolo} — ${d.ristorante}`,
     "",
     ...sezioni.flatMap((s) => [s.titolo.toUpperCase(), ...s.righe.map(([k, v]) => `${k}: ${v}`), ""]),
-    "Facture à établir par MOODD · paiement reçu sur le Stripe MOODD",
+    "Facture à établir par RestoHub · paiement reçu sur le Stripe RestoHub",
   ].join("\n");
 
   return { oggetto, html, testo };

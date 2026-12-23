@@ -2071,7 +2071,7 @@ const prI18n = {
             usList.innerHTML = (j.users ?? [])
               .map((u) => `
                 <div class="us-row" data-uid="${esc(u.id)}">
-                  <span class="us-cell nom">${esc([u.first_name, u.last_name].filter(Boolean).join(" ")) || "—"}${u.is_moodd ? '<span class="us-tag">MOODD</span>' : u.role === "super" ? '<span class="us-tag">SUPER</span>' : u.role === "user" ? '<span class="us-tag role-user">USER</span>' : u.role === "palmare" ? `<span class="us-tag role-user">${esc(tr("role.palmare"))}${u.employee_name ? ` · ${esc(u.employee_name)}` : ""}</span>` : '<span class="us-tag role-admin">ADMIN</span>'}</span>
+                  <span class="us-cell nom">${esc([u.first_name, u.last_name].filter(Boolean).join(" ")) || "—"}${u.is_moodd ? '<span class="us-tag">RestoHub</span>' : u.role === "super" ? '<span class="us-tag">SUPER</span>' : u.role === "user" ? '<span class="us-tag role-user">USER</span>' : u.role === "palmare" ? `<span class="us-tag role-user">${esc(tr("role.palmare"))}${u.employee_name ? ` · ${esc(u.employee_name)}` : ""}</span>` : '<span class="us-tag role-admin">ADMIN</span>'}</span>
                   <span class="us-cell" title="${esc(u.email)}">${esc(u.email)}${
                     u.location_id ? `<span class="us-tag role-user">${esc(sedi.find((s) => s.id === u.location_id)?.name ?? "?")}</span>` : ""
                   }</span>
