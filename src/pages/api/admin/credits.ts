@@ -113,7 +113,7 @@ export const POST: APIRoute = async ({ request }) => {
       cancel_url: `${base}/admin/marketing`,
     });
   } catch (e) {
-    console.error("[credits] Stripe MOODD error:", e);
+    console.error("[credits] Stripe RestoHub error:", e);
     return json({ error: await msg("err.paymentCreate") }, 502);
   }
   if (!session.url) return json({ error: await msg("err.stripeNoUrl") }, 502);

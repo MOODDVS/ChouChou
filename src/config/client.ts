@@ -44,5 +44,5 @@ export const CLIENT = {
 export const PRODOTTO = {
   nome: "RestoHub",
   versione: "v4.0",
-  copyright: "©2026 - All rights reserved MOODD",
+  copyright: "©2026 - All rights reserved RestoHub",
 };

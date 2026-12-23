@@ -35,7 +35,7 @@ export async function avvisaAcquistoMoodd(a: {
     const resend = await resendCliente();
     const mittente = await mittenteResend();
     if (!resend || !mittente) {
-      console.error(`[acquisti MOODD] ${a.tipo}: nessun Resend configurato, avviso non inviato (sessione ${a.session.id})`);
+      console.error(`[acquisti RestoHub] ${a.tipo}: nessun Resend configurato, avviso non inviato (sessione ${a.session.id})`);
       return;
     }
 
@@ -82,9 +82,9 @@ export async function avvisaAcquistoMoodd(a: {
     const risposta = a.acquirente || cd?.email || undefined;
     const esito = await resend.emails.send({ from: mittente, to: EMAIL_ACQUISTI, subject: oggetto, html, text: testo, replyTo: risposta });
     const motivo = motivoInvio(esito);
-    if (motivo) console.error(`[acquisti MOODD] ${a.tipo}: avviso rifiutato da Resend (sessione ${s.id}):`, motivo);
+    if (motivo) console.error(`[acquisti RestoHub] ${a.tipo}: avviso rifiutato da Resend (sessione ${s.id}):`, motivo);
     else contaEmail(1);
   } catch (e) {
-    console.error(`[acquisti MOODD] ${a.tipo}: avviso fallito (sessione ${a.session.id}):`, e);
+    console.error(`[acquisti RestoHub] ${a.tipo}: avviso fallito (sessione ${a.session.id}):`, e);
   }
 }

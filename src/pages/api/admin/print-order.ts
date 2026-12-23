@@ -113,7 +113,7 @@ export const POST: APIRoute = async ({ request }) => {
             currency: "eur",
             product_data: {
               name: `${prodotto.label} — ${qty} ex. (${CLIENT.nome})`,
-              description: "Impression commandée à MOODD, livrée par MOODD",
+              description: "Impression commandée à RestoHub, livrée par RestoHub",
             },
             unit_amount: tier.price_cents,
           },
@@ -126,7 +126,7 @@ export const POST: APIRoute = async ({ request }) => {
       cancel_url: `${base}/admin/print?print_cancel=1`,
     });
   } catch (e) {
-    console.error("[print-order] Stripe MOODD error:", e);
+    console.error("[print-order] Stripe RestoHub error:", e);
     return json({ error: await msg("err.paymentCreate") }, 502);
   }
   if (!session.url) return json({ error: await msg("err.stripeNoUrl") }, 502);
