@@ -10,6 +10,8 @@ import { segnaGiro } from "./lib/giriCron";
 import { licenzaFresca } from "./lib/licenza";
 import { decisioneSospeso, paginaSospesa, testiLicenza, linguaDaHeader } from "./lib/licenzaRegole";
 import { CLIENT } from "./config/client";
+import { eUnaPaginaBuono } from "./lib/buoniPaginaRegole";
+import { statoPaginaBuono } from "./lib/buoniPagina";
 
 /**
  * Host canonico: forza il www.
@@ -369,4 +371,28 @@ const licenzaGuard = defineMiddleware(async (context, next) => {
   });
 });
 
-export const onRequest = sequence(securityHeaders, authGuardAdmin, licenzaGuard, rateLimit, metodoOverride, redirectWww, registroCron);
+/**
+ * LA PAGINA DEL BUONO REGALO CHE SPARISCE (23/12/2026, Enzo). Con la vendita
+ * online spenta e nessun buono valido ne' emesso nell'ultimo anno,
+ * `/bon-cadeau` (`/gift-card`, `/en/bon-cadeau`…) e `/bon` rispondono 404,
+ * con la pagina 404 del sito. Le regole: `lib/buoniPaginaRegole.ts`.
+ */
+const paginaBuonoGuard = defineMiddleware(async (context, next) => {
+  const m = context.request.method;
+  if (m !== "GET" && m !== "HEAD") return next();
+  const { pathname } = new URL(context.request.url);
+  if (!eUnaPaginaBuono(pathname)) return next();
+  if ((await statoPaginaBuono(context.request)) !== "sparita") return next();
+  // La pagina 404 DEL SITO (col suo header e footer): una risposta vuota con
+  // 404 da qui non la fa comparire (provato). Senza 404.astro, quella di Astro.
+  try {
+    const r = await context.rewrite("/404");
+    const h = new Headers(r.headers);
+    h.set("Cache-Control", "no-store");
+    return new Response(r.body, { status: 404, headers: h });
+  } catch {
+    return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  }
+});
+
+export const onRequest = sequence(securityHeaders, authGuardAdmin, licenzaGuard, paginaBuonoGuard, rateLimit, metodoOverride, redirectWww, registroCron);
