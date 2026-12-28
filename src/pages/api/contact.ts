@@ -7,6 +7,7 @@ import { ambitoPubblicoChiesto, leggiConfig, type Ambito } from "../../lib/admin
 import { CLIENT } from "../../config/client";
 import { resendCliente, mittenteResend, contaEmail } from "../../lib/emailResend";
 import { esc } from "../../lib/esc"; // l'escape HTML di tutto il progetto (audit 12/11/2026)
+import { valutaContatto, disinnesca, copiaPermessa } from "../../lib/contattoAntispam";
 
 const TO_FALLBACK = CLIENT.email;
 
@@ -119,6 +120,16 @@ const R_TXT: Record<string, {
   es: { consenso: (q: string) => `Condiciones aceptadas el ${q}`, nuovoMsg: "Nuevo mensaje", subject: "Asunto", email: "Email", phone: "Teléfono", clientLang: "Idioma del cliente", message: "Mensaje", footer: "Recibido a través del formulario de contacto del sitio.", reply: (n) => `Responder a ${n}`, subjectLine: (o) => `Contacto sitio: ${o}`, subjectFallback: (b) => `Nuevo mensaje — sitio ${b}` },
 };
 
+// L'avviso in cima all'email al ristorante quando il messaggio contiene un
+// link (28/12/2026, `lib/contattoAntispam.ts`): nella lingua dell'admin.
+const AVVISO_SPAM: Record<string, { banda: string; oggetto: string }> = {
+  fr: { banda: "Message avec un lien : probablement du spam. N'ouvrez pas le lien et ne répondez pas si vous ne connaissez pas l'expéditeur.", oggetto: "[Spam ?]" },
+  en: { banda: "Message with a link: probably spam. Do not open the link or reply unless you know the sender.", oggetto: "[Spam?]" },
+  it: { banda: "Messaggio con un link: probabilmente spam. Non aprire il link e non rispondere se non conosci il mittente.", oggetto: "[Spam?]" },
+  nl: { banda: "Bericht met een link: waarschijnlijk spam. Open de link niet en antwoord niet als je de afzender niet kent.", oggetto: "[Spam?]" },
+  es: { banda: "Mensaje con un enlace: probablemente spam. No abras el enlace ni respondas si no conoces al remitente.", oggetto: "[¿Spam?]" },
+};
+
 
 export const POST: APIRoute = async ({ request }) => {
   let body: Record<string, unknown>;
@@ -188,6 +199,16 @@ export const POST: APIRoute = async ({ request }) => {
   if (consensoDato === false) {
     return new Response(JSON.stringify({ error: "Consentement requis" }), { status: 400 });
   }
+  // ⚠️ IL MODULO COME RIPETITORE DI SPAM (28/12/2026, L'Arte della Pizza):
+  // link nel nome/oggetto o messaggio fatto di un link → come il tranello,
+  // «ok» e niente parte. Link in un messaggio vero → al ristorante con un
+  // avviso, link non cliccabili, nessuna copia e nessuna push.
+  const esito = valutaContatto({ nome, oggetto, messaggio });
+  if (esito === "scarta") {
+    console.warn("Contact: invio scartato (link: spam a ripetitore).");
+    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  }
+  const sospetto = esito === "sospetto";
 
   // Prénom per il saluto (prima parola del nome).
   const prenom = nome.split(/\s+/)[0] || nome;
@@ -203,6 +224,7 @@ export const POST: APIRoute = async ({ request }) => {
     LOGO_URL;
   const adminL = await adminLang();
   const R = R_TXT[adminL] ?? R_TXT.fr;
+  const AVVISO = AVVISO_SPAM[adminL] ?? AVVISO_SPAM.fr;
   // ⚠️ La prova del consenso sta nell'email che il ristoratore riceve e
   // conserva: e' la casella di posta a fare da archivio. Niente IP — sarebbe
   // un dato personale in piu' da custodire per rispettarne un altro.
@@ -219,6 +241,7 @@ export const POST: APIRoute = async ({ request }) => {
     <tr><td align="center" style="padding:34px 16px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:640px;margin:0 auto;background:${tema.card};border:1px solid ${tema.border};border-radius:14px;overflow:hidden;">
         <tr><td style="height:4px;background:${tema.accent};font-size:0;line-height:0;">&nbsp;</td></tr>
+        ${sospetto ? `<tr><td style="padding:14px 40px;background:#fdecea;color:#8a1c12;font-size:14px;line-height:1.5;font-weight:bold;">&#9888; ${esc(AVVISO.banda)}</td></tr>` : ""}
         <tr>
           <td style="padding:32px 40px 6px;">
             <p style="margin:0;color:${tema.accent};font-size:11px;letter-spacing:0.18em;text-transform:uppercase;font-weight:bold;">${R.nuovoMsg} &middot; ${esc(dati.nome)}</p>
@@ -249,7 +272,7 @@ export const POST: APIRoute = async ({ request }) => {
             <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${tema.tintBorder};border-radius:12px;background:${tema.tint};">
               <tr><td style="padding:20px 24px;">
                 <p style="margin:0 0 10px;color:${tema.accent};font-size:11px;letter-spacing:0.14em;text-transform:uppercase;font-weight:bold;">${R.message}</p>
-                <p style="margin:0;color:${tema.title};font-size:15px;line-height:1.7;">${esc(messaggio).replace(/\n/g, "<br>")}</p>
+                <p style="margin:0;color:${tema.title};font-size:15px;line-height:1.7;">${esc(sospetto ? disinnesca(messaggio) : messaggio).replace(/\n/g, "<br>")}</p>
               </td></tr>
             </table>
           </td>
@@ -297,16 +320,9 @@ export const POST: APIRoute = async ({ request }) => {
               <p style="margin:18px 0 0;color:${tema.text};font-size:15px;line-height:1.66;">${t.intro(esc(prenom))}</p>
             </td>
           </tr>
-          <tr>
-            <td style="padding:28px 44px 6px;">
-              <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${tema.tintBorder};border-radius:12px;background:${tema.tint};">
-                <tr><td style="padding:20px 26px;text-align:center;">
-                  <p style="margin:0;color:${tema.accent};font-size:11px;letter-spacing:2px;text-transform:uppercase;font-weight:bold;">${t.yourMessage}</p>
-                  <p style="margin:11px 0 0;color:${tema.title};font-size:15px;line-height:1.6;">${esc(messaggio).replace(/\n/g, "<br>")}</p>
-                </td></tr>
-              </table>
-            </td>
-          </tr>
+          <!-- ⚠️ Il messaggio NON si ripete qui (28/12/2026): con il testo
+               dentro, il modulo diventava un ripetitore di spam verso
+               l'indirizzo scritto nel modulo, dal dominio del ristorante. -->
           <tr>
             <td style="padding:22px 44px 4px;text-align:center;">
               <p style="margin:0;color:${tema.muted};font-size:14px;line-height:1.7;">${t.urgent}</p>
@@ -354,7 +370,7 @@ export const POST: APIRoute = async ({ request }) => {
       to: await destinatariContact(ambitoPub),
       bcc: BCC,
       replyTo: email,
-      subject: oggetto ? R.subjectLine(oggetto) : R.subjectFallback(dati.nome),
+      subject: `${sospetto ? AVVISO.oggetto + " " : ""}${oggetto ? R.subjectLine(oggetto) : R.subjectFallback(dati.nome)}`,
       html: htmlRistorante,
     });
     if (errR) {
@@ -364,9 +380,15 @@ export const POST: APIRoute = async ({ request }) => {
 
     // Notifica push all'admin: qualcuno ha contattato il ristorante dal form.
     // Best-effort (come le altre notifiche): non blocca la risposta.
-    void inviaPushContatto({ nome, oggetto, messaggio }, ambitoPub);
+    if (!sospetto) void inviaPushContatto({ nome, oggetto, messaggio }, ambitoPub);
 
-    // 2) Ringraziamento al cliente (se fallisce, l'operazione resta ok)
+    // 2) Ringraziamento al cliente (se fallisce, l'operazione resta ok).
+    // ⚠️ Niente copia ai messaggi sospetti, e al massimo 2 al giorno verso
+    // lo stesso indirizzo: e' la copia che fa gola a chi usa il modulo per
+    // scrivere ad altri col nome del ristorante.
+    if (sospetto || !copiaPermessa(email)) {
+      return new Response(JSON.stringify({ ok: true, copia: false }), { status: 200 });
+    }
     const { error: errC } = await resend.emails.send({
       from,
       to: email,
