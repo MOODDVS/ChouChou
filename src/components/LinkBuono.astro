@@ -1,0 +1,23 @@
+---
+/**
+ * IL LINK «BON CADEAU» (28/12/2026): il sito lo mette dove vuole, nel suo
+ * stile. Non disegna niente da se': una `<a>` con la classe del sito. Con la
+ * vendita online spenta non stampa NIENTE (vedi `lib/linkBuono.ts`).
+ *
+ *   <LinkBuono lang={lang} class="hd-voce" />
+ *   <li><LinkBuono lang={lang} class="pd-link">Offrir un bon</LinkBuono></li>
+ *
+ * ⚠️ Se il link sta dentro un `<li>`, il `<li>` resta vuoto a vendita
+ * spenta: in quel caso meglio `linkBuono()` nel frontmatter e un `{l && …}`.
+ */
+import { linkBuono } from "../lib/linkBuono";
+
+interface Props {
+  lang?: string;
+  class?: string;
+}
+const { lang, class: classe } = Astro.props;
+const l = await linkBuono(Astro.request, lang);
+const proprio = Astro.slots.has("default") ? await Astro.slots.render("default") : "";
+---
+{l && <a href={l.href} class={classe}>{proprio ? <Fragment set:html={proprio} /> : l.testo}</a>}
