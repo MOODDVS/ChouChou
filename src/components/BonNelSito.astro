@@ -10,15 +10,19 @@
  *
  * ⚠️ SI VESTE DAL SITO, NON DAL PANNELLO: il testo prende il colore della
  * pagina (`currentColor`), le linee e i campi ne sono sfumature, i titoli
- * il carattere dei titoli del sito (`--font-titoli` o `--font-title`). Dal
- * pannello viene solo l'ACCENTO (`admin_theme.accent`). Un sito che vuole
- * di piu' passa `colori` (hex), `fontTitoli`, `fontTesto`.
+ * il carattere dei titoli del sito (`--font-titoli` o `--font-title`).
+ * L'ACCENTO viene dai colori del buono del sito (`public/bon/bon.json`:
+ * `tagliando`/`accento`, 28/12/2026) e, se non ci sono, dal pannello
+ * (`admin_theme.accent`). Un sito che vuole di piu' passa `colori` (hex),
+ * `fontTitoli`, `fontTesto`.
  */
 import { ambitoPubblicoChiesto } from "../lib/admin/sede";
 import { brandPubblico } from "../lib/brandPubblico";
 import { coloreTema } from "../lib/brandRegole";
 import { stileVetrina, leggibile, type ChiaveColore } from "../lib/vetrinaStile";
 import { linguaVetrina } from "../lib/vetrinaLingua";
+import { vestitoDelSito } from "../lib/bonPdf";
+import { accentiBuono } from "../lib/bonAccento";
 import BonCadeauModulo from "./BonCadeauModulo.astro";
 import BonSaldoModulo from "./BonSaldoModulo.astro";
 
@@ -42,14 +46,17 @@ let stile: string;
 if (colori && Object.keys(colori).length) {
   stile = stileVetrina(brand.tema, colori, titoli, testo).stile;
 } else {
-  const acc = coloreTema(brand.tema, "accent");
+  // I colori del buono del sito (`public/bon/bon.json`), se c'e': vedi `lib/bonAccento.ts`.
+  let coloriBon: Record<string, unknown> | undefined;
+  try { coloriBon = (await vestitoDelSito()).colori as Record<string, unknown> | undefined; } catch { /* pannello */ }
+  const { carta: acc, testo: accTesto } = accentiBuono(coloriBon, coloreTema(brand.tema, "accent"));
   stile = [
     "--sc-testo:currentColor",
     "--sc-muto:color-mix(in srgb, currentColor 62%, transparent)",
     "--sc-linea:color-mix(in srgb, currentColor 22%, transparent)",
     "--sc-card:color-mix(in srgb, currentColor 6%, transparent)",
     `--sc-accento:${acc}`,
-    `--sc-accento-testo:${acc}`,
+    `--sc-accento-testo:${accTesto}`,
     `--sc-su-accento:${leggibile(acc, "#ffffff", "#111111")}`,
     `--sc-titoli:${titoli}`,
     `--sc-font:${testo}`,
