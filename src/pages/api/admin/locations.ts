@@ -10,6 +10,8 @@ import { CHIAVI_STAMPA, accesoStampa, leggiDestinazioni, CHIAVE_DESTINAZIONI, ty
 import { salvaConfigStampa } from "../../../lib/stampaConfig";
 import { cifra, cifraturaPronta } from "../../../lib/segreti";
 import { bucketDocs, spostaNelPrivato } from "../../../lib/admin/bucketDocs";
+import { panoramica, eliminaSede, esportaSede } from "../../../lib/admin/sedeElimina";
+import { nomeConfermato, gruppoDiTabella, CHIAVI_GRUPPI, type Modo } from "../../../lib/admin/sedeEliminaRegole";
 
 export const prerender = false;
 
@@ -24,6 +26,11 @@ export const prerender = false;
 //          { id, printer_id, print_auto }   la stampante dei ticket della sede
 //          { id, secret_key, secret_value } scrive un segreto (sola scrittura)
 // DELETE ?id= → elimina (il client manda POST + X-Method-Override)
+//          senza corpo: sede vuota si cancella, con dati → 409 { collegata: true }
+//          { modo: "sposta", verso, scelte } / { modo: "tutto", conferma }
+//          → sposta / cancella i dati e poi la sede (#108, `sedeElimina.ts`)
+// GET ?dati=<id>   → cosa c'e' legato alla sede, per gruppi (il modale)
+// GET ?export=<id> → i dati della sede in un .zip di CSV
 //
 // Le sedi NON si cancellano se hanno dati collegati: `on delete restrict`
 // nella migrazione #73. E' voluto — cancellare una sede con i suoi ordini
@@ -215,6 +222,30 @@ export const GET: APIRoute = async ({ request }) => {
   // quanto storico sta per attribuire e a chi. Sola lettura.
   if (new URL(request.url).searchParams.get("storico") === "1") {
     return json({ storico: await contaStorico() });
+  }
+
+  // ---- eliminare una sede con dati: cosa c'e' e l'export ----
+  const qs = new URL(request.url).searchParams;
+  const daContare = testo(qs.get("dati"), 40);
+  if (daContare) {
+    if (!RE_UUID.test(daContare)) return json({ error: await msg("loc.err.notFound") }, 400);
+    const p = await panoramica(daContare);
+    if (!p.ok) return json({ error: await msg(p.errore.tipo === "migrazione" ? "loc.es.err.migrazione" : "loc.err.delete") }, p.errore.tipo === "migrazione" ? 409 : 500);
+    return json({ dati: p.valore });
+  }
+  const daEsportare = testo(qs.get("export"), 40);
+  if (daEsportare) {
+    if (!RE_UUID.test(daEsportare)) return json({ error: await msg("loc.err.notFound") }, 400);
+    const z = await esportaSede(daEsportare);
+    if (!z.ok) return json({ error: await msg(z.errore.tipo === "migrazione" ? "loc.es.err.migrazione" : "loc.es.err.export") }, 500);
+    return new Response(new Blob([z.valore as BlobPart], { type: "application/zip" }), {
+      status: 200,
+      headers: {
+        "Content-Type": "application/zip",
+        "Content-Disposition": `attachment; filename="sede-${daEsportare.slice(0, 8)}.zip"`,
+        "Cache-Control": "no-store",
+      },
+    });
   }
 
   const { data, error } = await supabaseAdmin
@@ -496,14 +527,57 @@ export const DELETE: APIRoute = async ({ request, url }) => {
   const id = testo(url.searchParams.get("id"), 40);
   if (!RE_UUID.test(id)) return json({ error: await msg("loc.err.notFound") }, 400);
 
+  // Con un corpo: il super admin ha deciso cosa fare dei dati (modale).
+  let body: Record<string, unknown> = {};
+  try { body = (await request.json()) as Record<string, unknown>; } catch { /* nessun corpo: cancellazione semplice */ }
+  if (body && (body.modo === "sposta" || body.modo === "tutto")) {
+    const modo = body.modo as Modo;
+    const { data: sede } = await supabaseAdmin.from("locations").select("id, name").eq("id", id).maybeSingle();
+    if (!sede) return json({ error: await msg("loc.err.notFound") }, 404);
+    let verso: string | null = null;
+    if (modo === "sposta") {
+      verso = testo(body.verso, 40);
+      if (!RE_UUID.test(verso) || verso === id) return json({ error: await msg("loc.es.err.verso") }, 400);
+      const { data: arrivo } = await supabaseAdmin.from("locations").select("id").eq("id", verso).maybeSingle();
+      if (!arrivo) return json({ error: await msg("loc.es.err.verso") }, 400);
+    } else if (!nomeConfermato(body.conferma, String((sede as { name: string }).name))) {
+      // La conferma col nome si controlla anche qui: il bottone spento nel
+      // browser e' una comodita', non una protezione.
+      return json({ error: await msg("loc.es.err.conferma") }, 400);
+    }
+    const scelte: Record<string, unknown> = {};
+    const grezze = (body.scelte ?? {}) as Record<string, unknown>;
+    for (const k of CHIAVI_GRUPPI) if (grezze[k] === "sposta" || grezze[k] === "cancella") scelte[k] = grezze[k];
+
+    const esito = await eliminaSede(id, modo, verso, scelte);
+    if (!esito.ok) {
+      const e = esito.errore;
+      const chiave =
+        e.tipo === "conflitto" ? "loc.es.err.conflitto" :
+        e.tipo === "bloccata" ? "loc.es.err.bloccata" :
+        e.tipo === "scelta" ? "loc.es.err.scelta" :
+        e.tipo === "verso" ? "loc.es.err.verso" :
+        e.tipo === "migrazione" ? "loc.es.err.migrazione" :
+        "loc.err.delete";
+      const gruppo = await msg(`loc.es.cat.${gruppoDiTabella(e.tabella)}`);
+      return json({ error: (await msg(chiave)).replace("{gruppo}", gruppo) }, e.tipo === "altro" ? 500 : 409);
+    }
+    scordaSedi();
+    scordaSegreti(id);
+    return json({ ok: true, ...esito.valore });
+  }
+
   const { error } = await supabaseAdmin.from("locations").delete().eq("id", id);
   if (error) {
     // `on delete restrict`: ci sono ordini, prenotazioni o altro collegati.
     // Non si forza. Si disattiva la sede, che la toglie dall'uso lasciando
     // intatto tutto quello che ci e' passato dentro.
-    const collegata = String(error.code ?? "") === "23503";
+    // 23503 = foreign key (no action), 23001 = restrict: tutti e due dicono
+    // «ci sono righe che puntano qui».
+    const collegata = ["23503", "23001"].includes(String(error.code ?? ""));
+    // `collegata` apre il modale «cosa fare dei dati» nel pannello.
     return json(
-      { error: await msg(collegata ? "loc.err.linked" : "loc.err.delete") },
+      { error: await msg(collegata ? "loc.err.linked" : "loc.err.delete"), collegata },
       collegata ? 409 : 500,
     );
   }
