@@ -1,6 +1,8 @@
 ---
 import { getLangFromUrl, getLocalizedUrl } from "../i18n/ui";
 import { linksSocial } from "../lib/links";
+import LinkBuono from "./LinkBuono.astro";
+import { testoLinkBuono } from "../lib/linkBuonoRegole";
 
 const lang = getLangFromUrl(Astro.url);
 const en = lang === "en";
@@ -70,6 +72,11 @@ const L = {
       <div class="sep"></div>
       {/* Commander masqué pour le moment */}
       <button class="nav-a" type="button" data-reserver>{L.book}</button>
+      {/* Bon cadeau : n'apparaît que si la vente en ligne est ouverte dans l'admin */}
+      <LinkBuono lang={lang} class="nav-a nav-bon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="17" height="4" rx="1" /><path d="M5 12v8.5h14V12M12 8v12.5M12 8C9.5 8 7.5 7 7.5 5.2 7.5 3.9 8.5 3 9.6 3 11.4 3 12 5.4 12 8zM12 8c2.5 0 4.5-1 4.5-2.8C16.5 3.9 15.5 3 14.4 3 12.6 3 12 5.4 12 8z" /></svg>
+        {testoLinkBuono(lang)}
+      </LinkBuono>
       {social.length > 0 && <div class="sep"></div>}
       {social.map((s) => (
         <a class="nav-a ext" href={s.url} target="_blank" rel="noopener noreferrer">
@@ -359,6 +366,16 @@ const L = {
   .nav .sep { height: 22px; }
   .nav .ext { display: flex; width: max-content; align-items: center; gap: 8px; }
   .nav .ext svg { width: 12px; height: 12px; color: var(--mag); }
+
+  /* Le lien du bon cadeau vient d'un autre composant (LinkBuono) : Astro ne
+     lui met pas la marque de ce fichier, d'où `:global`. */
+  .nav :global(.nav-bon) {
+    display: flex; align-items: center; gap: 9px; width: max-content; padding: 7px 0;
+    font-family: var(--font-title); font-weight: 500; font-size: 0.85rem; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--ivory); text-decoration: none; transition: color 0.18s ease;
+  }
+  .nav :global(.nav-bon svg) { width: 17px; height: 17px; flex: none; color: var(--mag); }
+  .nav :global(.nav-bon:hover) { color: var(--mag); }
 
   /* Newsletter */
   .news { padding-left: 40px; }
