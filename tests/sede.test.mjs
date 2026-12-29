@@ -1169,6 +1169,8 @@ test.skipIf(!SONO_IL_MOTORE)("le eccezioni sull'aggregato sono ancora vere", () 
    bene. E' l'unica difesa che abbiamo, perche' sotto c'e'
    `supabaseAdmin`, che scavalca la RLS. */
 const SCAVALCANO = {
+  "src/lib/admin/sedeElimina.ts":
+    "eliminare una sede: legge ed esporta le righe di UNA sede per id (`eq(colonna, sedeId)`) e sposta i suoi documenti; solo super admin",
   "src/lib/admin/sede.ts":
     "e' il passaggio obbligato: location_config/settings/secrets li legge per definizione lui",
   "src/lib/appConfigCache.ts":

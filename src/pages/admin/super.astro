@@ -229,6 +229,52 @@ const prI18n = {
       /* Interruttore a sinistra, coppia modifica/elimina a destra: l'ordine
          di lettura va dallo stato dell'oggetto alle azioni su di esso. */
       .loc-actions { display: flex; align-items: center; gap: 0.4rem; border-top: 1px solid var(--c-line); padding-top: 0.8rem; margin-top: 0.15rem; }
+
+      /* ELIMINARE UNA SEDE CON DATI (29/12/2026): le tre scelte a scheda.
+         Il rosso e' solo di «Tout supprimer», il resto parla con l'accento. */
+      #es-overlay .md-foot .es-nota { margin-right: auto; color: var(--c-muted); font-size: 0.78rem; }
+      .es-intro { font-size: 0.95rem; line-height: 1.5; margin: 0 0 1rem; }
+      .es-conti { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0 0 0.8rem; }
+      .es-conti span { font-size: 0.78rem; padding: 0.3rem 0.7rem; border-radius: 999px; background: rgba(0, 0, 0, 0.25); color: var(--c-muted); }
+      .es-conti b { color: var(--c-text); }
+      .es-marchio { color: var(--c-muted); font-size: 0.8rem; line-height: 1.45; margin: 0 0 1.2rem; }
+      .es-sc { border: 1px solid var(--c-line); border-radius: 12px; margin-bottom: 0.7rem; overflow: hidden; }
+      .es-sc.is-on { border-color: var(--c-accent); box-shadow: 0 0 0 1px var(--c-accent) inset; }
+      .es-sc.es-rossa.is-on { border-color: var(--c-ko); box-shadow: 0 0 0 1px var(--c-ko) inset; }
+      .es-sc.is-off { opacity: 0.5; }
+      .es-testa { width: 100%; display: grid; grid-template-columns: 22px 34px 1fr auto; gap: 0.8rem; align-items: center; padding: 0.9rem 1rem; background: none; border: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+      .es-sc.is-off .es-testa { cursor: not-allowed; }
+      .es-radio { width: 20px; height: 20px; border-radius: 50%; border: 2px solid var(--c-muted); display: flex; align-items: center; justify-content: center; }
+      .es-sc.is-on .es-radio { border-color: var(--c-accent); }
+      .es-sc.is-on .es-radio::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c-accent); }
+      .es-sc.es-rossa.is-on .es-radio { border-color: var(--c-ko); }
+      .es-sc.es-rossa.is-on .es-radio::after { background: var(--c-ko); }
+      .es-ic { width: 34px; height: 34px; border-radius: 10px; background: rgba(0, 0, 0, 0.25); display: flex; align-items: center; justify-content: center; }
+      .es-ic svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+      .es-rossa .es-ic { color: var(--c-ko-chiaro); }
+      .es-t { display: block; font-weight: 700; font-size: 0.95rem; }
+      .es-d { display: block; color: var(--c-muted); font-size: 0.8rem; margin-top: 0.15rem; line-height: 1.4; }
+      .es-cons { font-size: 0.64rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; padding: 0.22rem 0.55rem; border-radius: 999px; background: color-mix(in srgb, var(--c-ok) 22%, transparent); color: var(--c-ok-chiaro); }
+      .es-corpo { padding: 0 1rem 1rem 4.5rem; }
+      .es-verso { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.9rem; }
+      .es-verso .f-label { margin: 0; white-space: nowrap; }
+      .es-verso select { max-width: 320px; }
+      .es-righe { list-style: none; margin: 0; padding: 0; }
+      .es-righe li { display: flex; align-items: flex-start; gap: 1rem; padding: 0.55rem 0; border-top: 1px solid var(--c-line); font-size: 0.84rem; }
+      .es-righe li > div { flex: 1; min-width: 0; }
+      .es-righe .k { font-weight: 700; display: block; }
+      .es-righe .n { color: var(--c-muted); font-size: 0.78rem; display: block; margin-top: 0.1rem; }
+      .es-righe .avv { color: var(--c-warn); font-size: 0.74rem; display: block; margin-top: 0.25rem; line-height: 1.35; }
+      .es-seg { display: inline-flex; flex-shrink: 0; border: 1px solid var(--c-line); border-radius: 999px; overflow: hidden; }
+      .es-seg button { padding: 0.3rem 0.8rem; font: inherit; font-size: 0.74rem; font-weight: 800; color: var(--c-muted); background: none; border: 0; cursor: pointer; }
+      .es-seg button.is-on { background: var(--c-text); color: var(--c-bg); }
+      .es-seg button.is-on.es-via { background: color-mix(in srgb, var(--c-ko) 70%, var(--c-bg)); color: #fff; }
+      .es-fisso { color: var(--c-muted); font-size: 0.76rem; line-height: 1.45; margin: 0.6rem 0 0; }
+      .es-riass { margin-top: 0.8rem; padding: 0.7rem 0.85rem; border-radius: 10px; background: rgba(0, 0, 0, 0.2); color: var(--c-muted); font-size: 0.8rem; line-height: 1.5; }
+      .es-allarme { display: flex; gap: 0.6rem; padding: 0.75rem 0.85rem; border-radius: 10px; background: color-mix(in srgb, var(--c-ko) 14%, transparent); color: var(--c-ko-chiaro); font-size: 0.82rem; line-height: 1.45; margin-bottom: 0.8rem; }
+      .es-conf { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+      .es-conf input { flex: 1 1 260px; }
+      #es-overlay .md-btn-danger { background: var(--c-ko); border-color: var(--c-ko); color: #fff; }
       .loc-spacer { flex: 1; }
       /* Pastiglia della sede: foto se c'e', iniziali se no. Stessa forma
          ovunque comparira' — schede, selettore dell'header, ordini. */
@@ -1070,6 +1116,18 @@ const prI18n = {
         <span class="loc-err" id="loc-err"></span>
         <button type="button" class="md-btn" data-md-close>{t("common.cancel")}</button>
         <button type="button" class="md-btn md-btn-primary" id="loc-save">{t("common.save")}</button>
+      </Fragment>
+    </Modal>
+
+    <!-- Modale: eliminare una sede che ha dati collegati (29/12/2026, #108).
+         Si apre quando il cestino risponde «données liées». Il corpo lo
+         disegna lo script (dipende da cosa c'e' nella sede). -->
+    <Modal id="es-overlay" title="" titleId="es-title" width="820px">
+      <div id="es-body"></div>
+      <Fragment slot="foot">
+        <span class="es-nota" id="es-nota"></span>
+        <button type="button" class="md-btn" data-md-close>{t("common.cancel")}</button>
+        <button type="button" class="md-btn md-btn-primary" id="es-ok">{t("loc.es.btn1")}</button>
       </Fragment>
     </Modal>
 
@@ -3224,6 +3282,172 @@ const prI18n = {
           }
         });
 
+        // ============================================================
+        // ELIMINARE UNA SEDE CHE HA DATI (29/12/2026, #108)
+        // Il cestino prova la cancellazione semplice; se la sede ha dati il
+        // server risponde `collegata` e si apre questo modale: disattivare,
+        // spostare i dati in un'altra sede, o cancellare tutto.
+        // ============================================================
+        type EsGruppo = { chiave: string; n: number; base: "sposta" | "cancella" };
+        type EsDati = { gruppi: EsGruppo[]; marchio: number; tecniche: number; totale: number; documenti: number };
+        const esOverlay = document.getElementById("es-overlay") as HTMLDivElement;
+        const esTitle = document.getElementById("es-title") as HTMLHeadingElement;
+        const esBody = document.getElementById("es-body") as HTMLDivElement;
+        const esNota = document.getElementById("es-nota") as HTMLSpanElement;
+        const esOk = document.getElementById("es-ok") as HTMLButtonElement;
+        const ES_ICO = {
+          pausa: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M10 9v6M14 9v6" /></svg>',
+          sposta: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>',
+          via: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" /></svg>',
+          dl: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14" /></svg>',
+        };
+        const es = {
+          id: "", nome: "", dati: null as EsDati | null,
+          modo: "disattiva" as "disattiva" | "sposta" | "tutto",
+          verso: "", scelte: {} as Record<string, "sposta" | "cancella">, conferma: "",
+        };
+        const esNum = (n: number) => n.toLocaleString(document.documentElement.lang || "fr");
+        const esCat = (k: string) => tr("loc.es.cat." + k);
+        const esAltre = () => sedi.filter((x) => x.id !== es.id && x.active);
+        const esNorma = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+
+        function esScheda(modo: typeof es.modo, ico: string, tit: string, desc: string, extra = "", corpo = "", spenta = false): string {
+          const on = es.modo === modo;
+          return `<div class="es-sc${modo === "tutto" ? " es-rossa" : ""}${on ? " is-on" : ""}${spenta ? " is-off" : ""}">
+            <button type="button" class="es-testa" data-modo="${modo}"${spenta ? " disabled" : ""} role="radio" aria-checked="${on}">
+              <span class="es-radio"></span><span class="es-ic">${ico}</span>
+              <span><span class="es-t">${esc(tit)}</span><span class="es-d">${esc(desc)}</span></span>${extra || "<span></span>"}
+            </button>${on ? corpo : ""}</div>`;
+        }
+
+        function esRender() {
+          const d = es.dati;
+          if (!d) { esBody.innerHTML = `<p class="es-intro">${esc(tr("loc.es.carico"))}</p>`; esPiede(); return; }
+          const altre = esAltre();
+          const conti = d.gruppi.map((g) => `<span><b>${esNum(g.n)}</b> ${esc(esCat(g.chiave))}</span>`).join("") +
+            (d.documenti ? `<span>${esc(tr("loc.es.documenti").replace("{n}", esNum(d.documenti)))}</span>` : "");
+          const righe = d.gruppi.map((g) => {
+            const a = es.scelte[g.chiave] ?? g.base;
+            const nota = g.chiave === "recensioni" ? tr("loc.es.nota.recensioni") : g.chiave === "sala" && a === "sposta" ? tr("loc.es.nota.sala") : "";
+            return `<li><div><span class="k">${esc(esCat(g.chiave))}</span><span class="n">${esNum(g.n)}</span>${nota ? `<span class="avv">${esc(nota)}</span>` : ""}</div>
+              <span class="es-seg"><button type="button" data-g="${esc(g.chiave)}" data-a="sposta" class="${a === "sposta" ? "is-on" : ""}">${esc(tr("loc.es.sposta"))}</button><button type="button" data-g="${esc(g.chiave)}" data-a="cancella" class="es-via${a === "cancella" ? " is-on" : ""}">${esc(tr("loc.es.cancella"))}</button></span></li>`;
+          }).join("");
+          const nSposta = d.gruppi.filter((g) => (es.scelte[g.chiave] ?? g.base) === "sposta").length;
+          const nomeVerso = altre.find((x) => x.id === es.verso)?.name ?? "";
+          const corpo2 = `<div class="es-corpo">
+              <div class="es-verso"><span class="f-label">${esc(tr("loc.es.verso"))}</span><select class="fld" id="es-verso">${altre.map((x) => `<option value="${esc(x.id)}"${x.id === es.verso ? " selected" : ""}>${esc(x.name)}</option>`).join("")}</select></div>
+              <ul class="es-righe">${righe}</ul>
+              ${d.tecniche ? `<p class="es-fisso">${esc(tr("loc.es.tecniche"))}</p>` : ""}
+              <p class="es-fisso">${esc(tr("loc.es.cascata"))}</p>
+              <p class="es-riass">${esc(tr("loc.es.riass").replace("{s}", String(nSposta)).replace("{c}", String(d.gruppi.length - nSposta)).replace("{sede}", nomeVerso))}</p>
+            </div>`;
+          const corpo3 = `<div class="es-corpo">
+              <div class="es-allarme"><span>⚠</span><span>${esc(tr("loc.es.o3.avviso"))}</span></div>
+              <p style="margin:0 0 .8rem"><button type="button" class="btn btn-sm" id="es-export">${ES_ICO.dl}${esc(tr("loc.es.export"))}</button></p>
+              <span class="f-label" style="margin-bottom:.35rem">${esc(tr("loc.es.conferma"))}</span>
+              <div class="es-conf"><input class="fld" id="es-conf" autocomplete="off" value="${esc(es.conferma)}" /><span class="hint">${esc(es.nome)}</span></div>
+              <p class="es-fisso">${esc(tr("loc.es.cascata"))}</p>
+            </div>`;
+          esBody.innerHTML = `<p class="es-intro">${esc(tr("loc.es.intro"))}</p>
+            <div class="es-conti">${conti}</div>
+            ${d.marchio ? `<p class="es-marchio">${esc(tr("loc.es.marchio").replace("{n}", esNum(d.marchio)))}</p>` : ""}
+            ${esScheda("disattiva", ES_ICO.pausa, tr("loc.es.o1.t"), tr("loc.es.o1.d"), `<span class="es-cons">${esc(tr("loc.es.consigliato"))}</span>`)}
+            ${esScheda("sposta", ES_ICO.sposta, tr("loc.es.o2.t"), altre.length ? tr("loc.es.o2.d") : tr("loc.es.o2.no"), "", corpo2, !altre.length)}
+            ${esScheda("tutto", ES_ICO.via, tr("loc.es.o3.t"), tr("loc.es.o3.d"), "", corpo3)}`;
+          esPiede();
+        }
+
+        /** Solo il piede: si aggiorna a ogni lettera del nome senza ridisegnare
+         *  il campo (che perderebbe il cursore). */
+        function esPiede() {
+          const pronto = es.modo !== "tutto" || esNorma(es.conferma) === esNorma(es.nome);
+          esOk.textContent = tr(es.modo === "disattiva" ? "loc.es.btn1" : es.modo === "sposta" ? "loc.es.btn2" : "loc.es.btn3");
+          esOk.classList.toggle("md-btn-primary", es.modo !== "tutto");
+          esOk.classList.toggle("md-btn-danger", es.modo === "tutto");
+          esOk.disabled = !es.dati || !pronto || (es.modo === "sposta" && !es.verso);
+          esNota.textContent = tr(es.modo === "disattiva" ? "loc.es.nota1" : es.modo === "sposta" ? "loc.es.nota2" : (pronto ? "loc.es.nota2" : "loc.es.nota3"));
+        }
+
+        async function esApri(id: string) {
+          const s = sedi.find((x) => x.id === id);
+          if (!s) return;
+          Object.assign(es, { id, nome: s.name, dati: null, modo: "disattiva", verso: esAltre()[0]?.id ?? "", scelte: {}, conferma: "" });
+          esTitle.textContent = tr("loc.es.title").replace("{nome}", s.name);
+          esRender();
+          esOverlay.hidden = false;
+          try {
+            const r = await fetch("/api/admin/locations?dati=" + encodeURIComponent(id), { headers });
+            const j = await r.json();
+            if (!r.ok) throw new Error(j.error ?? "");
+            es.dati = j.dati as EsDati;
+            esRender();
+          } catch (err) {
+            esOverlay.hidden = true;
+            toast((err instanceof Error && err.message) || L.netErr || "", true);
+          }
+        }
+
+        esBody.addEventListener("click", async (e) => {
+          const el = e.target as HTMLElement;
+          const scheda = el.closest("[data-modo]") as HTMLButtonElement | null;
+          if (scheda && !scheda.disabled) { es.modo = scheda.dataset.modo as typeof es.modo; esRender(); return; }
+          const seg = el.closest("[data-g]") as HTMLButtonElement | null;
+          if (seg) { es.scelte[seg.dataset.g ?? ""] = seg.dataset.a === "cancella" ? "cancella" : "sposta"; esRender(); return; }
+          const exp = el.closest("#es-export") as HTMLButtonElement | null;
+          if (exp) {
+            await conAttesa(exp, async () => {
+              try {
+                const r = await fetch("/api/admin/locations?export=" + encodeURIComponent(es.id), { headers });
+                if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.error ?? ""); }
+                const url = URL.createObjectURL(await r.blob());
+                const a = document.createElement("a");
+                a.href = url;
+                a.download = (es.nome.normalize("NFD").replace(/[^\w]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || "sede") + "-export.zip";
+                document.body.appendChild(a); a.click(); a.remove();
+                setTimeout(() => URL.revokeObjectURL(url), 5000);
+              } catch (err) {
+                toast((err instanceof Error && err.message) || L.netErr || "", true);
+              }
+            });
+          }
+        });
+        esBody.addEventListener("input", (e) => {
+          const el = e.target as HTMLInputElement;
+          if (el.id === "es-conf") { es.conferma = el.value; esPiede(); }
+        });
+        esBody.addEventListener("change", (e) => {
+          const el = e.target as HTMLSelectElement;
+          if (el.id === "es-verso") { es.verso = el.value; esRender(); }
+        });
+        esOverlay.querySelectorAll("[data-md-close]").forEach((el) =>
+          el.addEventListener("click", () => { esOverlay.hidden = true; })
+        );
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && !esOverlay.hidden) esOverlay.hidden = true;
+        });
+        esOk.addEventListener("click", () => conAttesa(esOk, async () => {
+          try {
+            if (es.modo === "disattiva") {
+              await patchSede({ id: es.id, active: false });
+              toast(L.saved ?? "");
+            } else {
+              const corpo = es.modo === "sposta"
+                ? { modo: "sposta", verso: es.verso, scelte: es.scelte }
+                : { modo: "tutto", conferma: es.conferma };
+              const r = await fetch("/api/admin/locations?id=" + encodeURIComponent(es.id), {
+                method: "POST", headers: { ...headers, "X-Method-Override": "DELETE" }, body: JSON.stringify(corpo),
+              });
+              const j = await r.json().catch(() => ({}));
+              if (!r.ok) throw new Error(j.error ?? "");
+              toast(tr("loc.es.fatto").replace("{s}", esNum(Number(j.spostate ?? 0) + Number(j.staccate ?? 0))).replace("{c}", esNum(Number(j.cancellate ?? 0))));
+            }
+            esOverlay.hidden = true;
+            ricaricaPagina();
+          } catch (err) {
+            toast((err instanceof Error && err.message) || L.netErr || "", true);
+          }
+        }));
+
         locList.addEventListener("click", async (e) => {
           const bersaglio = e.target as HTMLElement;
           const card = bersaglio.closest(".loc-card") as HTMLElement | null;
@@ -3245,6 +3469,8 @@ const prI18n = {
                 method: "POST", headers: { ...headers, "X-Method-Override": "DELETE" },
               });
               const j = await res.json();
+              // Dati collegati: non un errore, una domanda (il modale).
+              if (res.status === 409 && j.collegata) { disarmaConferma(); void esApri(id); return; }
               if (!res.ok) { toast(j.error ?? "", true); return; }
               toast(L.deleted ?? "");
               ricaricaPagina();
