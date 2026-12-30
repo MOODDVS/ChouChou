@@ -53,10 +53,11 @@ const HERO_FOTO = siteImg(IMGS, "site_menu_hero", IMGS["site_hero_1"] || "/chouc
 const BRUNCH_FOTO = siteImg(IMGS, "site_brunch", IMGS["site_hero_1"] || "/chouchou-restaurant.webp");
 
 // LE MENU CHOUCHOU — TUTTO dall'admin (Menu → menu fisso, tabella `set_menus`):
-// descrizione, prezzo, vino, sezioni e piatti. Fino al 30/12/2026 sezioni,
+// descrizione, date, prezzo, vino, sezioni e piatti. Fino al 30/12/2026 sezioni,
 // piatti e «Menu de décembre» erano scritti qui, e le modifiche nell'admin non
 // si vedevano. Filtro come l'endpoint pubblico del motore: attivo, non bozza,
-// nel periodo. Nessun menu valido → la sezione non esce.
+// nel periodo. Se nessuno e' in corso esce il prossimo che comincia, con
+// «À partir du …». Nessun menu → la sezione non esce.
 type I18n = Record<string, string> | null;
 type SetMenuRow = {
   name?: string | null; name_i18n?: I18n; desc_i18n?: I18n;
@@ -75,8 +76,26 @@ type PiattoFisso = {
 /** Il testo nella lingua della pagina; vuoto → l'altra lingua. */
 const inLingua = (v?: I18n): string => (v?.[lang] || v?.fr || v?.en || "").trim();
 
+/** Le date del menu: «Du 5 au 31 janvier», «Du 15 décembre au 10 janvier»,
+ *  «À partir du 5 janvier», «Jusqu'au 31 janvier». Senza date: vuoto. */
+function periodoMenu(da?: string | null, a?: string | null): string {
+  const giorno = (iso: string, conMese = true): string => {
+    const d = new Date(String(iso).slice(0, 10) + "T12:00:00");
+    const g = !en && d.getDate() === 1 ? "1er" : String(d.getDate());
+    return conMese ? `${g} ${d.toLocaleDateString(en ? "en-GB" : "fr-FR", { month: "long" })}` : g;
+  };
+  if (da && a) {
+    if (da === a) return en ? `On ${giorno(da)}` : `Le ${giorno(da)}`;
+    const stessoMese = String(da).slice(0, 7) === String(a).slice(0, 7);
+    return en ? `From ${giorno(da, !stessoMese)} to ${giorno(a)}` : `Du ${giorno(da, !stessoMese)} au ${giorno(a)}`;
+  }
+  if (da) return en ? `From ${giorno(da)}` : `À partir du ${giorno(da)}`;
+  if (a) return en ? `Until ${giorno(a)}` : `Jusqu'au ${giorno(a)}`;
+  return "";
+}
+
 let MCHOU: {
-  desc: string; prezzo: string | null; vino: string | null;
+  desc: string; periodo: string; prezzo: string | null; vino: string | null;
   sezioni: { t: string; scelta: boolean; piatti: { n: string; d: string }[] }[];
 } | null = null;
 try {
@@ -86,10 +105,12 @@ try {
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
   const oggiMenu = new Date().toISOString().slice(0, 10);
-  const attivi = ((data as SetMenuRow[] | null) ?? []).filter((m) =>
-    m.active !== false && m.is_draft !== true &&
-    !(m.date_from && oggiMenu < String(m.date_from)) &&
-    !(m.date_to && oggiMenu > String(m.date_to)));
+  const pubblicati = ((data as SetMenuRow[] | null) ?? []).filter((m) =>
+    m.active !== false && m.is_draft !== true && !(m.date_to && oggiMenu > String(m.date_to)));
+  const inCorso = pubblicati.filter((m) => !(m.date_from && oggiMenu < String(m.date_from)));
+  // Nessuno in corso: il prossimo (tutti quelli che cominciano lo stesso giorno).
+  const primoGiorno = pubblicati.map((m) => String(m.date_from ?? "")).sort()[0];
+  const attivi = inCorso.length ? inCorso : pubblicati.filter((m) => String(m.date_from) === primoGiorno);
   const nomeMenu = (m: SetMenuRow) => `${m.name ?? ""} ${Object.values(m.name_i18n ?? {}).join(" ")}`.toLowerCase();
   // Con piu' menu attivi: quello che si chiama «Chouchou», se no quello col
   // nome di un mese, se no il primo nell'ordine dell'admin.
@@ -117,6 +138,7 @@ try {
     if (sezioni.length) {
       MCHOU = {
         desc: inLingua(scelto.desc_i18n),
+        periodo: periodoMenu(scelto.date_from, scelto.date_to),
         prezzo: (scelto.price_cents ?? 0) > 0 ? prezzo(scelto.price_cents as number) : null,
         vino: scelto.wine_supplement_cents ? prezzo(scelto.wine_supplement_cents) : null,
         sezioni,
@@ -511,6 +533,7 @@ gruppi.forEach((g, i) => {
     <div class="mchou__in">
       <span class="mchou__script">{en ? "the Chouchou menu" : "le menu Chouchou"}</span>
       {MCHOU.desc && <p class="mchou__desc">{MCHOU.desc}</p>}
+      {MCHOU.periodo && <p class="mchou__date">{MCHOU.periodo}</p>}
       {MCHOU.prezzo && (
         <p class="mchou__price">
           <span class="mchou__amount">{MCHOU.prezzo}</span>
@@ -1526,6 +1549,7 @@ gruppi.forEach((g, i) => {
     box-shadow: 0 20px 60px rgba(53, 60, 78, 0.22); }
   .mchou__script { display: block; font-family: var(--font-script); color: #ed2289; font-size: clamp(3rem, 8vw, 5rem); line-height: 0.85; }
   .mchou__desc { font-family: var(--font-body); font-style: italic; color: #6b7183; font-size: 0.98rem; line-height: 1.55; max-width: 42rem; margin: 1.1rem auto 0; text-wrap: balance; }
+  .mchou__date { font-family: var(--font-body); font-weight: 700; color: #ed2289; font-size: 0.95rem; line-height: 1.4; margin: 0.8rem 0 0; }
   .mchou__price { display: inline-flex; align-items: baseline; gap: 0.5rem; margin: 1.3rem auto 0; background: rgba(237, 34, 137, 0.08); border: 1px solid rgba(237, 34, 137, 0.35); border-radius: 999px; padding: 0.5rem 1.4rem; font-family: var(--font-title); white-space: nowrap; }
   .mchou__amount { color: #ed2289; font-weight: 700; font-size: clamp(1.05rem, 2.2vw, 1.25rem); line-height: 1; }
   .mchou__per { font-family: var(--font-body); font-style: normal; font-weight: 600; color: #ed2289; font-size: 0.82rem; line-height: 1; }
