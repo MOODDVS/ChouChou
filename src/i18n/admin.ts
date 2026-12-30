@@ -604,6 +604,8 @@ const DIZIONARIO: Dizionario = {
   "err.employeeUnknown": { fr: "Cet employé n'existe pas dans le Team", en: "This employee is not in the Team", it: "Questo dipendente non c'è nel Team", nl: "Deze werknemer staat niet in het Team", es: "Este empleado no está en el Team" },
   // La sala del banco (/admin/sala, 15/12/2026), in prova.
   "sala.beta": { fr: "En test", en: "Testing", it: "In prova", nl: "In test", es: "En prueba" },
+  "sala.all": { fr: "Toutes", en: "All", it: "Tutte", nl: "Alle", es: "Todas" },
+  "sala.panel": { fr: "Arrivées et table", en: "Arrivals and table", it: "Arrivi e tavolo", nl: "Aankomsten en tafel", es: "Llegadas y mesa" },
   "sala.upcoming": { fr: "Arrivées", en: "Arriving", it: "In arrivo", nl: "Aankomend", es: "Llegadas" },
   "sala.table": { fr: "Table", en: "Table", it: "Tavolo", nl: "Tafel", es: "Mesa" },
   "sala.noUpcoming": { fr: "Plus aucune réservation attendue aujourd'hui.", en: "No more bookings expected today.", it: "Nessuna altra prenotazione attesa oggi.", nl: "Vandaag geen reservaties meer verwacht.", es: "No hay más reservas previstas hoy." },

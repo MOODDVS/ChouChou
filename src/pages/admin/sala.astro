@@ -99,15 +99,52 @@ try {
       .sa-tav.is-senza { color: var(--c-muted); font-weight: 400; font-size: 0.8rem; }
       /* Tablet, iPad mini compreso (744 px in verticale): il riepilogo resta
          A DESTRA, piu' stretto. Sotto la piantina solo sui telefoni. */
-      @media (max-width: 1100px) { .sa-griglia { --sa-dx: 320px; } }
+
       /* (29/12/2026, Enzo) NIENTE ISOLA in fondo a questa pagina: al suo posto,
          al centro, le sale. L'isola resta nella pagina ma nascosta, perche'
          e' lei che fa suonare prenotazioni, ordini e chiamate dei tavoli. */
       :global(.admin-nav) { display: none !important; }
       main.sa { padding-bottom: 4.5rem; }
       /* z-index 100: dove stava l'isola, SOPRA il piede fisso (80). */
+      /* Il bottone lo crea lo script: senza `:global` lo stile della pagina
+         (scoped) non lo raggiungerebbe. */
+      .sa-sale :global(.sa-tutte) { display: inline-flex; align-items: center; padding-inline: 0.75rem; }
+      .sa-sale :global(.sa-tutte svg) { width: 16px; height: 16px; fill: currentColor; display: block; }
       .sa-sale { position: fixed; left: 0; right: 0; bottom: 1.1rem; z-index: 100; justify-content: center; padding: 0 1rem; }
-      @media (max-width: 700px) { .sa-griglia { grid-template-columns: 1fr; height: auto; } .sa-sinistra { height: 70dvh; } .sa-destra { height: 80dvh; } }
+      /* SOTTO I 13 POLLICI (iPad mini, iPad, iPad Pro 12,9″: fino a 1366 px,
+         30/12/2026, Enzo): niente colonna a destra, la sala prende tutta la
+         larghezza. Il riepilogo scivola da destra: con la linguetta sul bordo,
+         o da solo quando si tocca un tavolo. */
+      .sa-maniglia, .sa-velo, .sa-chiudi { display: none; }
+      @media (max-width: 1366px) {
+        .sa-griglia { grid-template-columns: minmax(0, 1fr); }
+        .sa-destra {
+          position: fixed; z-index: 150; right: 0.75rem; top: calc(var(--h-header, 81px) + 0.75rem); bottom: 4.6rem;
+          width: min(420px, calc(100vw - 1.5rem));
+          box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35);
+          transform: translateX(calc(100% + 1.5rem)); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        .sa-griglia.is-aperta .sa-destra { transform: none; }
+        .sa-velo { display: block; position: fixed; inset: 0; z-index: 140; background: rgba(0, 0, 0, 0.35); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+        .sa-griglia.is-aperta .sa-velo { opacity: 1; pointer-events: auto; }
+        .sa-schede { display: flex; align-items: center; gap: 0.5rem; }
+        .sa-schede .rh-filters { flex: 1; min-width: 0; }
+        .sa-chiudi { display: inline-flex; flex: 0 0 auto; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%; border: 1px solid var(--c-line); background: none; color: var(--c-muted); font-size: 1.3rem; line-height: 1; cursor: pointer; }
+        /* In basso, all'altezza delle pillole delle sale, attaccata al bordo:
+           un po' piu' grande, perche' si tocca col dito. */
+        .sa-maniglia {
+          display: flex; flex-direction: row; align-items: center; gap: 0.55rem;
+          position: fixed; z-index: 130; right: 0; bottom: 1.5rem; min-height: 44px;
+          padding: 0.55rem 1.1rem 0.55rem 0.95rem; font-size: 0.95rem; line-height: 1.2;
+          border: 1px solid var(--c-line); border-right: 0; border-radius: 999px 0 0 999px;
+          background: var(--c-card); color: var(--c-text); cursor: pointer; box-shadow: -6px 0 20px rgba(0, 0, 0, 0.25);
+        }
+        .sa-maniglia svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+        .sa-maniglia b { min-width: 1.6rem; padding: 0.15rem 0.45rem; border-radius: 999px; background: var(--c-accent); color: var(--c-bg); font-size: 0.85rem; line-height: 1.2; text-align: center; }
+        .sa-griglia.is-aperta .sa-maniglia { display: none; }
+        /* Le pillole non passano sotto la linguetta. */
+        .sa-sale { padding-right: 5.5rem; padding-left: 5.5rem; }
+      }
     </style>
     <AdminHead />
   </head>
@@ -121,11 +158,18 @@ try {
           <div class="sa-box sa-sinistra">
             <iframe id="sa-mappa" src="/admin/salle?banco=1" title={t("sal.title")}></iframe>
           </div>
-          <div class="sa-box sa-destra">
+          {/* Sotto i 13 pollici: la linguetta che apre il riepilogo, e il velo
+              che lo chiude toccando fuori. Sopra non si vedono. */}
+          <button type="button" class="sa-maniglia" id="sa-maniglia" aria-label={t("sala.panel")} title={t("sala.panel")} aria-controls="sa-destra">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+            <b>{arrivi.length}</b>
+          </button>
+          <div class="sa-velo" id="sa-velo"></div>
+          <div class="sa-box sa-destra" id="sa-destra">
             <div class="sa-schede"><div class="rh-filters" role="tablist">
               <button type="button" class="rh-filter is-active" data-v="arrivi" role="tab">{t("sala.upcoming")}<span class="n">{arrivi.length}</span></button>
               <button type="button" class="rh-filter" data-v="tavolo" role="tab" id="sa-tab-tavolo" hidden>{t("sala.table")} <b id="sa-tab-nome"></b></button>
-            </div></div>
+            </div><button type="button" class="sa-chiudi" id="sa-chiudi" aria-label={t("common.close")}>×</button></div>
             <div class="sa-vista" data-vista="arrivi">
               {arrivi.length === 0 ? (
                 <p class="sa-vuoto">{t("sala.noUpcoming")}</p>
@@ -145,7 +189,7 @@ try {
           </div>
         </div>
       </main>
-      <div class="sa-sale rh-filters" id="sa-sale" role="group" aria-label={t("sal.rooms")} hidden></div>
+      <div class="sa-sale rh-filters" id="sa-sale" role="group" aria-label={t("sal.rooms")} data-tutte={t("sala.all")} hidden></div>
       <AdminFooter />
     </div>
     <AdminNav />
@@ -194,8 +238,20 @@ try {
           a.classList.toggle("sa-scelto", Boolean(scelto) && id === scelto);
         });
       };
+      /* IL RIEPILOGO A CASSETTO (sotto i 13 pollici): si apre dalla linguetta
+         o toccando un tavolo, si chiude con ×, toccando fuori o con Esc. */
+      const cassetto = window.matchMedia("(max-width: 1366px)");
+      const grigliaSala = document.querySelector<HTMLElement>(".sa-griglia");
+      const apriCassetto = (si: boolean) => grigliaSala?.classList.toggle("is-aperta", si && cassetto.matches);
+      document.getElementById("sa-maniglia")?.addEventListener("click", () => apriCassetto(true));
+      document.getElementById("sa-chiudi")?.addEventListener("click", () => apriCassetto(false));
+      document.getElementById("sa-velo")?.addEventListener("click", () => apriCassetto(false));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") apriCassetto(false); });
+      cassetto.addEventListener("change", () => { if (!cassetto.matches) apriCassetto(false); });
+
       const apri = (id: string, nome: string) => {
         if (!scheda || !id) return;
+        apriCassetto(true);
         scelto = id;
         primoCarico = true;
         scheda.src = `/admin/salle/table?id=${encodeURIComponent(id)}`;
@@ -244,12 +300,24 @@ try {
       const adattaColonna = () => {
         const d = mappa?.contentDocument;
         if (!d || !griglia) return;
+        /* «Toutes»: le sale nella stessa scala, a righe (`disposizione`
+           nella sala). */
         let w = 0;
-        d.querySelectorAll<SVGSVGElement>(".pm-sala > svg").forEach((svg) => {
-          const vb = svg.viewBox?.baseVal;
-          const h = svg.getBoundingClientRect().height;
-          if (vb && vb.height > 0 && h > 0) w = Math.max(w, h * (vb.width / vb.height));
-        });
+        const binario = d.getElementById("pm-binario");
+        if (binario?.classList.contains("is-tutte")) {
+          // Le righe e la scala le decide la sala: qui si chiede quanto largo
+          // le serve, avendo al massimo lo spazio lasciato dal riepilogo.
+          const st = getComputedStyle(griglia);
+          const disponibile = griglia.clientWidth - (parseFloat(st.getPropertyValue("--sa-dx")) || 420) - (parseFloat(st.columnGap) || 0);
+          const f = mappa?.contentWindow as (Window & { pmTutteLarghezza?: (W: number) => number }) | null;
+          w = f?.pmTutteLarghezza?.(disponibile) ?? 0;
+        } else {
+          d.querySelectorAll<SVGSVGElement>(".pm-sala > svg").forEach((svg) => {
+            const vb = svg.viewBox?.baseVal;
+            const h = svg.getBoundingClientRect().height;
+            if (vb && vb.height > 0 && h > 0) w = Math.max(w, h * (vb.width / vb.height));
+          });
+        }
         if (w > 0) griglia.style.setProperty("--sa-mappa-w", `${Math.ceil(w)}px`);
         else griglia.style.removeProperty("--sa-mappa-w");
       };
@@ -267,7 +335,23 @@ try {
         fila.replaceChildren();
         fila.hidden = vere.length < 2;
         if (vere.length < 2) return;
-        const accendi = () => vere.forEach((v, i) => fila.children[i]?.classList.toggle("is-on", v.getAttribute("aria-pressed") === "true"));
+        const finestra = mappa?.contentWindow as (Window & { pmTutte?: (si: boolean) => void }) | null;
+        /* «TOUTES» (30/12/2026), PER PRIMA a sinistra, con l'icona dei
+           quattro quadrati: tutte le sale affiancate nella stessa scala, ognuna
+           dritta o girata come si vede piu' grande (`pmTutte` nella sala). Una
+           pillola di sala torna alla sala sola. */
+        const tutteBtn = document.createElement("button");
+        tutteBtn.type = "button";
+        tutteBtn.className = "rh-filter sa-tutte";
+        tutteBtn.title = fila.dataset.tutte ?? "";
+        tutteBtn.setAttribute("aria-label", fila.dataset.tutte ?? "");
+        tutteBtn.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="1.6"/><rect x="13" y="3" width="8" height="8" rx="1.6"/><rect x="3" y="13" width="8" height="8" rx="1.6"/><rect x="13" y="13" width="8" height="8" rx="1.6"/></svg>';
+        fila.appendChild(tutteBtn);
+        const copie: HTMLButtonElement[] = [];
+        const accendi = () => {
+          vere.forEach((v, i) => copie[i]?.classList.toggle("is-on", v.getAttribute("aria-pressed") === "true"));
+          tutteBtn.classList.toggle("is-on", Boolean(d.getElementById("pm-binario")?.classList.contains("is-tutte")));
+        };
         vere.forEach((v) => {
           const b = document.createElement("button");
           b.type = "button";
@@ -275,6 +359,13 @@ try {
           b.textContent = (v.textContent ?? "").trim();
           b.addEventListener("click", () => { v.click(); accendi(); adattaColonna(); });
           fila.appendChild(b);
+          copie.push(b);
+        });
+        tutteBtn.addEventListener("click", () => {
+          finestra?.pmTutte?.(true);
+          adattaColonna();
+          // La colonna cambia larghezza: la sala si ridispone sulla misura nuova.
+          requestAnimationFrame(() => { finestra?.dispatchEvent(new Event("resize")); accendi(); });
         });
         accendi();
         const contenitore = d.querySelector(".sal-sale");

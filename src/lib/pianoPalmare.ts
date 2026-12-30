@@ -143,6 +143,11 @@ export interface PianoDisegnato {
   tavoli: TavoloPiano[];
   area: PuntoSala[] | null;
   decor: DecoroPiano[];
+  /** Dove sta davvero la sala dentro la tela (margine compreso, senza l'aria
+   *  della misura minima). Serve al banco per «Toutes» (30/12/2026): le sale
+   *  affiancate nella STESSA scala, ognuna tagliata attorno a se' (e girata
+   *  se si vede piu' grande). */
+  contenuto?: { x: number; y: number; w: number; h: number };
 }
 
 /**
@@ -170,6 +175,10 @@ export function pianoVerticale(
     /** La sala del BANCO (/admin/sala, 15/12/2026): sullo schermo largo la
      *  sala resta com'e' disegnata in Réglages, mai girata. */
     orizzontale?: boolean;
+    /** Girare di 90° comunque (true) o mai (false), al posto della regola
+     *  «il lato lungo in verticale». Il banco tiene le due versioni per
+     *  «Toutes» (30/12/2026) e sceglie quella che si vede piu' grande. */
+    ruota?: boolean;
   } = {},
 ): PianoDisegnato {
   const margine = opz.margine ?? 24;
@@ -192,7 +201,7 @@ export function pianoVerticale(
   const y0 = Math.min(...ys);
   const x1 = Math.max(...xs);
   const y1 = Math.max(...ys);
-  const ruotata = !opz.orizzontale && x1 - x0 > y1 - y0;
+  const ruotata = opz.ruota !== undefined ? opz.ruota : !opz.orizzontale && x1 - x0 > y1 - y0;
 
   const larghezzaSala = ruotata ? y1 - y0 : x1 - x0;
   const altezzaSala = ruotata ? x1 - x0 : y1 - y0;
@@ -221,6 +230,7 @@ export function pianoVerticale(
     larghezza,
     altezza,
     ruotata,
+    contenuto: { x: dx - margine, y: dy - margine, w: larghezzaSala + margine * 2, h: altezzaSala + margine * 2 },
     tavoli: sala.tavoli.map(rett),
     // La curva viaggia col suo punto: una rotazione di 90° non cambia il
     // verso del giro, quindi «fuori» resta fuori.

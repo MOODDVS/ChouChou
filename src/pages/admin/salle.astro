@@ -160,15 +160,26 @@ Astro.response.headers.set("Server-Timing", crono.intestazione());
    riquadro largo, con `?banco=1`. Cambia solo il verso della piantina; tutto
    il resto (stati, scheda del tavolo, ordini) e' quello del palmare. */
 const banco = Astro.url.searchParams.get("banco") === "1";
-const piante = sale.map((s, i) => {
-  const p = pianoVerticale(s, banco ? { orizzontale: true, minLarghezza: 600, minAltezza: 360, margine: 8 } : {});
+/** Le strisce dei tavoli uniti, sulle coordinate di UNA versione della sala. */
+const legamiDi = (p: ReturnType<typeof pianoVerticale>) => {
   // Il centro di ogni tavolo, gia' girato: da qui passa la striscia del legame.
   const centro = new Map(p.tavoli.map((tv) => [tv.id, [tv.x + tv.w / 2, tv.y + tv.h / 2] as const]));
-  const legami = gruppi
+  return gruppi
     .map((g) => g.map((id) => centro.get(id)).filter((c): c is readonly [number, number] => Boolean(c)))
     .filter((punti) => punti.length > 1)
     .map((punti) => punti.map(([x, y]) => `${x},${y}`).join(" "));
-  return { i, zona: s.zona, p, legami };
+};
+const piante = sale.map((s, i) => {
+  const p = pianoVerticale(s, banco ? { orizzontale: true, minLarghezza: 600, minAltezza: 360, margine: 8 } : {});
+  /* AL BANCO, con piu' sale, anche la sala GIRATA di 90° (nascosta): per
+     «Toutes» lo script sceglie, sala per sala, il verso che le fa vedere
+     tutte piu' grandi (30/12/2026). */
+  const versioni = [{ p, legami: legamiDi(p), girata: false }];
+  if (banco && sale.length > 1) {
+    const g = pianoVerticale(s, { ruota: true, minLarghezza: 0, minAltezza: 0, margine: 8 });
+    versioni.push({ p: g, legami: legamiDi(g), girata: true });
+  }
+  return { i, zona: s.zona, versioni };
 });
 /** Il nome del tavolo: grande quanto il tavolo permette, ma leggibile sempre. */
 const corpoNome = (w: number, h: number) => Math.round(Math.max(16, Math.min(30, Math.min(w, h) * 0.36)));
@@ -257,6 +268,19 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
       .is-banco .pm-sala { padding: 0; }
       .is-banco .sal-mappa { padding: 0; }
       .is-banco .sal-sale { display: none; }
+      /* «TOUTES» (banco, 30/12/2026): tutte le sale affiancate nella STESSA
+         scala, ognuna tagliata attorno a se', col suo nome sopra. Le misure
+         in pixel le mette lo script (`disponiTutte`). Niente swipe. */
+      .pm-sala-nome { display: none; }
+      .pm-binario.is-tutte { justify-content: center; align-items: center; gap: 24px; padding-top: 1.4rem; }
+      /* La versione girata si vede solo quando lo script la sceglie. */
+      .pm-sala > svg.pm-girata, .pm-sala.is-girata > svg:not(.pm-girata) { display: none; }
+      .pm-sala.is-girata > svg.pm-girata { display: block; }
+      .pm-binario.is-tutte .pm-sala { flex: 0 0 auto; position: relative; padding: 0; transform: none; transition: none; }
+      .pm-binario.is-tutte .pm-sala-nome {
+        display: block; position: absolute; left: 0; bottom: 100%; margin-bottom: 0.3rem; white-space: nowrap;
+        font-family: var(--font-body); font-size: 0.78rem; font-weight: 800; letter-spacing: 0.04em; color: var(--c-muted);
+      }
       /* Il perimetro della sala (Réglages → Réservations). ⚠️ Col colore del
          TESTO, non con `--c-line`: in un tema scuro come quello di Educazione
          Napoletana la linea ha quasi il colore del fondo, e la sala sembrava
@@ -316,9 +340,12 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
         </div>
       ) : (
         <div class="pm-binario" id="pm-binario" data-fuso={fuso}>
-        {piante.map(({ zona, p, legami }) => (
+        {piante.map(({ zona, versioni }) => (
         <div class="pm-sala" data-zona={zona}>
-          <svg viewBox={`0 0 ${p.larghezza} ${p.altezza}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={zona}>
+          <span class="pm-sala-nome">{zona}</span>
+          {versioni.map(({ p, legami, girata }) => (
+          <svg class:list={[{ "pm-girata": girata }]} viewBox={`0 0 ${p.larghezza} ${p.altezza}`} preserveAspectRatio="xMidYMid meet" role="img" aria-label={zona}
+            data-cv={p.contenuto ? `${p.contenuto.x} ${p.contenuto.y} ${p.contenuto.w} ${p.contenuto.h}` : `0 0 ${p.larghezza} ${p.altezza}`}>
             {p.area && <path class="pm-area" d={tracciatoSala(p.area)} />}
             {p.decor.map((d) => <g class="pm-el" set:html={elementoPalmare(d, p.ruotata)} />)}
             {/* Il legame sta SOTTO i tavoli: si vede fra un tavolo e l'altro. */}
@@ -364,6 +391,7 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
               );
             })}
           </svg>
+          ))}
         </div>
         ))}
         </div>
@@ -400,8 +428,76 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
         if (!filaSale || !b || filaSale.scrollWidth <= filaSale.clientWidth) return;
         filaSale.scrollLeft = Math.max(0, b.offsetLeft - (filaSale.clientWidth - b.offsetWidth) / 2);
       };
+      /* «TOUTES»: le sale affiancate su una riga, nella STESSA scala; ogni
+         sala dritta o girata di 90°, quella combinazione che le fa vedere
+         tutte piu' grandi (30/12/2026). La chiama la pagina del banco
+         (`window.pmTutte`); una pillola di sala la richiude. */
+      const SPAZIO_TUTTE = 24, NOME_TUTTE = 22;
+      let tutte = false;
+      const misuraDi = (svg: SVGSVGElement | null | undefined) => {
+        const m = (svg?.dataset.cv ?? "0 0 1 1").split(" ").map(Number);
+        return { w: m[2] || 1, h: m[3] || 1 };
+      };
+      const versioniDi = (p: HTMLElement) => ({
+        dritta: p.querySelector<SVGSVGElement>(":scope > svg:not(.pm-girata)"),
+        girata: p.querySelector<SVGSVGElement>(":scope > svg.pm-girata"),
+      });
+      /** La scelta migliore in W × H: per ogni sala girata sì/no, e la scala. */
+      const disposizione = (W: number, H: number) => {
+        const opz = piante.map((p) => {
+          const v = versioniDi(p);
+          return [misuraDi(v.dritta), ...(v.girata ? [misuraDi(v.girata)] : [])];
+        });
+        const n = opz.length;
+        // Fino a 10 sale si provano tutte le combinazioni (1024), oltre solo dritte.
+        const combinazioni = n <= 10 ? 1 << n : 1;
+        let meglio = { girate: [] as boolean[], scala: 0, larghezza: 0 };
+        for (let k = 0; k < combinazioni; k++) {
+          const girate = opz.map((o, i) => Boolean(k & (1 << i)) && o.length > 1);
+          if (opz.some((o, i) => Boolean(k & (1 << i)) && o.length < 2)) continue;
+          const m = opz.map((o, i) => o[girate[i] ? 1 : 0]);
+          const somma = m.reduce((s, x) => s + x.w, 0);
+          const alta = Math.max(...m.map((x) => x.h));
+          const scala = Math.max(0, Math.min((W - SPAZIO_TUTTE * (n - 1)) / somma, (H - NOME_TUTTE) / alta));
+          if (scala > meglio.scala) meglio = { girate, scala, larghezza: somma * scala + SPAZIO_TUTTE * (n - 1) };
+        }
+        return meglio;
+      };
+      const disponiTutte = () => {
+        if (!binario) return;
+        const d = tutte ? disposizione(binario.clientWidth, binario.clientHeight) : null;
+        piante.forEach((p, i) => {
+          const girata = Boolean(d?.girate[i]);
+          p.classList.toggle("is-girata", girata);
+          p.querySelectorAll<SVGSVGElement>(":scope > svg").forEach((svg) => {
+            if (!svg.dataset.vbPieno) svg.dataset.vbPieno = svg.getAttribute("viewBox") ?? "";
+            svg.setAttribute("viewBox", tutte ? (svg.dataset.cv ?? svg.dataset.vbPieno) : svg.dataset.vbPieno);
+          });
+          if (!d) { p.style.width = ""; p.style.height = ""; return; }
+          const v = versioniDi(p);
+          const m = misuraDi(girata ? v.girata : v.dritta);
+          p.style.width = `${Math.floor(m.w * d.scala)}px`;
+          p.style.height = `${Math.floor(m.h * d.scala)}px`;
+        });
+      };
+      const mostraTutte = (si: boolean) => {
+        if (!binario || piante.length < 2) return;
+        tutte = si;
+        binario.classList.toggle("is-tutte", si);
+        disponiTutte();
+        if (si) pillole.forEach((b) => b.setAttribute("aria-pressed", "false"));
+        else mostra(corrente, false);
+      };
+      const finestraSala = window as Window & { pmTutte?: (si: boolean) => void; pmTutteLarghezza?: (W: number) => number };
+      finestraSala.pmTutte = mostraTutte;
+      /** Quanto largo serve, avendo al massimo W: la pagina del banco ci
+       *  allarga la colonna della piantina (l'altezza e' gia' quella). */
+      finestraSala.pmTutteLarghezza = (W: number) => (binario ? Math.ceil(disposizione(W, binario.clientHeight).larghezza) : 0);
+      window.addEventListener("resize", () => { if (tutte) disponiTutte(); });
+
       const mostra = (i: number, anima = true) => {
         if (!binario || !piante[i]) return;
+        if (tutte) { tutte = false; binario.classList.remove("is-tutte"); disponiTutte(); }
         corrente = i;
         binario.classList.toggle("is-fermo", !anima);
         binario.style.setProperty("--sala", String(i));
@@ -417,7 +513,7 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
       // a un terzo, per dire che di la' non c'e' niente.
       let x0 = 0, y0 = 0, inCorso = false, orizzontale = false, trascinato = false;
       binario?.addEventListener("pointerdown", (e) => {
-        if (e.pointerType === "mouse" && e.button !== 0) return;
+        if (tutte || (e.pointerType === "mouse" && e.button !== 0)) return;
         x0 = e.clientX; y0 = e.clientY; inCorso = true; orizzontale = false; trascinato = false;
       });
       binario?.addEventListener("pointermove", (e) => {
@@ -492,10 +588,14 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
           const doc = new DOMParser().parseFromString(await res.text(), "text/html");
           doc.querySelectorAll<HTMLElement>(".pm-sala").forEach((nuova) => {
             const qui = piante.find((p) => p.dataset.zona === nuova.dataset.zona);
-            const svg = nuova.querySelector(":scope > svg");
-            const vecchio = qui?.querySelector(":scope > svg");
-            if (svg && vecchio) vecchio.replaceWith(document.importNode(svg, true));
+            // Tutte le versioni (al banco anche la girata), nell'ordine.
+            const vecchie = qui ? [...qui.querySelectorAll(":scope > svg")] : [];
+            nuova.querySelectorAll(":scope > svg").forEach((svg, k) => {
+              vecchie[k]?.replaceWith(document.importNode(svg, true));
+            });
           });
+          // Le sale nuove arrivano con la tela intera: con «Toutes» si ritagliano.
+          if (tutte) disponiTutte();
           aggiornaTimer();
         } catch { /* niente rete: si riprova al prossimo giro */ }
       };
