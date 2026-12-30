@@ -1,0 +1,51 @@
+---
+// La pagina dopo il pagamento (confermato, in attesa, annullato, non trovato):
+// fascia navy come le altre teste del sito, parola in corsivo rosa a cavallo,
+// e sotto il contenuto su bianco. La usano order-confirm e order-cancel.
+interface Props {
+  /** La parola in corsivo: «merci», «un instant»… E' decorazione. */
+  parola: string;
+  titolo: string;
+  testo: string;
+}
+const { parola, titolo, testo } = Astro.props;
+---
+
+<section class="esito">
+  <div class="esito-testa">
+    <div class="esito-alone" aria-hidden="true"></div>
+    <h1>{titolo}</h1>
+  </div>
+  <div class="esito-corpo">
+    <span class="esito-parola" aria-hidden="true">{parola}</span>
+    <p class="esito-testo">{testo}</p>
+    <slot />
+  </div>
+</section>
+
+<style>
+  .esito { background: #fff; color: #353c4e; }
+  .esito-testa {
+    position: relative; overflow: hidden; padding: clamp(10rem, 17vh, 12.5rem) 24px clamp(5rem, 9vw, 7rem); text-align: center;
+    background: radial-gradient(120% 100% at 50% 0%, #3d4458 0%, #2b3040 55%, #23283a 100%);
+  }
+  .esito-alone {
+    position: absolute; left: 50%; top: 50%; width: 620px; height: 620px; max-width: 120vw; transform: translate(-50%, -50%);
+    background: radial-gradient(circle, rgba(237, 34, 137, 0.22) 0%, rgba(237, 34, 137, 0) 62%); pointer-events: none;
+  }
+  .esito-testa h1 { position: relative; margin: 0; font-family: var(--font-display); font-weight: 500; font-size: clamp(2.1rem, 5vw, 3.4rem); line-height: 1.12; letter-spacing: 0.01em; color: #fff; }
+  .esito-corpo { max-width: 600px; margin: 0 auto; padding: 0 24px clamp(5rem, 9vw, 8rem); text-align: center; }
+  .esito-parola {
+    position: relative; display: block; margin-top: -0.62em; padding-bottom: 0.14em; white-space: nowrap;
+    font-family: var(--font-script); font-weight: 400; font-size: clamp(4.4rem, 11vw, 8.5rem); line-height: 1.1; letter-spacing: 0; color: #ed2289;
+  }
+  .esito-testo { margin: 0.6rem auto 0; max-width: 480px; font-size: 1.05rem; line-height: 1.6; color: #6b7183; }
+  .esito :global(.esito-azioni) { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8rem; margin-top: 2.2rem; }
+  .esito :global(.esito-btn) {
+    display: inline-block; padding: 14px 32px; border: 2px solid #ed2289; background: #ed2289; color: #fff;
+    font-family: var(--font-display); font-weight: 700; font-size: 1rem; letter-spacing: 0.04em; transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+  }
+  .esito :global(.esito-btn:hover) { background: #c8176f; border-color: #c8176f; }
+  .esito :global(.esito-btn--vuoto) { background: none; border-color: #353c4e; color: #353c4e; }
+  .esito :global(.esito-btn--vuoto:hover) { background: #353c4e; border-color: #353c4e; color: #fff; }
+</style>

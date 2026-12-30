@@ -24,7 +24,7 @@
   "order.yourInfo": "Vos informations",
   "order.pickupTime": "Heure de retrait",
   "order.notes": "Notes",
-  "order.notesPlaceholder": "Mettez ici vos demandes. Sachez que pour tout ajout sur les pizzas, le paiement de la différence pourra vous être demandé au restaurant.",
+  "order.notesPlaceholder": "Mettez ici vos demandes : cuisson, allergies, sans oignon… Un supplément pourra vous être demandé au comptoir.",
   "order.total": "Total",
   "order.items": "art.",
   "order.toCheckout": "Procéder au paiement →",

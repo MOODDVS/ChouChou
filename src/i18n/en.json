@@ -24,7 +24,7 @@
   "order.yourInfo": "Your details",
   "order.pickupTime": "Pickup time",
   "order.notes": "Notes",
-  "order.notesPlaceholder": "Add your requests here. Please note that any extra toppings on pizzas may be charged as a difference at the restaurant.",
+  "order.notesPlaceholder": "Add your requests here: cooking, allergies, no onions… Extras may be charged at the counter.",
   "order.total": "Total",
   "order.items": "items",
   "order.toCheckout": "Proceed to payment →",

@@ -1,8 +1,10 @@
 ---
-// Pagina di conferma ordine (ritorno da Stripe dopo il pagamento).
-// Card in stile La Molisana: claim, titolo Marcellus, ora di ritiro
-// in evidenza oro, righe dell'ordine e totale.
+// Pagina di conferma ordine: chi ha pagato con la carta torna da Stripe con
+// `?session_id=`, chi paga al ritiro arriva con `?token=` (api/checkout.ts).
+// Testa del sito (EsitoOrdine), poi il riepilogo su avorio: ora di ritiro in
+// grande, righe dell'ordine e totale. FR e EN (/en/order-confirm la richiama).
 import Layout from "../layouts/Layout.astro";
+import EsitoOrdine from "../components/EsitoOrdine.astro";
 import { leggi } from "../lib/admin/sede";
 import { tutteLeSedi } from "../lib/admin/sedeRegole";
 import { getLangFromUrl, useTranslations, getLocalizedUrl } from "../i18n/ui";
@@ -16,7 +18,8 @@ const t = useTranslations(lang);
 // ambito e ripiega da solo su client.ts: qui basta chiederglielo.
 const brand = (await datiRistorante(await ambitoPubblicoChiesto(Astro.request))).nome;
 
-const sessionId = Astro.url.searchParams.get("session_id");
+const sessionId = (Astro.url.searchParams.get("session_id") ?? "").trim();
+const token = (Astro.url.searchParams.get("token") ?? "").trim();
 
 interface Ordine {
   id: string;
@@ -25,19 +28,27 @@ interface Ordine {
   customer_name: string;
   items: { name: string; qty: number; price_cents: number; notes?: string }[];
   total_cents: number;
+  payment_method: string | null;
+  lang: string | null;
 }
 
 let ordine: Ordine | null = null;
 
-if (sessionId) {
+if (sessionId || token) {
   // ⚠️ L'AGGREGATO, ed e' dichiarato nel motore per questa pagina. Chi torna
   // dal pagamento non dice da quale punto ha ordinato, e l'id di sessione
   // Stripe E' l'autorizzazione: e' unico, lo conosce solo chi ha pagato.
   // Filtrare per sede qui darebbe una conferma bianca a chi ha appena pagato.
-  const { data } = await leggi("orders", tutteLeSedi(), "id, status, pickup_time, customer_name, items, total_cents")
-    .eq("stripe_session_id", sessionId)
+  // Lo stesso vale per il token: e' il `cancel_token`, lo ha solo chi ha ordinato.
+  const { data } = await leggi("orders", tutteLeSedi(), "id, status, pickup_time, customer_name, items, total_cents, payment_method, lang")
+    .eq(sessionId ? "stripe_session_id" : "cancel_token", sessionId || token)
     .maybeSingle();
   ordine = data as Ordine | null;
+}
+
+// Col pagamento al ritiro si torna sempre su /order-confirm, anche da /en.
+if (token && ordine?.lang === "en" && lang !== "en") {
+  return Astro.redirect(`/en/order-confirm?token=${encodeURIComponent(token)}`);
 }
 
 function euro(cents: number): string {
@@ -52,7 +63,10 @@ function oraRitiro(iso: string): string {
 }
 
 const numero = ordine ? ordine.id.slice(0, 8) : null;
-const confermato = ordine?.status === "paid";
+// ⚠️ `pending` + `onsite` non e' un pagamento in attesa: l'ordine e' gia' in
+// cucina e si paga ritirando.
+const alBanco = ordine?.payment_method === "onsite";
+const confermato = ordine?.status === "paid" || ordine?.status === "done" || (alBanco && ordine?.status === "pending");
 
 const voci = ordine ? ordine.items.filter((i) => i.qty > 0) : [];
 const noteCliente = ordine
@@ -63,59 +77,45 @@ const noteCliente = ordine
 const paidText = ordine
   ? t("confirm.paidText").replace("{name}", ordine.customer_name).replace("{num}", numero ?? "")
   : "";
+
+const en = lang === "en";
+const testa = !ordine
+  ? { parola: en ? "oops" : "oups", titolo: t("confirm.notFoundTitle"), testo: t("confirm.notFoundText") }
+  : confermato
+    ? { parola: en ? "thank you" : "merci", titolo: t("confirm.paidTitle"), testo: paidText }
+    : { parola: en ? "one moment" : "un instant", titolo: t("confirm.pendingTitle"), testo: t("confirm.pendingText") };
 ---
 
-<Layout title={t("confirm.paidTitle") + " — " + brand}>
-  <section class="oc">
-    <div class="oc-card">
-      {!ordine && (
-        <>
-          <h1 class="oc-title">{t("confirm.notFoundTitle")}</h1>
-          <p class="oc-sub">{t("confirm.notFoundText")}</p>
-        </>
-      )}
-
-      {ordine && confermato && (
-        <>
-          <p class="oc-claim">{brand}</p>
-          <h1 class="oc-title">{t("confirm.paidTitle")}</h1>
-          <p class="oc-sub">{paidText}</p>
-
-          <div class="oc-pickup">
-            <span class="oc-pickup-label">{t("confirm.pickup")}</span>
-            <span class="oc-pickup-time">{oraRitiro(ordine.pickup_time)}</span>
-          </div>
-
-          <ul class="oc-lines">
-            {voci.map((i) => (
-              <li class="oc-line">
-                <span>{i.qty}× {i.name}</span>
-                <span>{euro(i.price_cents * i.qty)}</span>
-              </li>
-            ))}
-          </ul>
-
-          {noteCliente && (
-            <p class="oc-note"><strong>{t("confirm.notes")} :</strong> {noteCliente}</p>
-          )}
-
-          <div class="oc-total">
-            <span>{t("confirm.total")}</span>
-            <strong>{euro(ordine.total_cents)}</strong>
-          </div>
-        </>
-      )}
-
-      {ordine && !confermato && (
-        <>
-          <h1 class="oc-title">{t("confirm.pendingTitle")}</h1>
-          <p class="oc-sub">{t("confirm.pendingText")}</p>
-        </>
-      )}
-
-      <a href={getLocalizedUrl("/", lang)} class="oc-home">{t("confirm.home")}</a>
+<Layout title={testa.titolo + " — " + brand}>
+  <EsitoOrdine {...testa}>
+    {ordine && confermato && (
+      <div class="rie">
+        <p class="rie-ora">
+          <span>{t("confirm.pickup")}</span>
+          <strong>{oraRitiro(ordine.pickup_time)}</strong>
+        </p>
+        <ul class="rie-righe">
+          {voci.map((i) => (
+            <li>
+              <span>{i.qty} × {i.name}</span>
+              <span class="rie-prezzo">{euro(i.price_cents * i.qty)}</span>
+            </li>
+          ))}
+        </ul>
+        {noteCliente && <p class="rie-nota"><strong>{t("confirm.notes")} :</strong> {noteCliente}</p>}
+        <p class="rie-totale">
+          <span>{t("confirm.total")}</span>
+          <strong>{euro(ordine.total_cents)}</strong>
+        </p>
+        {alBanco && ordine.status === "pending" && (
+          <p class="rie-banco">{en ? "To be paid at the counter when you pick up" : "À régler au comptoir, au moment du retrait"}</p>
+        )}
+      </div>
+    )}
+    <div class="esito-azioni">
+      <a href={getLocalizedUrl("/", lang)} class="esito-btn">{t("confirm.home")}</a>
     </div>
-  </section>
+  </EsitoOrdine>
 </Layout>
 
 {confermato && (
@@ -128,109 +128,15 @@ const paidText = ordine
 )}
 
 <style>
-  .oc {
-    max-width: var(--maxw);
-    margin: 0 auto;
-    padding: 5rem 1.5rem;
-    display: flex;
-    justify-content: center;
-  }
-  .oc-card {
-    width: 100%;
-    max-width: 560px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid var(--c-line);
-    border-radius: 14px;
-    padding: 2.5rem 2rem;
-    text-align: center;
-  }
-  .oc-claim {
-    font-family: var(--font-display);
-    letter-spacing: 0.3em;
-    text-transform: uppercase;
-    font-size: 0.72rem;
-    color: var(--c-accent);
-    margin: 0 0 1rem;
-  }
-  .oc-title {
-    font-family: var(--font-display);
-    font-weight: 400;
-    font-size: clamp(1.9rem, 5.5vw, 2.6rem);
-    line-height: 1.15;
-    margin: 0 0 1rem;
-    color: var(--c-text);
-  }
-  .oc-sub {
-    font-family: var(--font-body);
-    color: var(--c-muted);
-    line-height: 1.6;
-    margin: 0 0 1.5rem;
-  }
-  .oc-pickup {
-    display: flex;
-    flex-direction: column;
-    gap: 0.2rem;
-    border: 1px solid var(--c-line);
-    border-radius: 10px;
-    padding: 1rem;
-    margin: 1.5rem 0;
-  }
-  .oc-pickup-label {
-    font-size: 0.8rem;
-    color: var(--c-muted);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-  .oc-pickup-time {
-    font-family: var(--font-display);
-    font-size: 2rem;
-    color: var(--c-accent);
-  }
-  .oc-lines {
-    list-style: none;
-    padding: 0;
-    margin: 1.5rem 0 0;
-    text-align: left;
-    border-top: 1px solid var(--c-line);
-  }
-  .oc-line {
-    display: flex;
-    justify-content: space-between;
-    gap: 1rem;
-    padding: 0.7rem 0;
-    border-bottom: 1px solid var(--c-line);
-    color: var(--c-text);
-    font-family: var(--font-body);
-  }
-  .oc-note {
-    text-align: left;
-    color: var(--c-muted);
-    font-size: 0.9rem;
-    line-height: 1.5;
-    margin: 1rem 0 0;
-  }
-  .oc-total {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    margin-top: 1rem;
-    font-family: var(--font-display);
-    font-size: 1.2rem;
-    letter-spacing: 0.03em;
-    color: var(--c-text);
-  }
-  .oc-total strong {
-    font-size: 1.6rem;
-    font-weight: 400;
-    color: var(--c-accent);
-  }
-  .oc-home {
-    display: inline-block;
-    margin-top: 2rem;
-    color: var(--c-muted);
-    text-decoration: none;
-    border-bottom: 1px solid var(--c-line);
-    transition: color 0.2s ease, border-color 0.2s ease;
-  }
-  .oc-home:hover { color: var(--c-accent); border-color: var(--c-accent); }
+  .rie { margin-top: 2.2rem; padding: clamp(1.5rem, 4vw, 2.4rem); border-radius: 16px; background: #f7f4ee; text-align: left; font-family: var(--font-display); }
+  .rie-ora { margin: 0; padding-bottom: 1.3rem; border-bottom: 1.5px solid #ed2289; text-align: center; }
+  .rie-ora span { display: block; font-weight: 600; font-size: 0.82rem; letter-spacing: 0.16em; text-transform: uppercase; }
+  .rie-ora strong { display: block; margin-top: 0.3rem; font-weight: 600; font-size: 3.2rem; line-height: 1.1; color: #ed2289; }
+  .rie-righe { list-style: none; margin: 0; padding: 0; }
+  .rie-righe li { display: flex; justify-content: space-between; gap: 1rem; padding: 0.85rem 0; border-bottom: 1px solid rgba(53, 60, 78, 0.12); font-weight: 600; }
+  .rie-prezzo { white-space: nowrap; color: #ed2289; }
+  .rie-nota { margin: 1rem 0 0; font-family: var(--font-body); font-size: 0.95rem; line-height: 1.5; color: #6b7183; }
+  .rie-totale { display: flex; align-items: baseline; justify-content: space-between; margin: 1.2rem 0 0; font-weight: 600; }
+  .rie-totale strong { font-size: 1.6rem; }
+  .rie-banco { margin: 0.5rem 0 0; font-family: var(--font-body); font-size: 0.95rem; color: #6b7183; }
 </style>
