@@ -11,7 +11,7 @@ import Layout from "../layouts/Layout.astro";
 import { getMenu, supabaseAdmin, type MenuItem } from "../lib/db";
 import { prezzoDaChiedere } from "../lib/pricing";
 import { etichettaMenu } from "../lib/i18nMenu";
-import { ambitoPubblicoChiesto } from "../lib/admin/sede";
+import { ambitoPubblicoChiesto, leggi } from "../lib/admin/sede";
 import { getLunchAttivo } from "../lib/lunch";
 import { getLangFromUrl, useTranslations, getLocalizedUrl } from "../i18n/ui";
 
@@ -52,68 +52,80 @@ const IMGS = await siteImages();
 const HERO_FOTO = siteImg(IMGS, "site_menu_hero", IMGS["site_hero_1"] || "/chouchou-restaurant.webp");
 const BRUNCH_FOTO = siteImg(IMGS, "site_brunch", IMGS["site_hero_1"] || "/chouchou-restaurant.webp");
 
-// Menu Chouchou du mois (statique). Modifier ici le menu, le mois et la description.
-const MENU_CHOUCHOU = {
-  mois: en ? "December menu" : "Menu de décembre",
-  ou: en ? "or" : "ou",
-  sections: [
-    { t: en ? "Amuse-bouche" : "Mises en bouche", plats: [
-      { n: en ? "At the chef's inspiration" : "Au gré de l'inspiration du chef", d: "" },
-    ] },
-    { t: en ? "Starters" : "Entrées", plats: [
-      { n: en ? "Seared scallops" : "Noix de Saint-Jacques snackées", d: en ? "Braised Belgian endive, yuzu beurre blanc emulsion" : "Chicon braisé, émulsion au beurre blanc au yuzu" },
-      { n: en ? "Slow-cooked perfect egg" : "Œuf parfait", d: en ? "Jerusalem artichoke cream, pan-fried wild mushrooms" : "Crémeux de topinambour, poêlée de champignons des bois" },
-    ] },
-    { t: en ? "Mains" : "Plats", plats: [
-      { n: en ? "Roasted venison noisette" : "Noisette de biche rôtie", d: en ? "Confit celeriac, dark chocolate reduced jus" : "Céleri-rave confit, jus réduit au chocolat noir" },
-      { n: en ? "Oven-baked John Dory fillet" : "Filet de Saint-Pierre au four", d: en ? "Confit red kuri squash, rich bisque" : "Potimarron confit, bisque corsée" },
-    ] },
-    { t: "Desserts", plats: [
-      { n: en ? "Exotic pavlova" : "Pavlova exotique", d: en ? "Mango, pineapple, light coconut cream" : "Mangue, ananas, crème légère à la noix de coco" },
-      { n: en ? "Chocolate dessert" : "Dessert au chocolat", d: "" },
-    ] },
-  ],
+// LE MENU CHOUCHOU — TUTTO dall'admin (Menu → menu fisso, tabella `set_menus`):
+// descrizione, prezzo, vino, sezioni e piatti. Fino al 30/12/2026 sezioni,
+// piatti e «Menu de décembre» erano scritti qui, e le modifiche nell'admin non
+// si vedevano. Filtro come l'endpoint pubblico del motore: attivo, non bozza,
+// nel periodo. Nessun menu valido → la sezione non esce.
+type I18n = Record<string, string> | null;
+type SetMenuRow = {
+  name?: string | null; name_i18n?: I18n; desc_i18n?: I18n;
+  price_cents?: number | null; wine_supplement_cents?: number | null;
+  active?: boolean | null; is_draft?: boolean | null;
+  date_from?: string | null; date_to?: string | null;
+  courses?: {
+    category?: string | null; name?: string | null; name_i18n?: I18n; mode?: string;
+    items?: string[]; customs?: { name_i18n?: I18n; desc_i18n?: I18n }[];
+  }[] | null;
 };
+type PiattoFisso = {
+  id: string; name: string; name_i18n?: I18n; desc_i18n?: I18n;
+  description_fr?: string | null; description_en?: string | null;
+};
+/** Il testo nella lingua della pagina; vuoto → l'altra lingua. */
+const inLingua = (v?: I18n): string => (v?.[lang] || v?.fr || v?.en || "").trim();
 
-// Prezzo del Menu Chouchou: gestito in RestoHub (admin, menu / prix fixe).
-// Letto dal motore (tabella `set_menus`) via l'export pubblico `supabaseAdmin`,
-// stesso filtro del suo endpoint pubblico (attivi, non bozza, nel periodo).
-// Cosi la cifra resta modificabile dall'admin senza toccare file del motore.
-let MCHOU_PREZZO: string | null = null;
-let MCHOU_VINO: string | null = null;
-// Il testo sotto il titolo: la descrizione breve del menu fisso in RestoHub
-// (Menu → menu fisso → descrizione, una per lingua). Dal 07/12/2026: prima
-// era scritto qui. Vuota nella lingua della pagina → l'altra; vuota in tutte
-// e due → nessun testo.
-let MCHOU_DESC: string | null = null;
+let MCHOU: {
+  desc: string; prezzo: string | null; vino: string | null;
+  sezioni: { t: string; scelta: boolean; piatti: { n: string; d: string }[] }[];
+} | null = null;
 try {
-  const { data: setMenusRaw } = await supabaseAdmin
+  const { data } = await supabaseAdmin
     .from("set_menus")
-    .select("name, name_i18n, desc_i18n, price_cents, wine_supplement_cents, active, is_draft, date_from, date_to, sort_order, created_at")
+    .select("name, name_i18n, desc_i18n, courses, price_cents, wine_supplement_cents, active, is_draft, date_from, date_to, sort_order, created_at")
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
   const oggiMenu = new Date().toISOString().slice(0, 10);
-  type SetMenuRow = {
-    name?: string | null; name_i18n?: Record<string, string> | null; desc_i18n?: Record<string, string> | null;
-    price_cents?: number | null; wine_supplement_cents?: number | null;
-    active?: boolean | null; is_draft?: boolean | null;
-    date_from?: string | null; date_to?: string | null;
-  };
-  const attivi = ((setMenusRaw as SetMenuRow[] | null) ?? []).filter((m) => {
-    if (m.active === false) return false;
-    if (m.is_draft === true) return false;
-    if (m.date_from && oggiMenu < String(m.date_from)) return false;
-    if (m.date_to && oggiMenu > String(m.date_to)) return false;
-    return true;
-  });
-  const testoMenu = (m: SetMenuRow) =>
-    `${m.name ?? ""} ${Object.values(m.name_i18n ?? {}).join(" ")}`.toLowerCase();
-  const scelto = attivi.find((m) => /chouchou|d[e\u00e9]cembre|december/.test(testoMenu(m))) ?? attivi[0];
-  if (scelto && (scelto.price_cents ?? 0) > 0) MCHOU_PREZZO = prezzo(scelto.price_cents as number);
-  if (scelto && scelto.wine_supplement_cents) MCHOU_VINO = prezzo(scelto.wine_supplement_cents);
-  const descrizioni = scelto?.desc_i18n ?? {};
-  MCHOU_DESC = (descrizioni[en ? "en" : "fr"] || descrizioni[en ? "fr" : "en"] || "").trim() || null;
-} catch { /* set_menus assente o non leggibile: la sezione resta senza prezzo */ }
+  const attivi = ((data as SetMenuRow[] | null) ?? []).filter((m) =>
+    m.active !== false && m.is_draft !== true &&
+    !(m.date_from && oggiMenu < String(m.date_from)) &&
+    !(m.date_to && oggiMenu > String(m.date_to)));
+  const nomeMenu = (m: SetMenuRow) => `${m.name ?? ""} ${Object.values(m.name_i18n ?? {}).join(" ")}`.toLowerCase();
+  // Con piu' menu attivi: quello che si chiama «Chouchou», se no quello col
+  // nome di un mese, se no il primo nell'ordine dell'admin.
+  const MESI = /janvier|f[ée]vrier|mars|avril|\bmai\b|juin|juillet|ao[ûu]t|septembre|octobre|novembre|d[ée]cembre|january|february|december/;
+  const scelto = attivi.find((m) => /chouchou/.test(nomeMenu(m))) ?? attivi.find((m) => MESI.test(nomeMenu(m))) ?? attivi[0];
+  if (scelto) {
+    const portate = scelto.courses ?? [];
+    const ids = [...new Set(portate.flatMap((c) => c.items ?? []).map(String))];
+    const piatti = new Map<string, PiattoFisso>();
+    if (ids.length) {
+      const ri = await leggi("menu_items", await ambitoPubblicoChiesto(Astro.request), "id, name, name_i18n, desc_i18n, description_fr, description_en").in("id", ids);
+      for (const r of (ri.data as unknown as PiattoFisso[] | null) ?? []) piatti.set(r.id, r);
+    }
+    const sezioni = portate.map((c) => ({
+      t: inLingua(c.name_i18n) || c.category || c.name || "",
+      scelta: c.mode !== "and",
+      piatti: [
+        ...(c.items ?? []).flatMap((id) => {
+          const p = piatti.get(String(id));
+          return p ? [{ n: p.name_i18n?.[lang] || p.name, d: p.desc_i18n?.[lang] || descDi({ description_fr: p.description_fr ?? null, description_en: p.description_en ?? null }) || "" }] : [];
+        }),
+        ...(c.customs ?? []).map((cu) => ({ n: inLingua(cu.name_i18n) || Object.values(cu.name_i18n ?? {})[0] || "", d: inLingua(cu.desc_i18n) })),
+      ].filter((x) => x.n),
+    })).filter((x) => x.piatti.length > 0);
+    if (sezioni.length) {
+      MCHOU = {
+        desc: inLingua(scelto.desc_i18n),
+        prezzo: (scelto.price_cents ?? 0) > 0 ? prezzo(scelto.price_cents as number) : null,
+        vino: scelto.wine_supplement_cents ? prezzo(scelto.wine_supplement_cents) : null,
+        sezioni,
+      };
+    }
+  }
+} catch (e) {
+  console.error("[menu] menu Chouchou:", (e as Error)?.message ?? e); // la sezione non esce
+}
 
 const SOIR_FOTO = siteImg(IMGS, "site_soir_chef", IMGS["site_hero_1"] || "/chouchou-restaurant.webp");
 
@@ -493,29 +505,29 @@ gruppi.forEach((g, i) => {
     </section>
   </div>
 
-  <!-- Le Menu Chouchou (menu du mois) -->
+  <!-- Le Menu Chouchou : tout vient de l'admin (menu fixe) -->
+  {MCHOU && (
   <section class="mchou" aria-label="Le Menu Chouchou">
     <div class="mchou__in">
       <span class="mchou__script">{en ? "the Chouchou menu" : "le menu Chouchou"}</span>
-      <p class="mchou__kicker">{MENU_CHOUCHOU.mois}</p>
-      {MCHOU_DESC && <p class="mchou__desc">{MCHOU_DESC}</p>}
-      {MCHOU_PREZZO && (
+      {MCHOU.desc && <p class="mchou__desc">{MCHOU.desc}</p>}
+      {MCHOU.prezzo && (
         <p class="mchou__price">
-          <span class="mchou__amount">{MCHOU_PREZZO}</span>
+          <span class="mchou__amount">{MCHOU.prezzo}</span>
           <span class="mchou__per">{en ? "per person" : "par personne"}</span>
         </p>
       )}
-      {MCHOU_VINO && (
-        <p class="mchou__wine">{en ? `+ ${MCHOU_VINO} wine pairing` : `+ ${MCHOU_VINO} accord mets et vins`}</p>
+      {MCHOU.vino && (
+        <p class="mchou__wine">{en ? `+ ${MCHOU.vino} wine pairing` : `+ ${MCHOU.vino} accord mets et vins`}</p>
       )}
-      <div class="mchou-cols">
-        {MENU_CHOUCHOU.sections.map((sec) => (
+      <div class="mchou-cols" style={`--n:${Math.min(MCHOU.sezioni.length, 4)}`}>
+        {MCHOU.sezioni.map((sec) => (
           <div class="mchou-col">
             <h3 class="mchou-col__t">{sec.t}</h3>
             <div class="mchou-col__dishes">
-              {sec.plats.map((pl, pi) => (
+              {sec.piatti.map((pl, pi) => (
                 <Fragment>
-                  {pi > 0 && <span class="mchou-ou">{MENU_CHOUCHOU.ou}</span>}
+                  {pi > 0 && sec.scelta && <span class="mchou-ou">{en ? "or" : "ou"}</span>}
                   <div class="mchou-plat">
                     <span class="mchou-plat__n">{pl.n}</span>
                     {pl.d && <span class="mchou-plat__d">{pl.d}</span>}
@@ -528,6 +540,7 @@ gruppi.forEach((g, i) => {
       </div>
     </div>
   </section>
+  )}
 
   <section class="brunch brunch--soir" aria-label="Un soir, un chef">
     <img data-posto="css" class="brunch__img" src={SOIR_FOTO} alt="" loading="lazy" decoding="async" onerror="this.remove()" />
@@ -1505,23 +1518,22 @@ gruppi.forEach((g, i) => {
     }
   }
 
-  /* ---- Le Menu Chouchou (menu du mois) ---- */
+  /* ---- Le Menu Chouchou ---- */
   .mchou { background: #ed2289; padding: clamp(2.5rem, 6vw, 5rem) 28px; position: relative; z-index: 1; }
   .mchou__in { max-width: 1440px; margin: 0 auto; background: #fff;
     border-radius: 16px; text-align: center;
     padding: clamp(2.2rem, 4vw, 3.6rem) clamp(1.6rem, 4vw, 3.6rem);
     box-shadow: 0 20px 60px rgba(53, 60, 78, 0.22); }
   .mchou__script { display: block; font-family: var(--font-script); color: #ed2289; font-size: clamp(3rem, 8vw, 5rem); line-height: 0.85; }
-  .mchou__kicker { font-family: var(--font-body); font-size: 0.8rem; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #ed2289; margin: 0.9rem 0 0; }
-  .mchou__desc { font-family: var(--font-body); font-style: italic; color: #6b7183; font-size: 0.98rem; line-height: 1.55; max-width: 42rem; margin: 0.6rem auto 0; text-wrap: balance; }
+  .mchou__desc { font-family: var(--font-body); font-style: italic; color: #6b7183; font-size: 0.98rem; line-height: 1.55; max-width: 42rem; margin: 1.1rem auto 0; text-wrap: balance; }
   .mchou__price { display: inline-flex; align-items: baseline; gap: 0.5rem; margin: 1.3rem auto 0; background: rgba(237, 34, 137, 0.08); border: 1px solid rgba(237, 34, 137, 0.35); border-radius: 999px; padding: 0.5rem 1.4rem; font-family: var(--font-title); white-space: nowrap; }
   .mchou__amount { color: #ed2289; font-weight: 700; font-size: clamp(1.05rem, 2.2vw, 1.25rem); line-height: 1; }
   .mchou__per { font-family: var(--font-body); font-style: normal; font-weight: 600; color: #ed2289; font-size: 0.82rem; line-height: 1; }
   .mchou__wine { display: block; font-family: var(--font-body); font-style: italic; font-weight: 400; color: #8a8f9b; font-size: 0.9rem; margin-top: 0.4rem; }
-  .mchou-cols { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(1.4rem, 3vw, 2.6rem); margin-top: clamp(2rem, 4.5vw, 3.2rem); }
+  .mchou-cols { display: grid; grid-template-columns: repeat(var(--n, 4), minmax(0, 1fr)); gap: clamp(1.4rem, 3vw, 2.6rem); margin-top: clamp(2rem, 4.5vw, 3.2rem); }
   .mchou-col__t { font-family: var(--font-title); font-weight: 600; font-size: 0.82rem; letter-spacing: 0.18em; text-transform: uppercase; color: #353c4e; margin: 0 0 1rem; }
   .mchou-col__dishes { display: flex; flex-direction: column; gap: 0.55rem; }
-  .mchou-plat__n { display: block; font-family: var(--font-title); font-weight: 600; font-size: 1rem; line-height: 1.3; color: #353c4e; }
+  .mchou-plat__n { display: block; font-family: var(--font-title); font-weight: 600; font-size: 1rem; line-height: 1.3; color: #353c4e; text-wrap: balance; }
   .mchou-plat__d { display: block; font-family: var(--font-body); font-size: 0.88rem; line-height: 1.4; color: #8a8f9b; margin-top: 0.15rem; }
   .mchou-ou { font-family: var(--font-body); font-style: italic; color: #ed2289; font-size: 0.78rem; }
   @media (max-width: 860px) { .mchou-cols { grid-template-columns: repeat(2, 1fr); gap: 1.8rem; } }
