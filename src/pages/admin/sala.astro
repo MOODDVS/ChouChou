@@ -72,12 +72,19 @@ try {
     <meta name="robots" content="noindex, nofollow" />
     <style>
       main.sa { display: flex; flex-direction: column; gap: 1rem; }
-      .sa-testa { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
-      .sa-testa h1 { margin: 0; }
-      .sa-prova { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-accent); border: 1px solid var(--c-accent); border-radius: 999px; padding: 0.15rem 0.6rem; }
-      .sa-griglia { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 1rem; height: calc(100dvh - 230px); min-height: 520px; }
+      /* (29/12/2026, Enzo) Niente titolo «Floor / Testing» a vista: la
+         pagina e' la sala e basta. Il titolo resta per i lettori di schermo. */
+      .sa-h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
+      /* La colonna della piantina e' larga QUANTO LA PIANTINA DISEGNATA
+         (--sa-mappa-w, la misura lo script dall'altezza e dalle proporzioni
+         della sala): cosi' fra la sala e il riepilogo resta solo il `gap`, e
+         il riepilogo prende il resto. Se non c'e' posto, la piantina si
+         stringe (minmax 0) e il riepilogo tiene la sua misura minima. */
+      .sa-griglia { --sa-dx: 420px; display: grid; grid-template-columns: minmax(0, var(--sa-mappa-w, 1fr)) minmax(var(--sa-dx), 1fr); gap: 0.75rem; height: calc(100dvh - 180px); min-height: 480px; }
       .sa-box { border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; background: var(--c-card); min-height: 0; }
       .sa-box iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+      /* La piantina SENZA riquadro intorno: i muri della sala bastano. */
+      .sa-sinistra { border: 0; border-radius: 0; background: none; }
       .sa-destra { display: flex; flex-direction: column; }
       .sa-schede { padding: 0.75rem; border-bottom: 1px solid var(--c-line); flex: 0 0 auto; }
       .sa-vista { flex: 1; min-height: 0; overflow-y: auto; }
@@ -90,7 +97,17 @@ try {
       .sa-chi small { display: block; color: var(--c-muted); font-size: 0.78rem; }
       .sa-tav { font-weight: 800; color: var(--c-accent); white-space: nowrap; }
       .sa-tav.is-senza { color: var(--c-muted); font-weight: 400; font-size: 0.8rem; }
-      @media (max-width: 1100px) { .sa-griglia { grid-template-columns: 1fr; height: auto; } .sa-sinistra { height: 70dvh; } .sa-destra { height: 80dvh; } }
+      /* Tablet, iPad mini compreso (744 px in verticale): il riepilogo resta
+         A DESTRA, piu' stretto. Sotto la piantina solo sui telefoni. */
+      @media (max-width: 1100px) { .sa-griglia { --sa-dx: 320px; } }
+      /* (29/12/2026, Enzo) NIENTE ISOLA in fondo a questa pagina: al suo posto,
+         al centro, le sale. L'isola resta nella pagina ma nascosta, perche'
+         e' lei che fa suonare prenotazioni, ordini e chiamate dei tavoli. */
+      :global(.admin-nav) { display: none !important; }
+      main.sa { padding-bottom: 4.5rem; }
+      /* z-index 100: dove stava l'isola, SOPRA il piede fisso (80). */
+      .sa-sale { position: fixed; left: 0; right: 0; bottom: 1.1rem; z-index: 100; justify-content: center; padding: 0 1rem; }
+      @media (max-width: 700px) { .sa-griglia { grid-template-columns: 1fr; height: auto; } .sa-sinistra { height: 70dvh; } .sa-destra { height: 80dvh; } }
     </style>
     <AdminHead />
   </head>
@@ -98,10 +115,7 @@ try {
     <div id="app">
       <AdminHeader />
       <main class="sa">
-        <div class="sa-testa">
-          <h1>{t("sal.title")}</h1>
-          <span class="sa-prova">{t("sala.beta")}</span>
-        </div>
+        <h1 class="sa-h1">{t("sal.title")}</h1>
         <div class="sa-griglia">
           {/* La sala del palmare, piantina orizzontale. */}
           <div class="sa-box sa-sinistra">
@@ -131,6 +145,7 @@ try {
           </div>
         </div>
       </main>
+      <div class="sa-sale rh-filters" id="sa-sale" role="group" aria-label={t("sal.rooms")} hidden></div>
       <AdminFooter />
     </div>
     <AdminNav />
@@ -214,9 +229,56 @@ try {
           const id = idDelTavolo(a);
           apri(id, a.getAttribute("aria-label") ?? "");
         }, true);
+        adattaColonna();
+        costruisciSale();
         // La mappa si rilegge da sola ogni minuto: la scelta si riaccende.
         new MutationObserver(evidenzia).observe(d.body, { childList: true, subtree: true });
         evidenzia();
+      };
+      /* LA COLONNA DELLA PIANTINA, larga quanto la sala disegnata. L'altezza
+         della piantina non dipende dalla larghezza (la decide la pagina),
+         quindi: larghezza = altezza × proporzioni. Si prende la sala PIU'
+         LARGA, cosi' passando da una sala all'altra la colonna non salta; le
+         sale piu' strette stanno al CENTRO della colonna (29/12, Enzo). */
+      const griglia = document.querySelector<HTMLElement>(".sa-griglia");
+      const adattaColonna = () => {
+        const d = mappa?.contentDocument;
+        if (!d || !griglia) return;
+        let w = 0;
+        d.querySelectorAll<SVGSVGElement>(".pm-sala > svg").forEach((svg) => {
+          const vb = svg.viewBox?.baseVal;
+          const h = svg.getBoundingClientRect().height;
+          if (vb && vb.height > 0 && h > 0) w = Math.max(w, h * (vb.width / vb.height));
+        });
+        if (w > 0) griglia.style.setProperty("--sa-mappa-w", `${Math.ceil(w)}px`);
+        else griglia.style.removeProperty("--sa-mappa-w");
+      };
+      window.addEventListener("resize", () => adattaColonna());
+
+      /* LE SALE IN FONDO, al centro: una copia delle pillole della mappa (che
+         la mappa nasconde al banco). Il tocco preme la pillola vera, quindi
+         memoria della sala e swipe restano quelli del palmare; e uno swipe
+         sulla mappa riaccende la copia giusta. */
+      const fila = document.getElementById("sa-sale");
+      const costruisciSale = () => {
+        const d = mappa?.contentDocument;
+        if (!d || !fila) return;
+        const vere = [...d.querySelectorAll<HTMLButtonElement>(".sal-sala")];
+        fila.replaceChildren();
+        fila.hidden = vere.length < 2;
+        if (vere.length < 2) return;
+        const accendi = () => vere.forEach((v, i) => fila.children[i]?.classList.toggle("is-on", v.getAttribute("aria-pressed") === "true"));
+        vere.forEach((v) => {
+          const b = document.createElement("button");
+          b.type = "button";
+          b.className = "rh-filter";
+          b.textContent = (v.textContent ?? "").trim();
+          b.addEventListener("click", () => { v.click(); accendi(); adattaColonna(); });
+          fila.appendChild(b);
+        });
+        accendi();
+        const contenitore = d.querySelector(".sal-sale");
+        if (contenitore) new MutationObserver(accendi).observe(contenitore, { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
       };
       mappa?.addEventListener("load", preparaMappa);
       if (mappa?.contentDocument?.readyState === "complete") preparaMappa();

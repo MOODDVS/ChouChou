@@ -91,6 +91,11 @@ export interface OpzioniOrdini {
 
 /** Le chiavi, con il valore che vale quando la riga non c'e'. */
 export const RIPIEGO_ORDINI: Record<string, "1" | "0"> = {
+  /* GLI ORDINI ONLINE (asporto e consegna dal sito), sì/no (30/12/2026).
+     ⚠️ ACCESO di ripiego: e' il comportamento di sempre, e i siti online
+     hanno tutti la loro pagina /order. Spento, quella pagina risponde 404
+     (`ordiniPagina.ts`) e il checkout rifiuta l'asporto; il tavolo no. */
+  orders_online: "1",
   orders_pay_online: "1",
   orders_pay_onsite: "0",
   orders_coupons: "1",
