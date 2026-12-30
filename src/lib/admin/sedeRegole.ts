@@ -569,6 +569,7 @@ export const CLASSIFICA_CONFIG: Record<string, ApparCfg> = {
   orders_table_tips: "sede",
   // «Payer au comptoir» al tavolo: una scelta della sala del PUNTO.
   orders_table_counter: "sede",
+  orders_online: "sede",      // «Commander en ligne» (30/12/2026): un punto puo' fare asporto e un altro no
   orders_coupons: "sede",
   orders_coupons_onsite: "sede",
   /* ⚠️ Anche la sala e' della SEDE, e qui il caso non e' teorico: un gruppo

@@ -11,6 +11,8 @@ import { licenzaFresca } from "./lib/licenza";
 import { decisioneSospeso, paginaSospesa, testiLicenza, linguaDaHeader } from "./lib/licenzaRegole";
 import { CLIENT } from "./config/client";
 import { eUnaPaginaBuono } from "./lib/buoniPaginaRegole";
+import { eUnaPaginaOrdine } from "./lib/ordiniPaginaRegole";
+import { ordiniOnlineSulSito } from "./lib/ordiniPagina";
 import { statoPaginaBuono } from "./lib/buoniPagina";
 
 /**
@@ -381,10 +383,21 @@ const paginaBuonoGuard = defineMiddleware(async (context, next) => {
   const m = context.request.method;
   if (m !== "GET" && m !== "HEAD") return next();
   const { pathname } = new URL(context.request.url);
+  // LA PAGINA DEGLI ORDINI (30/12/2026): con «Commander en ligne» spento in
+  // Réglages → Commandes non esiste, come il buono senza vendita. Solo la
+  // pagina per ordinare: conferma e annullamento degli ordini fatti restano.
+  if (eUnaPaginaOrdine(pathname)) {
+    if (await ordiniOnlineSulSito(context.request)) return next();
+    return pagina404(context);
+  }
   if (!eUnaPaginaBuono(pathname)) return next();
   if ((await statoPaginaBuono(context.request)) !== "sparita") return next();
-  // La pagina 404 DEL SITO (col suo header e footer): una risposta vuota con
-  // 404 da qui non la fa comparire (provato). Senza 404.astro, quella di Astro.
+  return pagina404(context);
+});
+
+/** La pagina 404 DEL SITO (col suo header e footer): una risposta vuota con
+ *  404 da qui non la fa comparire (provato). Senza 404.astro, quella di Astro. */
+async function pagina404(context: Parameters<Parameters<typeof defineMiddleware>[0]>[0]): Promise<Response> {
   try {
     const r = await context.rewrite("/404");
     const h = new Headers(r.headers);
@@ -393,6 +406,6 @@ const paginaBuonoGuard = defineMiddleware(async (context, next) => {
   } catch {
     return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   }
-});
+}
 
 export const onRequest = sequence(securityHeaders, authGuardAdmin, licenzaGuard, paginaBuonoGuard, rateLimit, metodoOverride, redirectWww, registroCron);

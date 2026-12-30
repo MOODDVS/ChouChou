@@ -1,5 +1,6 @@
 import { quantita, RIGHE_MAX } from "../../lib/quantita";
 import type { APIRoute } from "astro";
+import { ordiniOnlineDi } from "../../lib/ordiniPagina";
 // Multi-sede: l'ordine nasce in un PUNTO. Segnaposto fino al pezzo 8.
 import { leggi, inserisci, aggiorna, leggiConfig } from "../../lib/admin/sede";
 import { normalizzaNome } from "../../lib/normalizzaNome";
@@ -201,6 +202,13 @@ export const POST: APIRoute = async ({ request }) => {
     nl: "Aan deze tafel is een rekening open: doe mee met de code om te bestellen, of roep de ober.",
     es: "Hay una cuenta abierta en esta mesa: únase con su código para pedir, o llame al camarero.",
   };
+  const TXT_SPENTI: Record<string, string> = {
+    fr: "Ce restaurant ne prend pas de commandes en ligne.",
+    en: "This restaurant does not take online orders.",
+    it: "Questo ristorante non prende ordini online.",
+    nl: "Dit restaurant neemt geen online bestellingen aan.",
+    es: "Este restaurante no acepta pedidos en línea.",
+  };
   const TXT_CHIUSO: Record<string, string> = {
     fr: "Les commandes en ligne sont momentanément fermées. Réessayez plus tard.",
     en: "Online ordering is temporarily closed. Please try again later.",
@@ -226,6 +234,13 @@ export const POST: APIRoute = async ({ request }) => {
   const chiusura = (await leggiConfig(ambitoPub, ["orders_closed"])).valori.get("orders_closed");
   if (chiusura === "1") {
     return err(503, TXT_CHIUSO[lang] ?? TXT_CHIUSO.fr);
+  }
+  /* ⚠️ GLI ORDINI ONLINE SPENTI (Réglages → Commandes, 30/12/2026): la
+     pagina /order non c'e' piu', ma questa rotta si raggiunge anche da una
+     pagina rimasta aperta o a mano. L'asporto (e la consegna) si rifiuta; il
+     tavolo ha il suo interruttore e passa. Senza cache, come la chiusura. */
+  if (!aTavolo && !(await ordiniOnlineDi(ambitoPub))) {
+    return err(403, TXT_SPENTI[lang] ?? TXT_SPENTI.fr);
   }
 
   // ⚠️ COME SI PAGA IN QUESTO PUNTO. Non e' una preferenza: decide se qui si

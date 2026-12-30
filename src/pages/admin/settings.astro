@@ -1613,6 +1613,15 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
               ritiro disponibili fra un minuto. */}
           <div class="section" data-tab="cuisine" style="display:none">
             <h2>{t("set.ord.onlineTitle")}</h2>
+            {/* L'INTERRUTTORE DEGLI ORDINI ONLINE (30/12/2026, `orders_online`),
+                come «Commander depuis la salle». Spento: le opzioni sotto si
+                nascondono (restano salvate) e la pagina /order del sito non
+                esiste piu' (404, vedi `lib/ordiniPagina.ts`). */}
+            <div class="field">
+              <label>{t("set.ord.online")}<span class="lab-hint">{t("set.ord.onlineHint")}</span><span class="lab-hint" id="o-online-off" hidden>{t("set.ord.onlineOff")}</span></label>
+              <label class="switch"><input type="checkbox" id="o-online" /><span class="track"></span></label>
+            </div>
+            <div id="o-online-opts">
             {/* TRE GRUPPI, ognuno col suo titolo: quando e per che giorno, come
                 si paga, la consegna. ⚠️ Solo raggruppati, niente spostato di
                 significato: ogni interruttore resta la stessa chiave di prima. */}
@@ -1782,6 +1791,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                   </div>
                 </div>
               </div>
+            </div>
             </div>
           </div>
 
@@ -3727,6 +3737,17 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
           const el = document.getElementById(id) as HTMLInputElement | null;
           if (el) el.checked = Boolean(ordini[chiave]);
         };
+        met("o-online", "orders_online");
+        // Gli ordini online spenti: le opzioni si nascondono (restano salvate).
+        const swOnline = document.getElementById("o-online") as HTMLInputElement | null;
+        const aggiornaOnline = () => {
+          const opz = document.getElementById("o-online-opts");
+          if (opz) opz.hidden = !swOnline?.checked;
+          const off = document.getElementById("o-online-off");
+          if (off) off.hidden = Boolean(swOnline?.checked);
+        };
+        aggiornaOnline();
+        swOnline?.addEventListener("change", aggiornaOnline);
         met("o-pay-online", "orders_pay_online");
         met("o-pay-onsite", "orders_pay_onsite");
         met("o-coupons", "orders_coupons");
@@ -4566,6 +4587,7 @@ const chiaveColore = (n: string) => "set.res.col" + n[0].toUpperCase() + n.slice
                 // ⚠️ Interruttori: si mandano come veri/falsi. Il server li
                 // traduce in "1"/"0" e rifiuta di spegnerli tutti e due.
                 orders: {
+                  orders_online: (document.getElementById("o-online") as HTMLInputElement | null)?.checked ?? true,
                   orders_pay_online: (document.getElementById("o-pay-online") as HTMLInputElement | null)?.checked ?? true,
                   orders_pay_onsite: (document.getElementById("o-pay-onsite") as HTMLInputElement | null)?.checked ?? false,
                   orders_coupons: (document.getElementById("o-coupons") as HTMLInputElement | null)?.checked ?? true,

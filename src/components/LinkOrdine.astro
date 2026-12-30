@@ -1,0 +1,23 @@
+---
+/**
+ * IL LINK «COMMANDER» (30/12/2026): il sito lo mette dove vuole, nel suo
+ * stile. Una `<a>` con la classe del sito; con gli ordini online spenti non
+ * stampa NIENTE (vedi `lib/linkOrdine.ts`).
+ *
+ *   <LinkOrdine lang={lang} class="hd-cta" />
+ *   <LinkOrdine lang={lang} class="bt" href="/commander">À emporter</LinkOrdine>
+ *
+ * `href` facoltativo: per i siti che hanno la pagina con un altro nome.
+ */
+import { linkOrdine } from "../lib/linkOrdine";
+
+interface Props {
+  lang?: string;
+  class?: string;
+  href?: string;
+}
+const { lang, class: classe, href } = Astro.props;
+const o = await linkOrdine(Astro.request, lang);
+const proprio = Astro.slots.has("default") ? await Astro.slots.render("default") : "";
+---
+{o && <a href={href ?? o.href} class={classe}>{proprio ? <Fragment set:html={proprio} /> : o.testo}</a>}
