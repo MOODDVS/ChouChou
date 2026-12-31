@@ -45,3 +45,34 @@ test("sotto i 13 pollici il riepilogo e' un cassetto da destra, e un tavolo lo a
   assert.match(sala, /const apri = \(id: string, nome: string\) => \{\s*if \(!scheda \|\| !id\) return;\s*apriCassetto\(true\);/);
   for (const l of ADMIN_LANG_CODES) assert.notEqual(adminT(l)("sala.panel"), "sala.panel");
 });
+
+test("il riepilogo ha una larghezza sola e si entra su «Toutes» (31/12/2026)", () => {
+  const sala = readFileSync("src/pages/admin/sala.astro", "utf8");
+  assert.match(sala, /--sa-dx: 440px;[^}]*grid-template-columns: minmax\(0, 1fr\) var\(--sa-dx\)/);
+  assert.doesNotMatch(sala, /--sa-mappa-w/, "la colonna non si misura piu' sulla sala");
+  assert.match(sala, /width: min\(var\(--sa-dx, 440px\)/, "il cassetto ha la stessa larghezza");
+  assert.match(sala, /if \(primaVolta\) \{ primaVolta = false; finestra\?\.pmTutte\?\.\(true\); \}/);
+});
+
+test("il «+» della sala: prenotazione o asporto (31/12/2026)", () => {
+  const sala = readFileSync("src/pages/admin/sala.astro", "utf8");
+  const resa = readFileSync("src/pages/admin/reservations.astro", "utf8");
+  assert.match(sala, /class="fab-pill sa-piu"/, "il bottone e' il .fab-pill di tutte le pagine");
+  assert.match(sala, /class="st-menu sa-piu-menu"/, "il menu e' lo .st-menu condiviso");
+  assert.match(sala, /data-piu="resa"[\s\S]*?\{t\("res\.reservation"\)\}/);
+  assert.match(sala, /data-piu="asporto"[\s\S]*?\{t\("sal\.nav\.takeaway"\)\}/);
+  assert.match(sala, /cornice\.src = "\/admin\/reservations\?nouvelle=1&solo=1"/, "il modale si apre sopra la sala");
+  assert.match(sala, /tipo !== "rh-resa-solo"/);
+  assert.match(resa, /if \(soloSala\) window\.parent\.postMessage\(\{ tipo: "rh-resa-solo", salvata: soloSalvata \}, location\.origin\)/);
+  assert.match(resa, /html\.rh-solo #app/);
+  const mw = readFileSync("src/middleware.ts", "utf8");
+  assert.match(mw, /\|\| path === "\/admin\/reservations";/, "la pagina Prenotazioni si mette in cornice dallo stesso sito");
+  const nav = readFileSync("src/components/admin/AdminNav.astro", "utf8");
+  assert.equal((nav.match(/if \(window\.self !== window\.top\) return;/g) ?? []).length, 2, "in cornice niente notifiche doppie");
+  assert.match(sala, /scheda\.src = "\/admin\/salle\/order\?asporto=1"/);
+  assert.match(sala, /=== "\/admin\/salle\/asporto"\) \{ chiudi\(\); return; \}/, "l'asporto finito richiude il riepilogo");
+  // In fondo allo script, dove il modale esiste gia' tutto (nmReseCache).
+  const iNuova = resa.indexOf('get("nouvelle") === "1"');
+  assert.ok(iNuova > resa.indexOf("const nmReseCache"), "?nouvelle=1 apre il modale solo dopo che esiste");
+  assert.match(resa.slice(iNuova, iNuova + 400), /apriModale\(\);/);
+});
