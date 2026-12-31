@@ -319,7 +319,10 @@ try {
          memoria della sala e swipe restano quelli del palmare; e uno swipe
          sulla mappa riaccende la copia giusta. */
       const fila = document.getElementById("sa-sale");
-      let primaVolta = true;
+      /* «Toutes» resta finche' non si sceglie una sala: la mappa si ricarica
+         dopo ogni azione (scheda, modale) e da sola tornerebbe all'ultima
+         sala del palmare (31/12/2026, Enzo). Si entra su «Toutes». */
+      let tutteAttiva = true;
       const costruisciSale = () => {
         const d = mappa?.contentDocument;
         if (!d || !fila) return;
@@ -349,15 +352,14 @@ try {
           b.type = "button";
           b.className = "rh-filter";
           b.textContent = (v.textContent ?? "").trim();
-          b.addEventListener("click", () => { v.click(); accendi(); });
+          b.addEventListener("click", () => { tutteAttiva = false; v.click(); accendi(); });
           fila.appendChild(b);
           copie.push(b);
         });
-        tutteBtn.addEventListener("click", () => { finestra?.pmTutte?.(true); accendi(); });
-        /* Entrando nella pagina si parte da «Toutes» (31/12/2026, Enzo): tutta
-           la sala a colpo d'occhio. Solo la prima volta: quando la mappa si
-           ricarica (chiusa una scheda) resta la scelta fatta. */
-        if (primaVolta) { primaVolta = false; finestra?.pmTutte?.(true); }
+        tutteBtn.addEventListener("click", () => { tutteAttiva = true; finestra?.pmTutte?.(true); accendi(); });
+        /* Entrando nella pagina si parte da «Toutes» (31/12/2026, Enzo), e ci
+           si resta anche quando la mappa si ricarica dopo un'azione. */
+        if (tutteAttiva) finestra?.pmTutte?.(true);
         accendi();
         const contenitore = d.querySelector(".sal-sale");
         if (contenitore) new MutationObserver(accendi).observe(contenitore, { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
