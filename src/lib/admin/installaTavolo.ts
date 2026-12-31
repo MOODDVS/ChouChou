@@ -12,7 +12,7 @@
 import type { DateTime } from "luxon";
 import { leggi, inserisci, aggiorna, type Ambito } from "./sede";
 import { tavoloDellaRiga, tavoliDelleRiga } from "./schedaTavoloRegole";
-import { catenaDiZona, conflittoEstensione, fineSeduta, oraDaMinuti, type TavoloPosti, type ZonaSala } from "../salaInstallaRegole";
+import { catenaDiZona, conflittoEstensione, fineSeduta, oraDaMinuti, type ResaDaSedere, type TavoloPosti, type ZonaSala } from "../salaInstallaRegole";
 import { letturaSala, occupazioneDa, type LetturaSala, type RigaGiornoSala } from "./letturaSala";
 
 export interface ContestoInstallazione {
@@ -325,4 +325,117 @@ export async function estendiTavolo(ambito: Ambito, tavoloId: string, minutiGrez
   if (upd.error) return { ok: false, errore: "salvataggio" };
   const f = fineSeduta({ ...seduta, extra_minutes: extra }, l.durate);
   return { ok: true, fine: f === null ? null : oraDaMinuti(f) };
+}
+
+/* =====================================================================
+ * SEDERE UNA PRENOTAZIONE DAL TAVOLO TOCCATO (31/12/2026, Enzo). Le regole
+ * pure in `salaInstallaRegole.ts` (`tavoliPerResa`).
+ * ===================================================================== */
+
+const CAMPI_DA_SEDERE = "id, heure, people, first_name, last_name, phone, notes, status, tables, service_key, extra_minutes";
+const OPZIONI_RESA = "high_chair, quiet, business, company, birthday, special_event";
+
+/** Le opzioni di una prenotazione, con le parole della pagina. */
+export interface ParoleOpzioni { chaise: string; calme: string; business: string; anniversaire: string; evento: string }
+
+/**
+ * Le prenotazioni di OGGI ancora da sedere (in attesa o confermate) e non
+ * ancora finite: chi e' in ritardo resta finche' il suo tempo al tavolo non
+ * e' passato. In ordine d'ora. Per ognuna i tavoli che le ALTRE tengono
+ * adesso (`prenotati`), cosi' la scheda propone solo tavoli davvero liberi.
+ */
+export async function prenotazioniDaSedere(ambito: Ambito, l: LetturaSala, parole: ParoleOpzioni): Promise<ResaDaSedere[]> {
+  const base = () => leggi("reservations", ambito, CAMPI_DA_SEDERE).eq("date", l.oggi).in("status", ["pending", "confirmed"]);
+  let res = await leggi("reservations", ambito, `${CAMPI_DA_SEDERE}, ${OPZIONI_RESA}`).eq("date", l.oggi).in("status", ["pending", "confirmed"]);
+  // Senza le colonne delle opzioni (migrazione vecchia): si legge senza.
+  if (res.error) res = await base();
+  if (res.error) return [];
+  const righe = (res.data ?? []) as unknown as Record<string, unknown>[];
+  const minuti = (v: unknown) => {
+    const m = /^(\d{1,2}):(\d{2})/.exec(String(v ?? ""));
+    return m ? Number(m[1]) * 60 + Number(m[2]) : null;
+  };
+  const adesso = l.ora.hour * 60 + l.ora.minute;
+  const nomeDi = new Map(l.tavoli.map((x) => [x.id, x.name]));
+  const perNome = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+  const out: (ResaDaSedere & { m: number })[] = [];
+  for (const r of righe) {
+    const m = minuti(r.heure);
+    if (m === null) continue;
+    const durata = (l.durate.perServizio[String(r.service_key ?? "")] ?? l.durate.ripiego)
+      + Math.max(0, Math.floor(Number(r.extra_minutes)) || 0);
+    if (m + durata <= adesso) continue; // il suo tempo e' passato: un no-show
+    const id = String(r.id);
+    const tavoli = tavoliDelleRiga(r.tables);
+    const etichette = [
+      r.high_chair ? parole.chaise : "",
+      r.quiet ? parole.calme : "",
+      r.business ? (String(r.company ?? "").trim() || parole.business) : "",
+      r.birthday ? parole.anniversaire : "",
+      r.special_event ? parole.evento : "",
+    ].filter(Boolean);
+    out.push({
+      m,
+      id,
+      ora: String(r.heure ?? "").slice(0, 5),
+      nome: [r.first_name, r.last_name].map((x) => String(x ?? "").trim()).filter(Boolean).join(" "),
+      persone: Math.max(1, Math.floor(Number(r.people)) || 1),
+      tavoli,
+      nomiTavoli: tavoli.map((x) => nomeDi.get(x) ?? "?").sort(perNome).join(" + "),
+      telefono: String(r.phone ?? "").trim(),
+      nota: String(r.notes ?? "").trim(),
+      etichette,
+      stato: r.status === "pending" ? "pending" : "confirmed",
+      ritardo: Math.max(0, adesso - m),
+      prenotati: [...occupazioneDa(l, id).prenotati],
+    });
+  }
+  return out.sort((a, b) => a.m - b.m).map(({ m: _m, ...r }) => r);
+}
+
+export type EsitoSedereResa =
+  | { ok: true }
+  | { ok: false; errore: "tavoli" | "prenotazione" | "occupato" | "salvataggio" };
+
+/**
+ * Siede la prenotazione `resaId` ai tavoli `ids`: «En cours», l'arrivo adesso,
+ * i tavoli scelti (i vecchi tornano liberi da soli: non sono piu' suoi).
+ * ⚠️ Si ricontrolla tutto: la prenotazione dev'essere ancora da sedere e i
+ * tavoli liberi (un collega puo' aver seduto qualcuno nel frattempo). Una in
+ * attesa si conferma sedendola: il cliente e' qui.
+ */
+export async function siediPrenotazione(ambito: Ambito, resaIdGrezzo: unknown, idsGrezzi: unknown): Promise<EsitoSedereResa> {
+  const resaId = String(resaIdGrezzo ?? "");
+  const ids = [...new Set((Array.isArray(idsGrezzi) ? idsGrezzi : []).map(String))].slice(0, 16);
+  if (!/^[0-9a-f-]{36}$/i.test(resaId)) return { ok: false, errore: "prenotazione" };
+  if (!ids.length) return { ok: false, errore: "tavoli" };
+  const l = await letturaSala(ambito);
+  const sala = salaDi(l, ids[0], resaId);
+  if (!sala) return { ok: false, errore: "tavoli" };
+  const della = new Set(sala.tavoli.map((x) => x.id));
+  if (ids.some((id) => !della.has(id))) return { ok: false, errore: "tavoli" };
+  const riga = l.righe.find((r) => r.id === resaId);
+  if (!riga || (riga.status !== "pending" && riga.status !== "confirmed")) return { ok: false, errore: "prenotazione" };
+  if (ids.some((id) => sala.occupati.has(id))) return { ok: false, errore: "occupato" };
+
+  const campi: Record<string, unknown> = {
+    status: "seated",
+    seated_at: l.ora.toISO(),
+    table_minutes: null,
+    tables: ids,
+    zone: sala.zona,
+  };
+  const salva = () => aggiorna("reservations", ambito, campi).eq("id", resaId).in("status", ["pending", "confirmed"]).select("id");
+  let upd = await salva();
+  if (upd.error && String(upd.error.message ?? "").includes("table_minutes")) {
+    delete campi.table_minutes;
+    upd = await salva();
+  }
+  if (upd.error) {
+    console.error("[palmare] prenotazione non seduta:", upd.error);
+    return { ok: false, errore: "salvataggio" };
+  }
+  // Nessuna riga: nel frattempo e' stata seduta, annullata o spostata.
+  if (!(upd.data ?? []).length) return { ok: false, errore: "prenotazione" };
+  return { ok: true };
 }

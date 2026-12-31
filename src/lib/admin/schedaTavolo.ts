@@ -30,7 +30,7 @@ import { piattiVeri } from "./ordiniConti";
 import { riassumiConti, type RiassuntoConto } from "./contiSala";
 import { letturaSala, type LetturaSala } from "./letturaSala";
 import { righeModificabili, ordineModificabile, type RigaModificabile } from "./modificaOrdineRegole";
-import { tavoloDellaRiga, tavoliDelleRiga, prossimaPrenotazione, type PrenotazioneDelGiorno } from "./schedaTavoloRegole";
+import { tavoloDellaRiga, tavoliDelleRiga, prossimaPrenotazione, rigaProssima, type PrenotazioneDelGiorno } from "./schedaTavoloRegole";
 import { fineCassa } from "../cassaTavoloRegole";
 
 export interface TavoloScheda {
@@ -80,6 +80,8 @@ export interface SchedaTavolo {
    *  del palmare (una chiamata dal QR), o senza la #102. */
   cassa: { dal: string; fine: string } | null;
   prossima: PrenotazioneDelGiorno | null;
+  /** I tavoli della prossima prenotazione, per nome («T5», «T5 + T6»). */
+  prossimaTavoli: string;
   fuso: string;
 }
 
@@ -207,6 +209,12 @@ export async function schedaTavolo(ambito: Ambito, tavoloId: string, lettura?: L
     addizione: chiamate.some((c) => c.reason === "bill") || Boolean(conto?.addizione) || Boolean(deskAt),
     cassa: deskAt,
     prossima: prossimaPrenotazione(suoi, ora.toFormat("HH:mm")),
+    prossimaTavoli: (() => {
+      const r = rigaProssima(suoi, ora.toFormat("HH:mm"));
+      if (!r) return "";
+      return tavoliDelleRiga(r.tables).map((x) => perId.get(x)?.name ?? "").filter(Boolean)
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(" + ");
+    })(),
     fuso,
   };
 }

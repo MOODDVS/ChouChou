@@ -391,3 +391,72 @@ export function conflittoEstensione(opz: {
   }
   return primo ? { heure: primo.heure, nome: primo.nome, tavoli: primo.tavoli } : null;
 }
+
+/* =====================================================================
+ * SEDERE UNA PRENOTAZIONE DAL TAVOLO TOCCATO (31/12/2026, Enzo) — la scheda
+ * di un tavolo libero mostra «Walk-in» e subito le prenotazioni di oggi da
+ * sedere. Toccandone una:
+ *  1. il tavolo toccato e' gia' fra i SUOI → restano i suoi tavoli;
+ *  2. ha altri tavoli → il tavolo toccato (o la catena che lo contiene) li
+ *     sostituisce: i vecchi tornano liberi;
+ *  3. non ha tavoli → il tavolo toccato o la catena, come «Installer».
+ * Regole pure: girano nella scheda a ogni tocco; il server ricontrolla.
+ * ===================================================================== */
+
+export interface ResaDaSedere {
+  id: string;
+  /** «19:45». */
+  ora: string;
+  nome: string;
+  persone: number;
+  /** I tavoli che ha adesso (id). */
+  tavoli: string[];
+  /** Gli stessi, per nome: «T1 + T4». */
+  nomiTavoli: string;
+  telefono: string;
+  nota: string;
+  /** Le opzioni scelte, gia' tradotte (Chaise haute, Anniversaire…). */
+  etichette: string[];
+  stato: "pending" | "confirmed";
+  /** Minuti di ritardo sull'ora prenotata (0 = non ancora). */
+  ritardo: number;
+  /** I tavoli che ALTRE prenotazioni tengono per adesso (non i suoi). */
+  prenotati: string[];
+}
+
+export interface TavoliPerResa {
+  tipo: "suoi" | "sposta" | "nuovi";
+  proposte: Proposta[];
+}
+
+export function tavoliPerResa(opz: {
+  resa: Pick<ResaDaSedere, "tavoli" | "persone" | "prenotati">;
+  tavoloId: string;
+  tavoli: TavoloPosti[];
+  catene: string[][];
+  occupati: Iterable<string>;
+}): TavoliPerResa {
+  const occupati = new Set(opz.occupati);
+  const suoi = opz.resa.tavoli;
+  const persone = Math.max(1, Math.floor(Number(opz.resa.persone) || 1));
+  if (suoi.includes(opz.tavoloId) && suoi.every((id) => !occupati.has(id))) {
+    const perId = new Map(opz.tavoli.map((t) => [t.id, t]));
+    const posti = suoi.reduce((s, id) => s + (perId.get(id)?.seats ?? 0), 0);
+    const nomi = suoi.map((id) => perId.get(id)?.name ?? "?").sort((x, y) => x.localeCompare(y, undefined, { numeric: true }));
+    return { tipo: "suoi", proposte: [{ ids: [...suoi], nomi, posti, spreco: posti - persone }] };
+  }
+  const proposte = proposteInstallazione({
+    tavoli: opz.tavoli,
+    catene: opz.catene,
+    occupati: [...occupati, ...opz.resa.prenotati],
+    tavoloId: opz.tavoloId,
+    persone,
+  });
+  return { tipo: suoi.length ? "sposta" : "nuovi", proposte };
+}
+
+/** I tavoli che una prenotazione lascia passando su `nuovi`. */
+export function tavoliLasciati(suoi: string[], nuovi: string[]): string[] {
+  const n = new Set(nuovi);
+  return suoi.filter((id) => !n.has(id));
+}

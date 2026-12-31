@@ -112,19 +112,19 @@ try {
       /* Il «+»: tondo, centrato sulla linea delle pillole delle sale (alte
          --sa-pill), a destra sul bordo della colonna (1.5rem, come il `main`). */
       .sa-piu {
-        --sa-pill: 34px; --sa-piu: 46px;
+        --sa-pill: 34px; --sa-piu: 58px;
         position: fixed; z-index: 110; right: 1.5rem; bottom: calc(1.1rem + (var(--sa-pill) - var(--sa-piu)) / 2);
         width: var(--sa-piu); height: var(--sa-piu); padding: 0; justify-content: center;
       }
-      .sa-piu .fab-plus { margin: 0; font-size: 1.5rem; transition: transform 0.15s; }
+      .sa-piu .fab-plus { margin: 0; font-size: 2rem; transition: transform 0.15s; }
       .sa-piu[aria-expanded="true"] .fab-plus { transform: rotate(45deg); }
-      .sa-piu-menu { border-radius: 12px; min-width: 190px; }
+      .sa-piu-menu { border-radius: 16px; min-width: 260px; padding: 0.5rem; }
       /* La cornice del modale «Nouvelle réservation»: tutto lo schermo,
          trasparente (il velo scuro e' quello del modale). La crea lo script. */
       :global(.sa-modale) { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 600; background: transparent; }
       .sa-piu-menu.is-open { display: block; }
-      .sa-piu-menu button { border-radius: 8px; font-size: 0.95rem; padding: 0.65rem 0.75rem; }
-      .sa-piu-menu svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--c-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .sa-piu-menu button { border-radius: 10px; font-size: 1.1rem; padding: 0.95rem 1rem; gap: 0.8rem; }
+      .sa-piu-menu svg { width: 24px; height: 24px; flex: none; fill: none; stroke: var(--c-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       /* SOTTO I 13 POLLICI (iPad mini, iPad, iPad Pro 12,9″: fino a 1366 px,
          30/12/2026, Enzo): niente colonna a destra, la sala prende tutta la
          larghezza. Il riepilogo scivola da destra: con la linguetta sul bordo,
@@ -158,8 +158,8 @@ try {
         .sa-griglia.is-aperta .sa-maniglia { display: none; }
         /* Il «+» a sinistra della linguetta; le pillole non passano sotto
            nessuno dei due. */
-        .sa-piu { right: 7rem; }
-        .sa-sale { padding-right: 10.5rem; padding-left: 10.5rem; }
+        .sa-piu { right: 7.5rem; }
+        .sa-sale { padding-right: 11.75rem; padding-left: 11.75rem; }
       }
     </style>
     <AdminHead />
