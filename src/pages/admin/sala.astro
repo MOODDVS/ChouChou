@@ -148,7 +148,9 @@ try {
            un po' piu' grande, perche' si tocca col dito. */
         .sa-maniglia {
           display: flex; flex-direction: row; align-items: center; gap: 0.55rem;
-          position: fixed; z-index: 130; right: 0; bottom: 1.5rem; min-height: 44px;
+          /* Sopra il «+» (31/12/2026, Enzo): il «+» sta in basso sulla linea
+             delle sale, la linguetta subito sopra, sullo stesso bordo. */
+          position: fixed; z-index: 130; right: 0; bottom: calc(1.1rem + (var(--sa-pill, 34px) + var(--sa-piu, 58px)) / 2 + 0.75rem); min-height: 44px;
           padding: 0.55rem 1.1rem 0.55rem 0.95rem; font-size: 0.95rem; line-height: 1.2;
           border: 1px solid var(--c-line); border-right: 0; border-radius: 999px 0 0 999px;
           background: var(--c-card); color: var(--c-text); cursor: pointer; box-shadow: -6px 0 20px rgba(0, 0, 0, 0.25);
@@ -156,10 +158,10 @@ try {
         .sa-maniglia svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .sa-maniglia b { min-width: 1.6rem; padding: 0.15rem 0.45rem; border-radius: 999px; background: var(--c-accent); color: var(--c-bg); font-size: 0.85rem; line-height: 1.2; text-align: center; }
         .sa-griglia.is-aperta .sa-maniglia { display: none; }
-        /* Il «+» a sinistra della linguetta; le pillole non passano sotto
-           nessuno dei due. */
-        .sa-piu { right: 7.5rem; }
-        .sa-sale { padding-right: 11.75rem; padding-left: 11.75rem; }
+        /* Il «+» in basso a destra, SOTTO la linguetta; le pillole non gli
+           passano sotto. */
+        .sa-piu { right: 0.75rem; }
+        .sa-sale { padding-right: 5.5rem; padding-left: 5.5rem; }
       }
     </style>
     <AdminHead />
