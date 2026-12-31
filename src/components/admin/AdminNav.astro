@@ -712,6 +712,9 @@ const breve = (chiave: string): string => {
   // controllo; mostra un toast cliccabile e notifica la pagina Réservations
   // (evento restohub:new-resa) perché ricarichi la lista se è il giorno mostrato.
   (async () => {
+    // Dentro una cornice (il modale delle prenotazioni aperto dalla Sala) la
+    // pagina di fuori ha gia' il suo poller: due avrebbero suonato due volte.
+    if (window.self !== window.top) return;
     const { data } = await supabaseBrowser.auth.getSession();
     const token = data.session?.access_token ?? "";
     if (!token) return;
@@ -1075,6 +1078,8 @@ const breve = (chiave: string): string => {
   // sezione (per-dispositivo, in localStorage). Aggiornato dal vivo tramite
   // gli eventi del poller. setAppBadge aggiorna l'icona dell'app installata.
   (async () => {
+    // In una cornice non si segna nulla come «visto»: decide la pagina di fuori.
+    if (window.self !== window.top) return;
     const { data } = await supabaseBrowser.auth.getSession();
     const token = data.session?.access_token ?? "";
     if (!token) return;

@@ -23,6 +23,10 @@ import "../../styles/datepicker.css";
 
 const lang = await adminLang();
 const t = adminT(lang);
+/* `?solo=1` (31/12/2026): la pagina mostra SOLO il modale «Nouvelle
+   réservation», sopra la Sala che la apre in una cornice trasparente. Cosi'
+   il modale ha un codice solo, questo. */
+const solo = Astro.url.searchParams.get("solo") === "1";
 const boot = await caricaBootAdmin();
 
 export const prerender = false;
@@ -53,7 +57,7 @@ try {
 const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") : "";
 ---
 
-<html lang={lang}>
+<html lang={lang} class:list={[solo && "rh-solo"]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -65,6 +69,9 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#ffffff" />
     <style is:global>
+      /* Modo «solo modale» (`?solo=1`): niente pagina sotto, si vede la Sala. */
+      html.rh-solo, html.rh-solo body { background: transparent !important; }
+      html.rh-solo #app, html.rh-solo body > .fab, html.rh-solo body > .fab-serv, html.rh-solo .admin-nav { display: none !important; }
 
       /* Testata: titolo a sinistra, controlli giorno a destra (come Ordini) */
       .head-row { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; padding-bottom: 1.5rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--c-line); }
@@ -4612,11 +4619,16 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           dSearch.disabled = true;
           taHide();
         }
+        // Aperta dalla Sala (`?solo=1`): chiuso il modale, la Sala toglie la
+        // cornice; se la prenotazione e' stata salvata si rilegge.
+        const soloSala = new URLSearchParams(location.search).get("solo") === "1";
+        let soloSalvata = false;
         function chiudiModale() {
           dpChiudi();
           mOverlay.hidden = true;
           dSearch.disabled = false;
           taHide();
+          if (soloSala) window.parent.postMessage({ tipo: "rh-resa-solo", salvata: soloSalvata }, location.origin);
         }
         (document.getElementById("fab-add") as HTMLButtonElement).addEventListener("click", () => apriModale());
         // Sfondo, × e «Annulla»: un solo aggancio, [data-md-close]. Il bottone
@@ -4885,6 +4897,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
               mMsg.textContent = j.error ?? tr("res.saveError");
               return;
             }
+            soloSalvata = true;
             chiudiModale();
             nmReseCache.clear();
             nmReseFetching = "";
@@ -4917,6 +4930,15 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             u.searchParams.delete("resa");
             window.history.replaceState({}, "", u.toString());
           }
+        }
+        // Dal «+» della Sala (`?nouvelle=1`, 31/12/2026): il modale «Nouvelle
+        // réservation» gia' aperto. QUI e non accanto a `fab-add`: lassu'
+        // `nmReseCache` (e il resto del modale) non esiste ancora.
+        if (new URLSearchParams(window.location.search).get("nouvelle") === "1") {
+          const u = new URL(window.location.href);
+          u.searchParams.delete("nouvelle");
+          window.history.replaceState({}, "", u.toString());
+          apriModale();
         }
 
       })();

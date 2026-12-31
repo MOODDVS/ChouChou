@@ -192,8 +192,10 @@ const securityHeaders = defineMiddleware(async (context, next) => {
   h.set("Referrer-Policy", "strict-origin-when-cross-origin");
   /* ⚠️ L'admin non si mette in una cornice, TRANNE la sala del palmare
      (/admin/salle e le sue pagine): la pagina «Sala» del banco (/admin/sala,
-     15/12/2026) la apre dentro di se', dallo stesso sito e da nessun altro. */
-  const salaInCornice = path === "/admin/salle" || path.startsWith("/admin/salle/");
+     15/12/2026) la apre dentro di se', dallo stesso sito e da nessun altro.
+     E la pagina Prenotazioni (31/12/2026): la Sala ne apre il modale
+     «Nouvelle réservation» sopra di se' (`?solo=1`), sempre dallo stesso sito. */
+  const salaInCornice = path === "/admin/salle" || path.startsWith("/admin/salle/") || path === "/admin/reservations";
   h.set("X-Frame-Options", path.startsWith("/admin") && !salaInCornice ? "DENY" : "SAMEORIGIN");
   /* La fotocamera SOLO all'admin, dallo stesso sito: il bottone «Scanner» dei
      buoni regalo (17/12/2026) legge il QR del buono. Il sito pubblico no. */

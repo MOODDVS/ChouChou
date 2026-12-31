@@ -75,12 +75,10 @@ try {
       /* (29/12/2026, Enzo) Niente titolo «Floor / Testing» a vista: la
          pagina e' la sala e basta. Il titolo resta per i lettori di schermo. */
       .sa-h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; margin: 0; }
-      /* La colonna della piantina e' larga QUANTO LA PIANTINA DISEGNATA
-         (--sa-mappa-w, la misura lo script dall'altezza e dalle proporzioni
-         della sala): cosi' fra la sala e il riepilogo resta solo il `gap`, e
-         il riepilogo prende il resto. Se non c'e' posto, la piantina si
-         stringe (minmax 0) e il riepilogo tiene la sua misura minima. */
-      .sa-griglia { --sa-dx: 420px; display: grid; grid-template-columns: minmax(0, var(--sa-mappa-w, 1fr)) minmax(var(--sa-dx), 1fr); gap: 0.75rem; height: calc(100dvh - 180px); min-height: 480px; }
+      /* Il riepilogo a destra ha UNA larghezza sola, quella di un iPhone Pro
+         Max (440 px, 31/12/2026, Enzo): non cambia piu' passando da «Toutes»
+         a una sala. La piantina prende il resto e ci sta al centro. */
+      .sa-griglia { --sa-dx: 440px; display: grid; grid-template-columns: minmax(0, 1fr) var(--sa-dx); gap: 0.75rem; height: calc(100dvh - 180px); min-height: 480px; }
       .sa-box { border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; background: var(--c-card); min-height: 0; }
       .sa-box iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
       /* La piantina SENZA riquadro intorno: i muri della sala bastano. */
@@ -111,6 +109,22 @@ try {
       .sa-sale :global(.sa-tutte) { display: inline-flex; align-items: center; padding-inline: 0.75rem; }
       .sa-sale :global(.sa-tutte svg) { width: 16px; height: 16px; fill: currentColor; display: block; }
       .sa-sale { position: fixed; left: 0; right: 0; bottom: 1.1rem; z-index: 100; justify-content: center; padding: 0 1rem; }
+      /* Il «+»: tondo, centrato sulla linea delle pillole delle sale (alte
+         --sa-pill), a destra sul bordo della colonna (1.5rem, come il `main`). */
+      .sa-piu {
+        --sa-pill: 34px; --sa-piu: 46px;
+        position: fixed; z-index: 110; right: 1.5rem; bottom: calc(1.1rem + (var(--sa-pill) - var(--sa-piu)) / 2);
+        width: var(--sa-piu); height: var(--sa-piu); padding: 0; justify-content: center;
+      }
+      .sa-piu .fab-plus { margin: 0; font-size: 1.5rem; transition: transform 0.15s; }
+      .sa-piu[aria-expanded="true"] .fab-plus { transform: rotate(45deg); }
+      .sa-piu-menu { border-radius: 12px; min-width: 190px; }
+      /* La cornice del modale «Nouvelle réservation»: tutto lo schermo,
+         trasparente (il velo scuro e' quello del modale). La crea lo script. */
+      :global(.sa-modale) { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 600; background: transparent; }
+      .sa-piu-menu.is-open { display: block; }
+      .sa-piu-menu button { border-radius: 8px; font-size: 0.95rem; padding: 0.65rem 0.75rem; }
+      .sa-piu-menu svg { width: 18px; height: 18px; flex: none; fill: none; stroke: var(--c-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       /* SOTTO I 13 POLLICI (iPad mini, iPad, iPad Pro 12,9″: fino a 1366 px,
          30/12/2026, Enzo): niente colonna a destra, la sala prende tutta la
          larghezza. Il riepilogo scivola da destra: con la linguetta sul bordo,
@@ -120,7 +134,7 @@ try {
         .sa-griglia { grid-template-columns: minmax(0, 1fr); }
         .sa-destra {
           position: fixed; z-index: 150; right: 0.75rem; top: calc(var(--h-header, 81px) + 0.75rem); bottom: 4.6rem;
-          width: min(420px, calc(100vw - 1.5rem));
+          width: min(var(--sa-dx, 440px), calc(100vw - 1.5rem));
           box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35);
           transform: translateX(calc(100% + 1.5rem)); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
         }
@@ -142,8 +156,10 @@ try {
         .sa-maniglia svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .sa-maniglia b { min-width: 1.6rem; padding: 0.15rem 0.45rem; border-radius: 999px; background: var(--c-accent); color: var(--c-bg); font-size: 0.85rem; line-height: 1.2; text-align: center; }
         .sa-griglia.is-aperta .sa-maniglia { display: none; }
-        /* Le pillole non passano sotto la linguetta. */
-        .sa-sale { padding-right: 5.5rem; padding-left: 5.5rem; }
+        /* Il «+» a sinistra della linguetta; le pillole non passano sotto
+           nessuno dei due. */
+        .sa-piu { right: 7rem; }
+        .sa-sale { padding-right: 10.5rem; padding-left: 10.5rem; }
       }
     </style>
     <AdminHead />
@@ -168,7 +184,7 @@ try {
           <div class="sa-box sa-destra" id="sa-destra">
             <div class="sa-schede"><div class="rh-filters" role="tablist">
               <button type="button" class="rh-filter is-active" data-v="arrivi" role="tab">{t("sala.upcoming")}<span class="n">{arrivi.length}</span></button>
-              <button type="button" class="rh-filter" data-v="tavolo" role="tab" id="sa-tab-tavolo" hidden>{t("sala.table")} <b id="sa-tab-nome"></b></button>
+              <button type="button" class="rh-filter" data-v="tavolo" role="tab" id="sa-tab-tavolo" hidden><span id="sa-tab-tipo" data-tavolo={t("sala.table")}>{t("sala.table")}</span> <b id="sa-tab-nome"></b></button>
             </div><button type="button" class="sa-chiudi" id="sa-chiudi" aria-label={t("common.close")}>×</button></div>
             <div class="sa-vista" data-vista="arrivi">
               {arrivi.length === 0 ? (
@@ -190,6 +206,14 @@ try {
         </div>
       </main>
       <div class="sa-sale rh-filters" id="sa-sale" role="group" aria-label={t("sal.rooms")} data-tutte={t("sala.all")} hidden></div>
+      {/* IL «+» (31/12/2026, Enzo): in basso a destra, sulla linea delle sale.
+          Chiede cosa aggiungere: una prenotazione o un asporto. Il bottone e'
+          il `.fab-pill` di tutte le pagine, il menu lo `.st-menu` condiviso. */}
+      <button type="button" class="fab-pill sa-piu" id="sa-piu" aria-label={t("common.add")} title={t("common.add")} aria-haspopup="menu" aria-expanded="false" aria-controls="sa-piu-menu"><span class="fab-plus">+</span></button>
+      <div class="st-menu sa-piu-menu" id="sa-piu-menu" role="menu">
+        <button type="button" role="menuitem" data-piu="resa"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2" /><line x1="16" y1="2" x2="16" y2="6" /><line x1="8" y1="2" x2="8" y2="6" /><line x1="3" y1="10" x2="21" y2="10" /><polyline points="9 15 11 17 15 13" /></svg>{t("res.reservation")}</button>
+        <button type="button" role="menuitem" data-piu="asporto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2 4 6v14a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1V6l-2-4Z" /><path d="M4 6h16" /><path d="M9 10a3 3 0 0 0 6 0" /></svg>{t("sal.nav.takeaway")}</button>
+      </div>
       <AdminFooter />
     </div>
     <AdminNav />
@@ -220,6 +244,7 @@ try {
       const scheda = document.getElementById("sa-tavolo") as HTMLIFrameElement | null;
       const tabTavolo = document.getElementById("sa-tab-tavolo") as HTMLButtonElement | null;
       const nomeTab = document.getElementById("sa-tab-nome");
+      const tipoTab = document.getElementById("sa-tab-tipo");
       let scelto = "";
       let primoCarico = true;
 
@@ -256,6 +281,7 @@ try {
         primoCarico = true;
         scheda.src = `/admin/salle/table?id=${encodeURIComponent(id)}`;
         if (tabTavolo) tabTavolo.hidden = false;
+        if (tipoTab) tipoTab.textContent = tipoTab.dataset.tavolo ?? "";
         if (nomeTab) nomeTab.textContent = nome;
         vista("tavolo");
         evidenzia();
@@ -285,49 +311,18 @@ try {
           const id = idDelTavolo(a);
           apri(id, a.getAttribute("aria-label") ?? "");
         }, true);
-        adattaColonna();
         costruisciSale();
         // La mappa si rilegge da sola ogni minuto: la scelta si riaccende.
         new MutationObserver(evidenzia).observe(d.body, { childList: true, subtree: true });
         evidenzia();
       };
-      /* LA COLONNA DELLA PIANTINA, larga quanto la sala disegnata. L'altezza
-         della piantina non dipende dalla larghezza (la decide la pagina),
-         quindi: larghezza = altezza × proporzioni. Si prende la sala PIU'
-         LARGA, cosi' passando da una sala all'altra la colonna non salta; le
-         sale piu' strette stanno al CENTRO della colonna (29/12, Enzo). */
-      const griglia = document.querySelector<HTMLElement>(".sa-griglia");
-      const adattaColonna = () => {
-        const d = mappa?.contentDocument;
-        if (!d || !griglia) return;
-        /* «Toutes»: le sale nella stessa scala, a righe (`disposizione`
-           nella sala). */
-        let w = 0;
-        const binario = d.getElementById("pm-binario");
-        if (binario?.classList.contains("is-tutte")) {
-          // Le righe e la scala le decide la sala: qui si chiede quanto largo
-          // le serve, avendo al massimo lo spazio lasciato dal riepilogo.
-          const st = getComputedStyle(griglia);
-          const disponibile = griglia.clientWidth - (parseFloat(st.getPropertyValue("--sa-dx")) || 420) - (parseFloat(st.columnGap) || 0);
-          const f = mappa?.contentWindow as (Window & { pmTutteLarghezza?: (W: number) => number }) | null;
-          w = f?.pmTutteLarghezza?.(disponibile) ?? 0;
-        } else {
-          d.querySelectorAll<SVGSVGElement>(".pm-sala > svg").forEach((svg) => {
-            const vb = svg.viewBox?.baseVal;
-            const h = svg.getBoundingClientRect().height;
-            if (vb && vb.height > 0 && h > 0) w = Math.max(w, h * (vb.width / vb.height));
-          });
-        }
-        if (w > 0) griglia.style.setProperty("--sa-mappa-w", `${Math.ceil(w)}px`);
-        else griglia.style.removeProperty("--sa-mappa-w");
-      };
-      window.addEventListener("resize", () => adattaColonna());
 
       /* LE SALE IN FONDO, al centro: una copia delle pillole della mappa (che
          la mappa nasconde al banco). Il tocco preme la pillola vera, quindi
          memoria della sala e swipe restano quelli del palmare; e uno swipe
          sulla mappa riaccende la copia giusta. */
       const fila = document.getElementById("sa-sale");
+      let primaVolta = true;
       const costruisciSale = () => {
         const d = mappa?.contentDocument;
         if (!d || !fila) return;
@@ -357,16 +352,15 @@ try {
           b.type = "button";
           b.className = "rh-filter";
           b.textContent = (v.textContent ?? "").trim();
-          b.addEventListener("click", () => { v.click(); accendi(); adattaColonna(); });
+          b.addEventListener("click", () => { v.click(); accendi(); });
           fila.appendChild(b);
           copie.push(b);
         });
-        tutteBtn.addEventListener("click", () => {
-          finestra?.pmTutte?.(true);
-          adattaColonna();
-          // La colonna cambia larghezza: la sala si ridispone sulla misura nuova.
-          requestAnimationFrame(() => { finestra?.dispatchEvent(new Event("resize")); accendi(); });
-        });
+        tutteBtn.addEventListener("click", () => { finestra?.pmTutte?.(true); accendi(); });
+        /* Entrando nella pagina si parte da «Toutes» (31/12/2026, Enzo): tutta
+           la sala a colpo d'occhio. Solo la prima volta: quando la mappa si
+           ricarica (chiusa una scheda) resta la scelta fatta. */
+        if (primaVolta) { primaVolta = false; finestra?.pmTutte?.(true); }
         accendi();
         const contenitore = d.querySelector(".sal-sale");
         if (contenitore) new MutationObserver(accendi).observe(contenitore, { attributes: true, subtree: true, attributeFilter: ["aria-pressed"] });
@@ -378,9 +372,63 @@ try {
         let percorso = "";
         try { percorso = scheda.contentWindow?.location.pathname ?? ""; } catch { /* altra origine: mai */ }
         if (percorso.replace(/\/+$/, "") === "/admin/salle") { chiudi(); mappa?.contentWindow?.location.reload(); return; }
+        // L'asporto finito (o annullato) torna alla sua lista: qui si richiude.
+        if (percorso.replace(/\/+$/, "") === "/admin/salle/asporto") { chiudi(); return; }
         if (!primoCarico) mappa?.contentWindow?.location.reload();
         primoCarico = false;
       });
+
+      /* IL «+»: il menu sopra il bottone; si chiude toccando fuori o con Esc.
+         Prenotazione: il modale della pagina Prenotazioni, aperto QUI sopra
+         la sala (la pagina in una cornice trasparente, `?solo=1`, che mostra
+         solo il modale). Asporto: la carta del palmare nel riepilogo, come la
+         scheda di un tavolo. */
+      let cornice: HTMLIFrameElement | null = null;
+      const apriNuovaResa = () => {
+        if (cornice) return;
+        cornice = document.createElement("iframe");
+        cornice.className = "sa-modale";
+        cornice.title = document.querySelector<HTMLElement>('[data-piu="resa"]')?.textContent?.trim() ?? "";
+        cornice.src = "/admin/reservations?nouvelle=1&solo=1";
+        document.body.appendChild(cornice);
+      };
+      // Il modale si e' chiuso: via la cornice; salvata, la sala si rilegge
+      // (arrivi e mappa).
+      window.addEventListener("message", (e) => {
+        if (e.origin !== location.origin || e.source !== cornice?.contentWindow) return;
+        if ((e.data as { tipo?: string } | null)?.tipo !== "rh-resa-solo") return;
+        cornice?.remove();
+        cornice = null;
+        if ((e.data as { salvata?: boolean }).salvata) location.reload();
+      });
+      const piu = document.getElementById("sa-piu") as HTMLButtonElement | null;
+      const piuMenu = document.getElementById("sa-piu-menu") as HTMLElement | null;
+      const menuPiu = (si: boolean) => {
+        if (!piu || !piuMenu) return;
+        piuMenu.classList.toggle("is-open", si);
+        piu.setAttribute("aria-expanded", String(si));
+        if (!si) return;
+        const r = piu.getBoundingClientRect();
+        piuMenu.style.right = `${Math.max(8, innerWidth - r.right)}px`;
+        piuMenu.style.bottom = `${innerHeight - r.top + 8}px`;
+      };
+      piu?.addEventListener("click", (e) => { e.stopPropagation(); menuPiu(piu.getAttribute("aria-expanded") !== "true"); });
+      document.addEventListener("click", (e) => { if (!piuMenu?.contains(e.target as Node)) menuPiu(false); });
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape") menuPiu(false); });
+      piuMenu?.querySelectorAll<HTMLButtonElement>("[data-piu]").forEach((b) => b.addEventListener("click", () => {
+        menuPiu(false);
+        if (b.dataset.piu === "resa") { apriNuovaResa(); return; }
+        if (!scheda) return;
+        apriCassetto(true);
+        scelto = "";
+        primoCarico = true;
+        scheda.src = "/admin/salle/order?asporto=1";
+        if (tabTavolo) tabTavolo.hidden = false;
+        if (tipoTab) tipoTab.textContent = (b.textContent ?? "").trim();
+        if (nomeTab) nomeTab.textContent = "";
+        vista("tavolo");
+        evidenzia();
+      }));
 
       document.querySelectorAll<HTMLButtonElement>(".sa-destra [data-v]").forEach((b) =>
         b.addEventListener("click", () => vista(b.dataset.v ?? "arrivi")),
