@@ -38,11 +38,12 @@ import { claimsDaToken } from "../../../lib/admin/adminAuth";
 import { ambitoDiRichiesta } from "../../../lib/admin/sede";
 import { schedaTavolo, type SchedaTavolo } from "../../../lib/admin/schedaTavolo";
 import { importoDa } from "../../../lib/soldi";
-import { contestoInstallazione, contestoSpostamento, type ContestoInstallazione, type ContestoSpostamento } from "../../../lib/admin/installaTavolo";
+import { contestoInstallazione, contestoSpostamento, prenotazioniDaSedere, type ContestoInstallazione, type ContestoSpostamento } from "../../../lib/admin/installaTavolo";
+import type { ResaDaSedere } from "../../../lib/salaInstallaRegole";
 import { letturaSala, cronometro } from "../../../lib/admin/letturaSala";
 import IsolaTavolo from "../../../components/admin/IsolaTavolo.astro";
 import PillolaConto from "../../../components/admin/PillolaConto.astro";
-import { ICONA_TAVOLO, ICONA_MATITA, ICONA_STAMPA, ICONA_NOTA, ICONA_CESTINO, ICONA_MONETE, ICONA_CARTA, ICONA_QR } from "../../../lib/iconeSala";
+import { ICONA_WALKIN, ICONA_PERSONE, ICONA_TAVOLO, ICONA_MATITA, ICONA_STAMPA, ICONA_NOTA, ICONA_CESTINO, ICONA_MONETE, ICONA_CARTA, ICONA_QR } from "../../../lib/iconeSala";
 
 export const prerender = false;
 
@@ -56,6 +57,9 @@ const id = Astro.url.searchParams.get("id") ?? "";
 let s: SchedaTavolo | null = null;
 let inst: ContestoInstallazione | null = null;
 let mv: ContestoSpostamento | null = null;
+/* Le prenotazioni di oggi da sedere (31/12/2026): la scheda di un tavolo
+   libero le mostra subito sotto «Walk-in». */
+let daSedere: ResaDaSedere[] = [];
 /* ⚠️ VELOCITA' (23/10/2026): UNA lettura parallela della sala
    (`letturaSala`), riusata dalla scheda, dalle proposte di «Installer» e dal
    modale: prima erano una decina di letture in fila. Il tempo speso sta in
@@ -69,7 +73,16 @@ try {
   s = await schedaTavolo(ambito, id, lettura);
   crono.tappa("tavolo");
   // Solo per un tavolo libero: e' li' che si chiede «quanti siete?».
-  if (s && !s.conto && !s.sessione) inst = await contestoInstallazione(ambito, id, lettura);
+  if (s && !s.conto && !s.sessione) {
+    inst = await contestoInstallazione(ambito, id, lettura);
+    if (inst) {
+      daSedere = await prenotazioniDaSedere(ambito, lettura, {
+        chaise: t("res.optHighchair"), calme: t("res.optQuiet"), business: t("res.optBusiness"),
+        anniversaire: t("res.optBirthday"), evento: t("res.optEventShort"),
+      }).catch(() => []);
+      crono.tappa("prenotazioni");
+    }
+  }
   // Occupato: il modale dell'isola (persone, «Déplacer») ha bisogno delle sale.
   else if (s) mv = await contestoSpostamento(ambito, id, lettura);
 } catch { s = null; }
@@ -84,6 +97,8 @@ const datiInst = inst && s
   ? JSON.stringify({ tavoloId: s.tavolo.id, nome: s.tavolo.name, ...inst }).replace(/</g, "\\u003c")
   : "";
 const NUMERI = [1, 2, 3, 4, 5, 6, 7, 8];
+const tavoloQui = s?.tavolo.id ?? "";
+const datiRese = inst && s ? JSON.stringify({ tavoloId: s.tavolo.id, rese: daSedere }).replace(/</g, "\\u003c") : "";
 /* IL MODALE DELL'ISOLA (23/10/2026, Enzo): toccando l'isola di un tavolo
    occupato si cambiano le persone e si SPOSTA la tavolata (cambiare tavolo,
    aggiungerne uno, liberarne uno). «Déplacer» non e' piu' un bottone in basso. */
@@ -225,8 +240,38 @@ const personeIsola = personeAdesso;
       .tb-piatto-nota { display: flex; align-items: center; gap: 0.35rem; margin-top: 3px; font-size: 0.85rem; color: var(--c-muted); }
       .tb-nota-ico { display: inline-flex; flex: none; }
       .tb-nota-ico svg { width: 14px; height: 14px; display: block; }
-      .tb-prossima { display: flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; }
-      .tb-prossima svg { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: var(--c-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+      /* La prossima prenotazione del tavolo (31/12/2026): titolo, linea di
+         distacco, la riga come nella lista e i tavoli nella pillola corallo. */
+      .tb-tit-linea { padding-bottom: 0.7rem; border-bottom: 1px solid var(--c-line); }
+      .tb-pross { align-items: center; gap: 0.8rem; }
+
+      /* ---------- TAVOLO LIBERO: Walk-in e le prenotazioni di oggi (31/12/2026) ---------- */
+      .tb-walkin { justify-content: flex-start; min-height: 64px; }
+      .tb-walkin[aria-expanded="true"] { border-color: var(--c-accent); }
+      .tb-walkin-ico, .tb-walkin-ico svg { width: 26px; height: 26px; color: var(--c-accent); display: inline-flex; flex: none; }
+      .tb-walkin .tb-prop-nomi { font-size: 1.05rem; }
+      .tb-chev { width: 20px; height: 20px; flex: none; margin-left: auto; fill: none; stroke: var(--c-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
+      .tb-walkin[aria-expanded="true"] .tb-chev { transform: rotate(90deg); stroke: var(--c-accent); }
+      .tb-resa-riga { justify-content: flex-start; }
+      .tb-resa-sx { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 52px; flex: none; }
+      .tb-resa-ora { font-weight: 800; font-variant-numeric: tabular-nums; }
+      .tb-resa-chi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+      .tb-resa-chi .tb-prop-posti { white-space: normal; }
+      .tb-pers { display: inline-flex; align-items: center; gap: 3px; margin-left: 0.3rem; color: var(--c-muted); font-weight: 700; font-size: 0.85rem; }
+      .tb-pers svg { width: 15px; height: 15px; display: block; }
+      /* La pillola dei tavoli, come la bolla dell'isola; corallo = questo tavolo. */
+      .tb-pill { flex: none; min-width: 48px; height: 34px; padding: 0 0.7rem; border-radius: 999px; background: var(--c-text); color: var(--c-bg); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+      .tb-pill.is-corallo { background: var(--c-accent); color: var(--c-bg); }
+      .tb-pill.is-senza { background: transparent; color: var(--c-muted); border: 1px dashed var(--c-line); font-size: 0.78rem; font-weight: 700; }
+      .tb-pill.is-vecchio { background: transparent; color: var(--c-muted); border: 1px dashed var(--c-line); text-decoration: line-through; }
+      .tb-resa-testa { align-items: center; gap: 0.8rem; }
+      .tb-resa-grande { font-size: 1.4rem; color: var(--c-accent); }
+      .tb-resa-nome { font-size: 1.1rem; }
+      .tb-cambia { flex: none; height: 34px; padding: 0 0.9rem; border-radius: 999px; border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-text); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+      .tb-etichette { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+      .tb-etichetta { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; border: 1px solid var(--c-accent); color: var(--c-accent); border-radius: 999px; padding: 0.12rem 0.55rem; }
+      .tb-scambio { display: flex; align-items: center; gap: 0.8rem; font-size: 1.15rem; font-weight: 800; }
+      .tb-scambio-freccia { color: var(--c-accent); }
 
       /* ---------- i bottoni del cameriere: FLOTTANTI, sotto il pollice ----------
          (23/10/2026) Come le isole: niente barra piena, i bottoni galleggiano
@@ -679,12 +724,51 @@ const personeIsola = personeAdesso;
             </Fragment>
           ) : (
             <Fragment>
-              <section class="tb-card">
-                <span class="tb-stato is-libero">{t("sal.tb.free")}</span>
-                <p class="tb-sotto">{t("sal.tb.freeHint")}</p>
-              </section>
+              {/* TAVOLO LIBERO (31/12/2026, Enzo): niente «Libre» (toccando un
+                  tavolo libero si sa), in alto «Walk-in» e subito le
+                  prenotazioni di oggi da sedere: un passaggio in meno. */}
+              {!datiInst && (
+                <section class="tb-card">
+                  <span class="tb-stato is-libero">{t("sal.tb.free")}</span>
+                  <p class="tb-sotto">{t("sal.tb.freeHint")}</p>
+                </section>
+              )}
               {datiInst && (
-                <section class="tb-card" id="tb-inst">
+                <button type="button" class="tb-prop tb-walkin" id="tb-walkin" aria-expanded="false" aria-controls="tb-inst">
+                  <span class="tb-walkin-ico" set:html={ICONA_WALKIN} />
+                  <span class="tb-resa-chi"><span class="tb-prop-nomi">{t("sal.sr.walkin")}</span><span class="tb-prop-posti">{t("sal.sr.walkinHint")}</span></span>
+                  <svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                </button>
+              )}
+              {datiInst && (
+                <section class="tb-card" id="tb-rese">
+                  <p class="tb-titolo">{t("sal.sr.today")}</p>
+                  {daSedere.length === 0 ? <p class="tb-nessuna">{t("sal.sr.empty")}</p> : (
+                    <div class="tb-proposte">
+                      {daSedere.map((r) => (
+                        <button type="button" class="tb-prop tb-resa-riga" data-resa={r.id}>
+                          <span class="tb-resa-sx">
+                            <span class="tb-resa-ora">{r.ora}</span>
+                            {r.ritardo > 0 && <span class="tb-prop-tag is-stretto">{t("sal.sr.late").replace("{n}", String(r.ritardo))}</span>}
+                          </span>
+                          <span class="tb-resa-chi">
+                            <span class="tb-prop-nomi">{r.nome || "—"}<span class="tb-pers"><span set:html={ICONA_PERSONE} />{r.persone}</span></span>
+                            {(r.stato === "pending" || r.nota || r.etichette.length > 0) && (
+                              <span class="tb-prop-posti">{[r.stato === "pending" ? t("sala.toConfirm") : "", r.nota || r.etichette.join(" · ")].filter(Boolean).join(" · ")}</span>
+                            )}
+                          </span>
+                          {r.nomiTavoli
+                            ? <span class:list={["tb-pill", r.tavoli.includes(tavoloQui) && "is-corallo"]}>{r.nomiTavoli}</span>
+                            : <span class="tb-pill is-senza">{t("sala.noTable")}</span>}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              )}
+              {datiInst && <div class="tb-resa-box" id="tb-resa" hidden></div>}
+              {datiInst && (
+                <section class="tb-card" id="tb-inst" hidden>
                   <p class="tb-titolo" id="tb-quanti">{t("sal.seat.howMany")}</p>
                   <div class="tb-num" role="group" aria-labelledby="tb-quanti">
                     {NUMERI.map((n) => <button type="button" class="pal-tasto tb-n" data-n={n} aria-pressed="false">{n}</button>)}
@@ -704,13 +788,12 @@ const personeIsola = personeAdesso;
 
           {s.prossima && (
             <section class="tb-card">
-              <p class="tb-prossima">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4M8 2v4M3 10h18" /></svg>
-                <span>
-                  <strong>{t("sal.tb.next").replace("{h}", s.prossima.heure)}</strong>
-                  {[s.prossima.persone > 0 ? t("sal.tb.people").replace("{n}", String(s.prossima.persone)) : "", s.prossima.nome].filter(Boolean).map((x) => ` · ${x}`).join("")}
-                </span>
-              </p>
+              <p class="tb-titolo tb-tit-linea">{t("sal.sr.next")}</p>
+              <div class="tb-riga tb-pross">
+                <span class="tb-resa-ora">{s.prossima.heure}</span>
+                <span class="tb-resa-chi"><span class="tb-prop-nomi">{s.prossima.nome || "—"}{s.prossima.persone > 0 && <span class="tb-pers"><span set:html={ICONA_PERSONE} />{s.prossima.persone}</span>}</span></span>
+                <span class="tb-pill is-corallo">{s.prossimaTavoli || s.tavolo.name}</span>
+              </div>
             </section>
           )}
         </Fragment>
@@ -742,7 +825,13 @@ const personeIsola = personeAdesso;
             </a>
           );
           if (libero && datiInst) {
-            return <div class="tb-riga">{freccia}<button type="button" class="tb-btn is-primo" id="tb-installa" disabled>{t("sal.seat.btn")}</button></div>;
+            return (
+              <div class="tb-riga">
+                {freccia}
+                <button type="button" class="tb-btn is-primo" id="tb-installa" disabled>{t("sal.seat.btn")}</button>
+                <button type="button" class="tb-btn is-primo" id="tb-installa-resa" hidden disabled>{t("sal.seat.btn")}</button>
+              </div>
+            );
           }
           if (conto?.stato === "pending") {
             return (
@@ -831,6 +920,7 @@ const personeIsola = personeAdesso;
       </nav>
     )}
     {datiInst && <script type="application/json" id="tb-dati" is:inline set:html={datiInst}></script>}
+    {datiRese && <script type="application/json" id="tb-dati-rese" is:inline set:html={datiRese}></script>}
     {datiMv && <script type="application/json" id="tb-dati-mv" is:inline set:html={datiMv}></script>}
     <div id="tb-parole" hidden
       data-places={t("sal.tb.places")}
@@ -847,6 +937,14 @@ const personeIsola = personeAdesso;
       data-mv-none={t("sal.mv.none")}
       data-mv-saving={t("sal.mv.saving")}
       data-mv-error={t("sal.mv.error")}
+      data-sr-change={t("sal.sr.change")}
+      data-sr-planned={t("sal.sr.planned")}
+      data-sr-tables={t("sal.sr.tables")}
+      data-sr-where={t("sal.seat.where")}
+      data-sr-move-hint={t("sal.sr.moveHint")}
+      data-sr-btn={t("sal.sr.btn")}
+      data-sr-gone={t("sal.sr.gone")}
+      data-sr-confirm={t("sala.toConfirm")}
       data-loc={LOC}></div>
 
     <script>
@@ -1304,6 +1402,150 @@ const personeIsola = personeAdesso;
             if (res.ok) { window.location.replace(`/admin/salle/order?id=${encodeURIComponent(d.tavoloId)}`); return; }
             if (errore) errore.textContent = j.error ?? P.error ?? "";
             // Occupato nel frattempo: la pagina si rifa' con la sala di adesso.
+            if (res.status === 409) { window.setTimeout(() => window.location.reload(), 1800); return; }
+          } catch {
+            if (errore) errore.textContent = P.error ?? "";
+          }
+          aggiornaBottone();
+        });
+      }
+    </script>
+    <script>
+      /* TAVOLO LIBERO: «Walk-in» o UNA PRENOTAZIONE DI OGGI (31/12/2026, Enzo).
+         Walk-in apre il percorso di sempre (quanti → dove → Installer, lo
+         script qui sopra). Una prenotazione: i suoi dettagli e i tavoli —
+         i suoi se il tavolo toccato e' fra quelli, se no il tavolo toccato (o
+         la catena) al posto dei suoi, che tornano liberi. Regole pure in
+         `lib/salaInstallaRegole.ts` (`tavoliPerResa`), il server ricontrolla. */
+      import { esc as escR } from "../../../lib/esc";
+      import { tavoliPerResa, tavoliLasciati, type Proposta as PropostaR, type ResaDaSedere } from "../../../lib/salaInstallaRegole";
+      import { authFresh as authR } from "../../../lib/admin/auth";
+      import { ICONA_PERSONE as ICO_PERS, ICONA_NOTA as ICO_NOTA } from "../../../lib/iconeSala";
+
+      const reseEl = document.getElementById("tb-dati-rese");
+      const instEl = document.getElementById("tb-dati");
+      if (reseEl && instEl) {
+        const { tavoloId, rese } = JSON.parse(reseEl.textContent || "{}") as { tavoloId: string; rese: ResaDaSedere[] };
+        const sala = JSON.parse(instEl.textContent || "{}") as {
+          tavoli: { id: string; name: string; seats: number }[]; catene: string[][]; occupati: string[];
+        };
+        const P = (document.getElementById("tb-parole")?.dataset ?? {}) as Record<string, string>;
+        const walkin = document.getElementById("tb-walkin") as HTMLButtonElement | null;
+        const inst = document.getElementById("tb-inst");
+        const lista = document.getElementById("tb-rese");
+        const box = document.getElementById("tb-resa");
+        const btnW = document.getElementById("tb-installa") as HTMLButtonElement | null;
+        const btnR = document.getElementById("tb-installa-resa") as HTMLButtonElement | null;
+        const errore = document.getElementById("tb-errore");
+        const nomeDi = new Map(sala.tavoli.map((x) => [x.id, x.name]));
+        const posti = (n: number) => (P.places ?? "").replace("{n}", String(n));
+        let resa: ResaDaSedere | null = null;
+        let scelta: PropostaR | null = null;
+
+        const vedi = (modo: "lista" | "walkin" | "resa") => {
+          if (walkin) { walkin.hidden = modo === "resa"; walkin.setAttribute("aria-expanded", String(modo === "walkin")); }
+          if (inst) inst.hidden = modo !== "walkin";
+          if (lista) lista.hidden = modo !== "lista";
+          if (box) box.hidden = modo !== "resa";
+          if (btnW) btnW.hidden = modo === "resa";
+          if (btnR) btnR.hidden = modo !== "resa";
+          if (errore) errore.textContent = "";
+          if (modo !== "resa") { resa = null; scelta = null; }
+        };
+        walkin?.addEventListener("click", () => vedi(walkin.getAttribute("aria-expanded") === "true" ? "lista" : "walkin"));
+
+        const aggiornaBottone = () => {
+          if (!btnR || !resa) return;
+          btnR.disabled = !scelta;
+          btnR.textContent = (P.srBtn ?? "").replace("{nom}", resa.nome || "");
+        };
+        const scambio = () => {
+          const el = box?.querySelector<HTMLElement>("[data-scambio]");
+          if (!el || !resa) return;
+          const vecchi = scelta ? tavoliLasciati(resa.tavoli, scelta.ids) : [];
+          const nuovi = scelta ? scelta.nomi.join(" + ") : "";
+          el.hidden = !scelta || !vecchi.length;
+          if (el.hidden) return;
+          const vecchiNomi = vecchi.map((x) => nomeDi.get(x) ?? "").filter(Boolean).join(" + ") || resa.nomiTavoli;
+          el.innerHTML = `<p class="tb-scambio"><span class="tb-pill is-vecchio">${escR(resa.nomiTavoli)}</span><span class="tb-scambio-freccia">→</span><span class="tb-pill">${escR(nuovi)}</span></p>
+            <p class="tb-nessuna">${escR((P.srMoveHint ?? "").split("{old}").join(vecchiNomi).split("{new}").join(nuovi))}</p>`;
+        };
+        const etichetta = (spreco: number) => spreco === 0
+          ? `<span class="tb-prop-tag">${escR(P.perfect ?? "")}</span>`
+          : spreco < 0 ? `<span class="tb-prop-tag is-stretto">${escR(P.squeeze ?? "")}</span>` : "";
+
+        const scegli = (r: ResaDaSedere) => {
+          if (!box) return;
+          resa = r;
+          const calc = tavoliPerResa({ resa: r, tavoloId, tavoli: sala.tavoli, catene: sala.catene, occupati: sala.occupati });
+          let proposte = calc.proposte;
+          let forzata = false;
+          // Nessuna proposta: il tavolo toccato, da scegliere apposta (come Installer).
+          if (!proposte.length) {
+            const qui = sala.tavoli.find((x) => x.id === tavoloId);
+            if (qui) { proposte = [{ ids: [tavoloId], nomi: [qui.name], posti: qui.seats, spreco: qui.seats - r.persone }]; forzata = true; }
+          }
+          scelta = forzata ? null : (proposte[0] ?? null);
+          const titolo = calc.tipo === "suoi" ? P.srPlanned : calc.tipo === "sposta" ? P.srTables : P.srWhere;
+          const sotto = [r.stato === "pending" ? (P.srConfirm ?? "") : "", r.telefono].filter(Boolean).join(" · ");
+          box.innerHTML = `
+            <section class="tb-card">
+              <div class="tb-riga tb-resa-testa">
+                <span class="tb-resa-ora tb-resa-grande">${escR(r.ora)}</span>
+                <span class="tb-resa-chi">
+                  <span class="tb-prop-nomi tb-resa-nome">${escR(r.nome || "—")}<span class="tb-pers">${ICO_PERS}${r.persone}</span></span>
+                  ${sotto ? `<span class="tb-prop-posti">${escR(sotto)}</span>` : ""}
+                </span>
+                <button type="button" class="tb-cambia" data-cambia>${escR(P.srChange ?? "")}</button>
+              </div>
+              ${r.etichette.length ? `<div class="tb-etichette">${r.etichette.map((e) => `<span class="tb-etichetta">${escR(e)}</span>`).join("")}</div>` : ""}
+              ${r.nota ? `<p class="tb-piatto-nota"><span class="tb-nota-ico">${ICO_NOTA}</span>${escR(r.nota)}</p>` : ""}
+            </section>
+            <section class="tb-card">
+              <p class="tb-titolo">${escR(titolo ?? "")}</p>
+              <div data-scambio hidden></div>
+              ${forzata ? `<p class="tb-nessuna">${escR((P.none ?? "").replace("{t}", proposte[0]?.nomi[0] ?? "").replace("{n}", String(r.persone)))}</p>` : ""}
+              <div class="tb-proposte">${proposte.map((p, i) => `
+                <button type="button" class="tb-prop${forzata ? " is-forzata" : ""}" data-i="${i}" aria-pressed="${scelta === p}">
+                  <span class="tb-prop-nomi">${escR(p.nomi.join(" + "))}${calc.tipo === "suoi" ? "" : etichetta(p.spreco)}</span>
+                  <span class="tb-prop-posti">${escR(posti(p.posti))}</span>
+                </button>`).join("")}</div>
+              ${forzata ? `<p class="tb-nessuna">${escR(P.forceHint ?? "")}</p>` : ""}
+            </section>`;
+          box.querySelector("[data-cambia]")?.addEventListener("click", () => vedi("lista"));
+          box.querySelectorAll<HTMLButtonElement>(".tb-prop").forEach((b) => b.addEventListener("click", () => {
+            scelta = proposte[Number(b.dataset.i)] ?? null;
+            box.querySelectorAll(".tb-prop").forEach((x) => x.setAttribute("aria-pressed", x === b ? "true" : "false"));
+            scambio();
+            aggiornaBottone();
+          }));
+          vedi("resa");
+          resa = r;
+          scelta = forzata ? null : (proposte[0] ?? null); // `vedi` le ha appena azzerate
+          scambio();
+          aggiornaBottone();
+          window.scrollTo({ top: 0 });
+        };
+        document.querySelectorAll<HTMLButtonElement>("[data-resa]").forEach((b) => b.addEventListener("click", () => {
+          const r = rese.find((x) => x.id === b.dataset.resa);
+          if (r) scegli(r);
+        }));
+
+        btnR?.addEventListener("click", async () => {
+          if (!resa || !scelta || !btnR) return;
+          btnR.disabled = true;
+          btnR.textContent = P.saving ?? "";
+          if (errore) errore.textContent = "";
+          try {
+            const res = await fetch("/api/admin/salle-seat", {
+              method: "POST",
+              headers: await authR(),
+              body: JSON.stringify({ azione: "prenotazione", reservation: resa.id, tables: scelta.ids }),
+            });
+            const j = (await res.json().catch(() => ({}))) as { error?: string };
+            // Come dopo «Installer»: dritti ai piatti.
+            if (res.ok) { window.location.replace(`/admin/salle/order?id=${encodeURIComponent(tavoloId)}`); return; }
+            if (errore) errore.textContent = j.error ?? P.error ?? "";
             if (res.status === 409) { window.setTimeout(() => window.location.reload(), 1800); return; }
           } catch {
             if (errore) errore.textContent = P.error ?? "";

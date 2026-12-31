@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 import { verificaStaff, nonAutorizzato } from "../../../lib/admin/adminAuth";
 import { ambitoDiRichiesta } from "../../../lib/admin/sede";
-import { installaClienti, annullaInstallazione, spostaTavoli, cambiaPersone, estendiTavolo } from "../../../lib/admin/installaTavolo";
+import { installaClienti, annullaInstallazione, spostaTavoli, cambiaPersone, estendiTavolo, siediPrenotazione } from "../../../lib/admin/installaTavolo";
 import { chiediContoInCassa, prorogaCassa, chiudiCassaOra } from "../../../lib/admin/incassoSeduta";
 import { quadroSeduta, pagaParte } from "../../../lib/admin/pagamentiSeduta";
 import { pagamentoOnlineAttivo } from "../../../lib/admin/sede";
@@ -21,6 +21,9 @@ import { adminT } from "../../../i18n/admin";
  *   La tavolata seduta a `table` va sui tavoli `tables` (cambiare tavolo,
  *   aggiungerne, liberarne). 409 se un collega ne ha preso uno.
  * POST { azione: "persone", table, people } → { ok: true }   (23/10/2026)
+ * POST { azione: "prenotazione", reservation, tables: [id…] } → { ok: true }
+ *   (31/12/2026) la prenotazione si siede ai tavoli scelti (`siediPrenotazione`);
+ *   409 se nel frattempo e' cambiata o un tavolo e' stato preso.
  * POST { azione: "estendi", table, minuti: 15|30|45, forza? } → { ok, fine }
  *   (23/10/2026) piu' tempo al tavolo; 409 { conflitto } se una prenotazione
  *   sugli stessi tavoli inizia nei minuti aggiunti (si conferma con forza).
@@ -53,7 +56,7 @@ export const POST: APIRoute = async ({ request }) => {
   const staff = await verificaStaff(request);
   if (!staff) return nonAutorizzato();
   const ambito = await ambitoDiRichiesta(request, staff);
-  let body: { tables?: unknown; people?: unknown; azione?: unknown; table?: unknown; minuti?: unknown; forza?: unknown; metodo?: unknown; modo?: unknown; n?: unknown; items?: unknown };
+  let body: { tables?: unknown; people?: unknown; azione?: unknown; reservation?: unknown; table?: unknown; minuti?: unknown; forza?: unknown; metodo?: unknown; modo?: unknown; n?: unknown; items?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -127,6 +130,16 @@ export const POST: APIRoute = async ({ request }) => {
     if (r.errore === "stripe") return json({ error: t("err.qrStripe") }, 502);
     if (r.errore === "salvataggio") return json({ error: t("err.generalSave") }, 500);
     return json({ error: t("sal.pay.badPart") }, 409);
+  }
+  /* SEDERE UNA PRENOTAZIONE dal tavolo toccato (31/12/2026): «En cours» sui
+     tavoli scelti, che sostituiscono quelli che aveva. */
+  if (body.azione === "prenotazione") {
+    const r = await siediPrenotazione(ambito, body.reservation, body.tables);
+    if (r.ok) return json({ ok: true });
+    if (r.errore === "occupato") return json({ error: t("sal.seat.taken") }, 409);
+    if (r.errore === "prenotazione") return json({ error: t("sal.sr.gone") }, 409);
+    if (r.errore === "tavoli") return json({ error: t("sal.seat.badTables") }, 400);
+    return json({ error: t("sal.seat.error") }, 500);
   }
   if (body.azione === "persone") {
     const n = await cambiaPersone(ambito, String(body.table ?? ""), body.people);

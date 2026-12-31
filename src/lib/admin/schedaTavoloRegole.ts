@@ -48,6 +48,22 @@ export function prossimaPrenotazione(
   adessoHHmm: string,
   tolleranzaMinuti = 30,
 ): PrenotazioneDelGiorno | null {
+  const r = rigaProssima(righe, adessoHHmm, tolleranzaMinuti);
+  if (!r) return null;
+  return {
+    heure: String(r.heure ?? "").slice(0, 5),
+    persone: Number(r.people) || 0,
+    nome: [r.first_name, r.last_name].map((x) => String(x ?? "").trim()).filter(Boolean).join(" "),
+  };
+}
+
+/** La riga della prossima prenotazione (le stesse regole), per chi ne vuole
+ *  anche i tavoli (la card «Prochaine réservation à cette table», 31/12). */
+export function rigaProssima<T extends { heure?: unknown; status?: unknown }>(
+  righe: T[],
+  adessoHHmm: string,
+  tolleranzaMinuti = 30,
+): T | null {
   const min = (hhmm: string): number | null => {
     const m = /^(\d{1,2}):(\d{2})/.exec(hhmm);
     return m ? Number(m[1]) * 60 + Number(m[2]) : null;
@@ -57,15 +73,9 @@ export function prossimaPrenotazione(
   const candidate = righe
     .filter((r) => r.status === "pending" || r.status === "confirmed")
     .map((r) => ({ r, m: min(String(r.heure ?? "")) }))
-    .filter((x): x is { r: (typeof righe)[number]; m: number } => x.m !== null && x.m >= adesso - tolleranzaMinuti)
+    .filter((x): x is { r: T; m: number } => x.m !== null && x.m >= adesso - tolleranzaMinuti)
     .sort((a, b) => a.m - b.m);
-  const p = candidate[0];
-  if (!p) return null;
-  return {
-    heure: String(p.r.heure ?? "").slice(0, 5),
-    persone: Number(p.r.people) || 0,
-    nome: [p.r.first_name, p.r.last_name].map((x) => String(x ?? "").trim()).filter(Boolean).join(" "),
-  };
+  return candidate[0]?.r ?? null;
 }
 
 /**
