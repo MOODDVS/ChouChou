@@ -1,0 +1,17 @@
+/* IL FUMETTO (31/12/2026) — un'informazione corta che appare toccando
+   un'icona: il telefono o l'email di una prenotazione nella colonna della
+   Sala. E' un `popover` (sopra tutto, niente tagli dai bordi delle card, si
+   chiude toccando fuori); lo script lo mette sotto l'icona e sposta la
+   freccia (`--freccia`) sul suo centro.
+   Uso: <div class="rh-tip" id="…" popover><a>…</a></div> */
+.rh-tip {
+  position: fixed; inset: auto; margin: 0; padding: 0.55rem 0.9rem; border-radius: 12px;
+  background: var(--c-text); color: var(--c-bg); border: 0; font-size: 0.88rem; font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35); white-space: nowrap; overflow: visible;
+}
+.rh-tip a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; }
+.rh-tip svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rh-tip::before {
+  content: ""; position: absolute; top: -6px; left: var(--freccia, 50%); width: 12px; height: 12px;
+  background: inherit; transform: translateX(-50%) rotate(45deg); border-radius: 2px;
+}

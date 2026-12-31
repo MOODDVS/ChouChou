@@ -20,6 +20,7 @@ import { caricaBootAdmin } from "../../lib/admin/adminBoot";
 import { adminT } from "../../i18n/admin";
 import { ICONA_WALKIN } from "../../lib/iconeSala";
 import "../../styles/datepicker.css";
+import "../../styles/tooltip.css";
 
 const lang = await adminLang();
 const t = adminT(lang);
@@ -27,6 +28,10 @@ const t = adminT(lang);
    réservation», sopra la Sala che la apre in una cornice trasparente. Cosi'
    il modale ha un codice solo, questo. */
 const solo = Astro.url.searchParams.get("solo") === "1";
+/* `?colonna=1` (31/12/2026): la lista di oggi nella colonna «Résa.» della
+   Sala del banco (440 px, le card della versione telefono). Le card aprono i
+   modali SOPRA la Sala (messaggio alla pagina di fuori). */
+const colonna = Astro.url.searchParams.get("colonna") === "1";
 const boot = await caricaBootAdmin();
 
 export const prerender = false;
@@ -57,7 +62,7 @@ try {
 const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") : "";
 ---
 
-<html lang={lang} class:list={[solo && "rh-solo"]}>
+<html lang={lang} class:list={[solo && "rh-solo", colonna && "rh-colonna"]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -72,6 +77,18 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       /* Modo «solo modale» (`?solo=1`): niente pagina sotto, si vede la Sala. */
       html.rh-solo, html.rh-solo body { background: transparent !important; }
       html.rh-solo #app, html.rh-solo body > .fab, html.rh-solo body > .fab-serv, html.rh-solo .admin-nav { display: none !important; }
+      /* Modo «colonna» (`?colonna=1`): solo la lista di oggi, su un fondo piu'
+         scuro; card arrotondate come nel palmare; telefono ed email come
+         icone accanto allo stato, il contatto in un fumetto (`.rh-tip`). */
+      html.rh-colonna, html.rh-colonna body { background: color-mix(in srgb, var(--c-bg) 55%, #000) !important; }
+      html.rh-colonna .ah-header, html.rh-colonna .ah-footer, html.rh-colonna .head-row, html.rh-colonna .subbar,
+      html.rh-colonna body > .fab, html.rh-colonna body > .fab-serv, html.rh-colonna .admin-nav { display: none !important; }
+      html.rh-colonna main { padding: 0.9rem 1rem 1.5rem; }
+      html.rh-colonna .res { border-radius: 18px; overflow: hidden; }
+      html.rh-colonna .r-state-col { flex-wrap: nowrap; }
+      .r-cbtn { width: 34px; padding: 0; background: color-mix(in srgb, var(--c-card) 80%, #000); }
+      .r-cbtn svg { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--c-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .r-cbtn.is-aperto { border-color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 15%, transparent); }
 
       /* Testata: titolo a sinistra, controlli giorno a destra (come Ordini) */
       .head-row { display: flex; align-items: center; justify-content: space-between; gap: 1.25rem; flex-wrap: wrap; padding-bottom: 1.5rem; margin-bottom: 1.2rem; border-bottom: 1px solid var(--c-line); }
@@ -1235,6 +1252,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       </Fragment>
     </Modal>
 
+    {colonna && <div class="rh-tip" id="rh-tip" popover><a id="rh-tip-a"></a></div>}
     <AdminNav current="reservations" />
 
     <!-- Dati SSR (Fase 2): giorno pre-caricato dal server, letto dal client. -->
@@ -1524,6 +1542,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
 
       const stateEl = document.getElementById("state") as HTMLDivElement;
       const rowsEl = document.getElementById("rows") as HTMLDivElement;
+      const COLONNA = document.documentElement.classList.contains("rh-colonna");
       const emptyEl = document.getElementById("empty") as HTMLParagraphElement;
       const labelEl = document.getElementById("d-label") as HTMLDivElement;
       // Cambio desktop<->tablet (soglia 1366px): ridisegna così l'etichetta
@@ -1579,6 +1598,13 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         if (tel) parti.push(`<span class="r-c">${ICO_TEL}<a href="tel:${tel.replace(/\s/g, "")}">${tel}</a></span>`);
         if (mail) parti.push(`<span class="r-c">${ICO_MAIL}<a href="mailto:${mail}">${mail}</a></span>`);
         if (r.business && r.company) parti.push(`<span class="r-c">${ICO_BIZ}<span>${esc(r.company)}</span></span>`);
+        // Nella colonna della Sala: telefono ed email come icone accanto allo
+        // stato, il contatto in un fumetto al tocco (31/12/2026).
+        const iconeContatto = COLONNA
+          ? (tel ? `<button type="button" class="i-btn r-cbtn" data-act="contatto" data-val="${tel}" data-href="tel:${tel.replace(/\s/g, "")}" aria-label="${tr("ord.phone")}">${ICO_TEL}</button>` : "")
+            + (mail ? `<button type="button" class="i-btn r-cbtn" data-act="contatto" data-val="${mail}" data-href="mailto:${mail}" aria-label="Email">${ICO_MAIL}</button>` : "")
+          : "";
+        if (COLONNA) parti.splice(0, parti.length, ...(r.business && r.company ? [`<span class="r-c">${ICO_BIZ}<span>${esc(r.company)}</span></span>`] : []));
         const contatti = parti.join("");
         // Supprimer: disponibile su TUTTI gli stati (anche Fini / No-show).
         const cestino = `<button type="button" class="i-btn b-annule" data-act="delete" title="${tr("common.delete")}">${ICO_TRASH}</button>`;
@@ -1635,7 +1661,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
                   : (r.zone ? `<span class="r-tav-sez">${esc(r.zone)}</span>` : "")
             }</div>
             <div class="r-pers"><b>${r.people}</b><span>${tr("res.pers")}</span></div>
-            <span class="r-state-col">${badge(r)}</span>
+            <span class="r-state-col">${iconeContatto}${badge(r)}</span>
             <span class="r-del">${matita}${cestino}</span>
             ${barra}
           </div>`;
@@ -3333,12 +3359,25 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
 
         // Lo STESSO gestore serve la lista del giorno e quella della
         // settimana: le card sono le stesse, le azioni devono esserlo.
+        // Nella colonna della Sala i modali si aprono SOPRA la Sala: lo dice
+        // un messaggio alla pagina di fuori, che apre questa pagina in modo
+        // «solo modale» (`?solo=1&resa=` / `&modifica=`).
+        const allaSala = (azione: string, id: string) =>
+          window.parent.postMessage({ tipo: "rh-colonna", azione, id }, location.origin);
         function gestisciClickLista(e: Event) {
           const btn = (e.target as HTMLElement).closest("[data-act]") as HTMLElement | null;
           if (!btn) {
             disarmaCestino();
             const card = (e.target as HTMLElement).closest(".res") as HTMLElement | null;
-            if (card?.dataset.id && !(e.target as HTMLElement).closest("a")) apriDettagli(card.dataset.id);
+            if (card?.dataset.id && !(e.target as HTMLElement).closest("a")) {
+              if (COLONNA) allaSala("dettagli", card.dataset.id);
+              else apriDettagli(card.dataset.id);
+            }
+            return;
+          }
+          if (btn.dataset.act === "contatto") {
+            e.stopPropagation();
+            apriFumetto(btn);
             return;
           }
           const id = (btn.closest(".res") as HTMLElement | null)?.dataset.id ?? "";
@@ -3356,9 +3395,35 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             apriStMenu(btn, id);
           }
           if (act === "edit") {
+            if (COLONNA) { allaSala("modifica", id); return; }
             const r = trovaResa(id);
             if (r) apriModale(r);
           }
+        }
+        // Il fumetto del contatto (colonna della Sala): sotto l'icona, sopra
+        // tutto (popover), si chiude toccando fuori o di nuovo l'icona.
+        const fumetto = document.getElementById("rh-tip");
+        const fumettoA = document.getElementById("rh-tip-a") as HTMLAnchorElement | null;
+        let fumettoDi: HTMLElement | null = null;
+        fumetto?.addEventListener("toggle", (e) => {
+          if ((e as ToggleEvent).newState === "closed") { fumettoDi?.classList.remove("is-aperto"); fumettoDi = null; }
+        });
+        function apriFumetto(b: HTMLElement) {
+          if (!fumetto || !fumettoA) return;
+          if (fumettoDi === b) { fumetto.hidePopover(); return; }
+          fumettoA.href = b.dataset.href ?? "";
+          fumettoA.innerHTML = (b.querySelector("svg")?.outerHTML ?? "") + "<span></span>";
+          (fumettoA.querySelector("span") as HTMLElement).textContent = b.dataset.val ?? "";
+          fumetto.showPopover();
+          fumettoDi?.classList.remove("is-aperto");
+          fumettoDi = b;
+          b.classList.add("is-aperto");
+          const r = b.getBoundingClientRect();
+          const w = fumetto.offsetWidth;
+          const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+          fumetto.style.left = `${x}px`;
+          fumetto.style.top = `${r.bottom + 10}px`;
+          fumetto.style.setProperty("--freccia", `${r.left + r.width / 2 - x}px`);
         }
         rowsEl.addEventListener("click", gestisciClickLista);
         document.addEventListener("click", (e) => {
@@ -4619,8 +4684,8 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           dSearch.disabled = true;
           taHide();
         }
-        // Aperta dalla Sala (`?solo=1`): chiuso il modale, la Sala toglie la
-        // cornice; se la prenotazione e' stata salvata si rilegge.
+        // Aperta dalla Sala (`?solo=1`): chiusi i modali, la Sala toglie la
+        // cornice (l'osservatore in fondo allo script).
         const soloSala = new URLSearchParams(location.search).get("solo") === "1";
         let soloSalvata = false;
         function chiudiModale() {
@@ -4628,7 +4693,6 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           mOverlay.hidden = true;
           dSearch.disabled = false;
           taHide();
-          if (soloSala) window.parent.postMessage({ tipo: "rh-resa-solo", salvata: soloSalvata }, location.origin);
         }
         (document.getElementById("fab-add") as HTMLButtonElement).addEventListener("click", () => apriModale());
         // Sfondo, × e «Annulla»: un solo aggancio, [data-md-close]. Il bottone
@@ -4931,6 +4995,18 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             window.history.replaceState({}, "", u.toString());
           }
         }
+        // Dalla colonna della Sala (`?modifica=<id>`, 31/12/2026): il modale di
+        // modifica gia' aperto.
+        {
+          const daModificare = new URLSearchParams(window.location.search).get("modifica") ?? "";
+          const r = daModificare ? trovaResa(daModificare) : undefined;
+          if (r) {
+            const u = new URL(window.location.href);
+            u.searchParams.delete("modifica");
+            window.history.replaceState({}, "", u.toString());
+            apriModale(r);
+          }
+        }
         // Dal «+» della Sala (`?nouvelle=1`, 31/12/2026): il modale «Nouvelle
         // réservation» gia' aperto. QUI e non accanto a `fab-add`: lassu'
         // `nmReseCache` (e il resto del modale) non esiste ancora.
@@ -4939,6 +5015,25 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           u.searchParams.delete("nouvelle");
           window.history.replaceState({}, "", u.toString());
           apriModale();
+        }
+        /* MODO «SOLO MODALE» (`?solo=1`): quando l'ultimo modale si chiude, la
+           Sala toglie la cornice. Si guarda il guscio di TUTTI i modali (dai
+           dettagli si passa alla modifica senza chiudere niente). Se nessun
+           modale si e' aperto (prenotazione sparita nel frattempo) si chiude
+           lo stesso, dopo un attimo: una cornice vuota bloccherebbe la Sala. */
+        if (soloSala) {
+          const gusci = [...document.querySelectorAll<HTMLElement>(".md-overlay")];
+          let visto = false;
+          const avvisa = () => window.parent.postMessage({ tipo: "rh-resa-solo", salvata: soloSalvata }, location.origin);
+          const controlla = () => window.setTimeout(() => {
+            const aperti = gusci.some((g) => !g.hidden);
+            if (aperti) visto = true;
+            else if (visto) { visto = false; avvisa(); }
+          }, 80);
+          const oss = new MutationObserver(controlla);
+          gusci.forEach((g) => oss.observe(g, { attributes: true, attributeFilter: ["hidden"] }));
+          controlla();
+          window.setTimeout(() => { if (!visto && !gusci.some((g) => !g.hidden)) avvisa(); }, 1500);
         }
 
       })();

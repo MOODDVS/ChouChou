@@ -61,9 +61,11 @@ test("il «+» della sala: prenotazione o asporto (31/12/2026)", () => {
   assert.match(sala, /class="st-menu sa-piu-menu"/, "il menu e' lo .st-menu condiviso");
   assert.match(sala, /data-piu="resa"[\s\S]*?\{t\("res\.reservation"\)\}/);
   assert.match(sala, /data-piu="asporto"[\s\S]*?\{t\("sal\.nav\.takeaway"\)\}/);
-  assert.match(sala, /cornice\.src = "\/admin\/reservations\?nouvelle=1&solo=1"/, "il modale si apre sopra la sala");
-  assert.match(sala, /tipo !== "rh-resa-solo"/);
-  assert.match(resa, /if \(soloSala\) window\.parent\.postMessage\(\{ tipo: "rh-resa-solo", salvata: soloSalvata \}, location\.origin\)/);
+  assert.match(sala, /cornice\.src = `\/admin\/reservations\?solo=1&\$\{richiesta\}`/, "il modale si apre sopra la sala");
+  assert.match(sala, /apriSolo\("nouvelle=1"\)/);
+  assert.match(sala, /m\?\.tipo === "rh-resa-solo" && e\.source === cornice\?\.contentWindow/);
+  assert.match(resa, /window\.parent\.postMessage\(\{ tipo: "rh-resa-solo", salvata: soloSalvata \}, location\.origin\)/);
+  assert.match(resa, /gusci\.forEach\(\(g\) => oss\.observe\(g, \{ attributes: true, attributeFilter: \["hidden"\] \}\)\)/, "si chiude quando l'ultimo modale si chiude");
   assert.match(resa, /html\.rh-solo #app/);
   const mw = readFileSync("src/middleware.ts", "utf8");
   assert.match(mw, /\|\| path === "\/admin\/reservations";/, "la pagina Prenotazioni si mette in cornice dallo stesso sito");
@@ -75,4 +77,28 @@ test("il «+» della sala: prenotazione o asporto (31/12/2026)", () => {
   const iNuova = resa.indexOf('get("nouvelle") === "1"');
   assert.ok(iNuova > resa.indexOf("const nmReseCache"), "?nouvelle=1 apre il modale solo dopo che esiste");
   assert.match(resa.slice(iNuova, iNuova + 400), /apriModale\(\);/);
+});
+
+test("la colonna «telefono» della sala: Résa., Comm., QR (31/12/2026)", () => {
+  const sala = readFileSync("src/pages/admin/sala.astro", "utf8");
+  const resa = readFileSync("src/pages/admin/reservations.astro", "utf8");
+  const ord = readFileSync("src/pages/admin/salle/orders.astro", "utf8");
+  const lib = readFileSync("src/lib/admin/ordiniAperti.ts", "utf8");
+  assert.match(sala, /src="\/admin\/reservations\?colonna=1"/);
+  assert.match(sala, /src="\/admin\/salle\/orders\?banco=1"/);
+  assert.match(sala, /src="\/admin\/salle\/orders\?banco=1&qr=1"/);
+  assert.match(sala, /\{t\("nav\.s\.reservations"\)\}/, "le parole corte dell'isola");
+  assert.match(sala, /\{t\("nav\.s\.orders"\)\}/);
+  assert.match(sala, /m\?\.tipo === "rh-colonna" && e\.source === colResa\?\.contentWindow/);
+  assert.match(sala, /apriSolo\(`resa=\$\{encodeURIComponent/);
+  assert.match(sala, /apriSolo\(`modifica=\$\{encodeURIComponent/);
+  assert.doesNotMatch(sala, /class="sa-arr"/, "la vecchia lista «Arriving» non c'e' piu'");
+  assert.match(resa, /colonna && "rh-colonna"/);
+  assert.match(resa, /if \(COLONNA\) allaSala\("dettagli", card\.dataset\.id\)/);
+  assert.match(resa, /if \(COLONNA\) \{ allaSala\("modifica", id\); return; \}/);
+  assert.match(resa, /data-act="contatto"/);
+  assert.match(resa, /import "\.\.\/\.\.\/styles\/tooltip\.css";/);
+  assert.ok(resa.indexOf('get("modifica")') > resa.indexOf("const nmReseCache"), "?modifica= apre il modale solo dopo che esiste");
+  assert.match(ord, /if \(soloQr\) ordini = ordini\.filter\(\(o\) => o\.qr\);/);
+  assert.match(lib, /qr: ordini\.some\(\(o\) => !o\.taken_by_id && !String\(o\.taken_by_name \?\? ""\)\.trim\(\)\)/);
 });

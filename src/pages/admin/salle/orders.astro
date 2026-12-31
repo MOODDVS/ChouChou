@@ -43,12 +43,16 @@ const euro = (c: number) => importoDa(c, LOC);
 const staff = await claimsDaToken(Astro.cookies.get("mdd_at")?.value ?? "");
 const crono = cronometro();
 let ordini: OrdineAperto[] = [];
+const soloQr = Astro.url.searchParams.get("qr") === "1";
 let fuso = "Europe/Brussels";
 const leggiOrdini = async () => {
   try {
     const ambito = await ambitoDiRichiesta(Astro.request, staff);
     fuso = await fusoDi(ambito); // dalla cache: niente viaggio
     ordini = await ordiniAperti(ambito, staff?.employee_id ?? null);
+    // `?qr=1` (31/12/2026): solo le tavolate che hanno ordinato col QR — la
+    // scheda «QR» della colonna della Sala del banco.
+    if (soloQr) ordini = ordini.filter((o) => o.qr);
   } catch { ordini = []; }
 };
 const [cameriere] = await Promise.all([cameriereDellaPillola(staff, CLIENT.nome), leggiOrdini()]);
