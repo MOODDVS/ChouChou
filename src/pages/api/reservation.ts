@@ -182,6 +182,10 @@ async function leggiConfig(ambito: Ambito): Promise<WidgetConfig> {
   } catch {
     /* nessun service configurato */
   }
+  // Nell'ordine della giornata, non in quello in cui sono stati creati: il
+  // pranzo prima della cena (Enzo 31/12/2026). `from` e' gia' «HH:MM» a due
+  // cifre (HHMM), quindi il confronto fra stringhe basta.
+  services.sort((x, y) => x.from.localeCompare(y.from));
 
   // Zones + capienza totale (plan de salle attivo → posti dai tavoli disegnati)
   const zones: WidgetConfig["zones"] = [];

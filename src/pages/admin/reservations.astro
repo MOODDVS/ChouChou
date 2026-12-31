@@ -381,7 +381,9 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       .r-state-col { display: flex; flex-direction: row; align-items: center; gap: 0.45rem; }
       .r-actions { display: inline-flex; gap: 0.45rem; align-items: center; }
       .r-del { display: inline-flex; flex-direction: row; gap: 0.45rem; align-items: center; min-width: 75px; justify-content: flex-end; }
-      .b-edit { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; }
+      /* Fondo della card scurito del 20% (Enzo 30/12/2026): la matita si vede come
+         bottone, non come un cerchio vuoto. */
+      .b-edit { width: 34px; height: 34px; padding: 0; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--c-card) 80%, #000); }
       .b-edit .k-ico { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .b-edit:hover { border-color: var(--c-accent); color: var(--c-accent); }
       .b-ns { border-color: var(--c-muted); color: var(--c-text); width: 118px; justify-content: center; padding: 0; }
@@ -4058,7 +4060,9 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
               })(),
               days: Array.isArray(sv.days) ? sv.days : [],
             }))
-            .filter((sv) => sv.da >= 0 && sv.a > sv.da);
+            .filter((sv) => sv.da >= 0 && sv.a > sv.da)
+            // L'ordine della giornata: il pranzo a sinistra e scelto per primo.
+            .sort((x, y) => x.da - y.da);
           return daCfg.length
             ? daCfg
             : [
