@@ -45,6 +45,12 @@
    in Assets; ora anche in Ordini, quindi sta qui. L'icona e' `.t-ico`
    (tabs.css). */
 .rh-filter .n { font-size: 0.75rem; opacity: 0.75; margin-left: 0.3rem; }
+/* Il conteggio che chiede attenzione (un ordine QR da validare): arancione,
+   come l'etichetta «À valider» del palmare (31/12/2026). */
+.rh-filter .n.is-avviso { background: #ff9f43; color: #241200; opacity: 1; border-radius: 999px; padding: 0 0.4rem; font-weight: 800; }
+/* Pillole che si dividono la riga in parti UGUALI, con l'icona davanti: i
+   tab della colonna della Sala (Résa. / Comm. / QR, 31/12/2026). */
+.rh-filters.is-pari > .rh-filter { flex: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 0.6rem; font-size: 0.88rem; }
 
 /* Separatore dentro la riga di filtri: serve quando nella stessa riga
    convivono DUE dimensioni (il periodo e la sede, in Statistiche) e senza

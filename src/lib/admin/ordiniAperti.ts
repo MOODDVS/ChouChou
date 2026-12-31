@@ -38,6 +38,9 @@ export interface OrdineAperto {
   camerieri: { nome: string; foto: string }[];
   /** Il QR: i nomi di chi ha ordinato. */
   nomi: string[];
+  /** Almeno un ordine fatto dal cliente col QR (non preso da un cameriere):
+   *  la scheda «QR» della colonna della Sala (31/12/2026). */
+  qr: boolean;
   tag: TagOrdine[];
   articoli: number;
   totale_cents: number;
@@ -170,6 +173,7 @@ export async function ordiniAperti(ambito: Ambito, mioId: string | null): Promis
       dal: ordini[0].created_at,
       camerieri: [...camerieri.values()],
       nomi,
+      qr: ordini.some((o) => !o.taken_by_id && !String(o.taken_by_name ?? "").trim()),
       tag,
       articoli: ordini.reduce((n, o) => n + articoliDi(o.items), 0),
       totale_cents: ordini.reduce((n, o) => n + (Number(o.total_cents) || 0), 0),
