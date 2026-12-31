@@ -51,7 +51,8 @@ test("il riepilogo ha una larghezza sola e si entra su «Toutes» (31/12/2026)",
   assert.match(sala, /--sa-dx: 440px;[^}]*grid-template-columns: minmax\(0, 1fr\) var\(--sa-dx\)/);
   assert.doesNotMatch(sala, /--sa-mappa-w/, "la colonna non si misura piu' sulla sala");
   assert.match(sala, /width: min\(var\(--sa-dx, 440px\)/, "il cassetto ha la stessa larghezza");
-  assert.match(sala, /if \(primaVolta\) \{ primaVolta = false; finestra\?\.pmTutte\?\.\(true\); \}/);
+  assert.match(sala, /if \(tutteAttiva\) finestra\?\.pmTutte\?\.\(true\);/, "si entra su «Toutes» e ci si resta dopo una ricarica");
+  assert.match(sala, /tutteAttiva = false; v\.click\(\)/, "scegliere una sala esce da «Toutes»");
 });
 
 test("il «+» della sala: prenotazione o asporto (31/12/2026)", () => {
