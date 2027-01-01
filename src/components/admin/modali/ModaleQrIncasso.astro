@@ -1,0 +1,27 @@
+---
+/**
+ * L'INCASSO COL QR — il cliente inquadra e paga. Lo apre `apriQrIncasso()`
+ * (`lib/admin/ordini/qr.ts`). Era l'ultimo modale della pagina fatto a mano,
+ * con un suo fondo e i suoi bottoni: ora ha il guscio di tutti.
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/ordini.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="qr-overlay" title={t("ord.qrTitle")} width="380px">
+  <div class="qr-corpo">
+    <div class="qr-img" id="qr-img"></div>
+    <p class="qr-tot" id="qr-tot"></p>
+    <p class="qr-stato" id="qr-stato" role="status"></p>
+    <p class="qr-nota">{t("ord.qrHint")}</p>
+  </div>
+  <Fragment slot="foot">
+    <button type="button" class="md-btn" data-md-close>{t("ord.qrClose")}</button>
+  </Fragment>
+</Modal>

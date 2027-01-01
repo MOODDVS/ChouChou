@@ -13,14 +13,12 @@ import { authFresh } from "../auth";
 import { fase as faseDi, holdDi as holdDiLib, holdR as holdRLib, minutiDa, voceStato, type Fase } from "../resaStato";
 import { attivoNelGiornoSpeciale } from "../giornataRegole";
 import { nomeServizio } from "../../reservationI18n";
-import { adminT, ADMIN_LOCALE, type AdminLang } from "../../../i18n/adminClient";
+import { LANG, LOC, tr } from "../lingua";
 import type { ConfigResa, GiornoResa, Resa, RispostaGiorno, ServizioGiorno } from "./tipi";
 
 export type { Resa } from "./tipi";
 
-export const LANG = ((typeof document === "undefined" ? "" : document.documentElement.lang) || "fr") as AdminLang;
-export const tr = adminT(LANG);
-export const LOC = ADMIN_LOCALE[LANG] ?? "fr-BE";
+export { LANG, LOC, tr };
 
 /** Configurazione e piano della sala. Si LEGGONO da qui, mai copiati: la
  *  copia di uno script resterebbe indietro al primo aggiornamento. */

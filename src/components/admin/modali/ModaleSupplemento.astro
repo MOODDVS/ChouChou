@@ -1,0 +1,29 @@
+---
+/**
+ * COMPLETARE CON UN SUPPLEMENTO ANCORA IN SOSPESO. Lo apre
+ * `apriSupplemento()` (`lib/admin/ordini/supplemento.ts`).
+ *
+ * ⚠️ NON blocca: il supplemento lo paga il CLIENTE (link Stripe) o lo consegna
+ * al banco, quindi non dipende dal ristoratore — bloccare significherebbe
+ * lasciare un ordine consegnato per sempre fra gli attivi. Avverte, offre di
+ * incassarlo subito, e lascia chiudere lo stesso: in quel caso la somma resta
+ * scritta sulla card completata.
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/ordini.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="sup-overlay" titleId="sup-title" width="540px">
+  <p class="rf-sub" id="sup-body"></p>
+  <Fragment slot="foot">
+    <button class="md-btn" type="button" id="sup-anyway"></button>
+    <button class="md-btn md-btn-primary" type="button" id="sup-cash"></button>
+    <button class="md-btn md-btn-primary" type="button" id="sup-card"></button>
+  </Fragment>
+</Modal>

@@ -1,0 +1,29 @@
+---
+/**
+ * IL MODALE DEL RIMBORSO — totale, parziale o di differenza. Lo apre
+ * `apriRimborso()` (`lib/admin/ordini/rimborso.ts`).
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/ordini.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="rf-overlay" title={t("ord.refundTitle")} titleId="rf-title" width="420px">
+  <p class="rf-sub" id="rf-sub"></p>
+  <label class="nc-lab" for="rf-amount">{t("ord.refundAmount")}</label>
+  <div class="rf-inputrow">
+    <span class="rf-euro">€</span>
+    <input id="rf-amount" type="number" inputmode="decimal" min="0" step="0.01" />
+    <button class="btn" type="button" id="rf-all">{t("ord.all")}</button>
+  </div>
+  <p class="rf-msg" id="rf-msg"></p>
+  <Fragment slot="foot">
+    <button class="md-btn" type="button" id="rf-cancel" data-md-close>{t("common.cancel")}</button>
+    <button class="md-btn md-btn-primary" type="button" id="rf-confirm">{t("ord.refund")}</button>
+  </Fragment>
+</Modal>

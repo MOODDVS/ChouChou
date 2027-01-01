@@ -13,26 +13,19 @@ import AdminHead from "../../components/admin/AdminHead.astro";
 import { CLIENT } from "../../config/client";
 import AdminHeader from "../../components/admin/AdminHeader.astro";
 import AdminFooter from "../../components/admin/AdminFooter.astro";
-import Modal from "../../components/admin/Modal.astro";
+import ModaliOrdine from "../../components/admin/modali/ModaliOrdine.astro";
 import { DateTime } from "luxon";
 import { verificaTokenLocale } from "../../lib/admin/adminAuth";
 import { fusoDi } from "../../lib/fuso";
 import { caricaBootAdmin } from "../../lib/admin/adminBoot";
-import { LINGUE_PUBBLICHE } from "../../lib/admin/superAdmin";
-import { opzioniPrefisso } from "../../lib/prefissi";
 import { adminT } from "../../i18n/admin";
 import "../../styles/datepicker.css";
-import "../../styles/select.css";
+import "../../styles/ordini.css";
 
-// Boot admin (cache 60s): lingua admin + lingue pubbliche della regola super.
+// Boot admin (cache 60s): la lingua dell'admin.
 const boot = await caricaBootAdmin();
 const lang = boot.lang;
 const t = adminT(lang);
-// Pillole "Lingua dell'email" del modale ordine = lingue pubbliche ATTIVE,
-// nell'ordine canonico, con etichetta+bandiera da LINGUE_PUBBLICHE.
-const linguePillole = LINGUE_PUBBLICHE.filter((l) => boot.publicLangs.includes(l.code));
-const linguaDefault = boot.publicLangDefault;
-
 export const prerender = false;
 
 // --- SSR (Fase 2): se il cookie di sessione è valido, carichiamo i primi
@@ -382,18 +375,6 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       .row-rientro { padding-left: calc(14px + 0.45rem); }
       .row-ico svg { width: 14px; height: 14px; display: block; }
 
-      /* ---------- l'incasso col QR (26/10/2026) ---------- */
-      .qr-fondo { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(0, 0, 0, 0.6); }
-      .qr-box { width: min(92vw, 380px); padding: 1.4rem 1.2rem 1.1rem; border-radius: 20px; background: var(--c-card); border: 1px solid var(--c-line); display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5); }
-      .qr-tit { font-family: var(--font-title); font-size: 1.15rem; letter-spacing: 0.04em; }
-      .qr-img { width: 100%; max-width: 260px; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; }
-      .qr-img svg { width: 100%; height: 100%; display: block; }
-      .qr-attesa { color: #0c2a30; font-size: 1.5rem; }
-      .qr-tot { font-size: 1.6rem; font-weight: 800; }
-      .qr-stato { font-weight: 700; color: var(--c-muted); }
-      .qr-stato.is-ok { color: var(--c-ok); }
-      .qr-nota { font-size: 0.8rem; line-height: 1.4; color: var(--c-muted); }
-      .qr-chiudi { margin-top: 0.3rem; min-height: 44px; padding: 0 1.4rem; border-radius: 999px; border: 1px solid var(--c-line); background: transparent; color: var(--c-text); font: inherit; font-weight: 700; cursor: pointer; }
       /* ---------- un tavolo, un ticket (26/10/2026) ---------- */
       .grp-lista { display: flex; flex-direction: column; gap: 0.6rem; margin-top: 0.9rem; }
       .grp-ord { border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; }
@@ -433,11 +414,6 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
          piatto invece di ripartire dal bordo della card. Vanno a capo da sole:
          a cedere sono le pastiglie, mai il nome del piatto. */
       .item-vars { display: flex; flex-wrap: wrap; gap: 0.35rem; margin-top: 0.3rem; padding-left: calc(1.7rem + 0.6rem); }
-      .v-chip {
-        font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em;
-        color: var(--c-accent); border: 1px solid var(--c-accent);
-        border-radius: 999px; padding: 0.1rem 0.55rem; white-space: nowrap;
-      }
 
       .order-note { margin-top: 0.9rem; padding: 0.7rem 0.9rem; background: var(--c-card); border-left: 2px solid var(--c-accent); font-size: 0.9rem; }
 
@@ -592,15 +568,6 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       .btn-print:hover { border-color: var(--c-text); background: color-mix(in srgb, var(--c-text) 8%, transparent); }
       .btn-print:disabled { opacity: 0.45; cursor: wait; }
       .btn-print svg { width: 21px; height: 21px; }
-      /* Il modale del ritardo. ⚠️ Quattro colonne e non due: i crediti hanno
-         quattro pacchetti lunghi («+1000», «9,99 €»), qui ci stanno «+10» e
-         un orario — e una griglia a due righe farebbe sembrare le prime due
-         scelte piu' importanti delle altre. */
-      .rit-packs { grid-template-columns: repeat(4, 1fr); }
-      .rit-ora { color: var(--c-muted); font-size: 0.9rem; margin: 0 0 1rem; }
-      .rit-ora b { color: var(--c-text); }
-      .rit-avviso { margin: 1.1rem 0 0; font-size: 0.82rem; color: var(--c-muted); line-height: 1.55; }
-      .rit-avviso b { color: var(--c-text); }
       /* Stato rimborso: il tag in alto (il bottone e' diventato un tondo). */
       .tag-refund {
         border: 1px solid var(--c-accent); color: var(--c-accent);
@@ -648,8 +615,6 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       .diff-bar-due { background: color-mix(in srgb, #f0a24b 14%, transparent); color: #f0b46b; border: 1px solid color-mix(in srgb, #f0a24b 40%, transparent); }
       .diff-bar-paid { background: color-mix(in srgb, #46a860 15%, transparent); color: #7fe0a6; border: 1px solid color-mix(in srgb, #46a860 42%, transparent); }
       .diff-bar-refunded { background: color-mix(in srgb, var(--c-accent) 14%, transparent); color: var(--c-accent); border: 1px solid color-mix(in srgb, var(--c-accent) 48%, transparent); }
-      /* Modale remboursement */
-      /* ---- Nouvelle commande (manuale, link di pagamento) ---- */
       .tag-pending { background: #5d5555; color: #fff; border-radius: 999px; white-space: nowrap; }
       .tag-paid { background: var(--c-ok); color: #fff; border-radius: 999px; white-space: nowrap; }
       /* #101: ticket e suono all'apertura. Discreta: l'ordine e' vero, aspetta solo la cucina. */
@@ -657,308 +622,6 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       .tag-attesa svg { width: 0.95em; height: 0.95em; }
       .btn-resend { flex: 1; border: 1px solid rgba(255, 255, 255, 0.65); color: var(--c-text); white-space: nowrap; }
       .btn-resend:hover { background: var(--c-text); color: var(--c-bg); border-color: var(--c-text); }
-      @media (max-width: 640px) { .nc-add { bottom: calc(1.25rem + 72px); } }
-      /* Guscio, titolo, × e bottoni: classi .md-* in src/styles/modal.css.
-         Qui resta solo cio' che e' proprio del modale ordine. */
-      /* Lo stepper sta FERMO sotto il titolo, come header di secondo livello:
-         al 3° step si deve poter tornare al 1° senza risalire il carrello.
-         Percio' il corpo e' un flex in colonna e la barra sta nel pannello. */
-      /* ⚠️ IL VELO SCURO DEL MODALE, UN VALORE SOLO. Dentro il modale il
-         fondo e' gia' il piu' scuro del tema e non esiste una variabile «piu'
-         scuro di --c-bg»: si usa un'alpha nera, che funziona anche sui clienti
-         con tema chiaro. Lo citano le pillole delle categorie e la lista dei
-         piatti: se un giorno si schiarisce, si schiarisce qui. */
-      #nc-overlay { --nc-fondo: rgba(0, 0, 0, 0.25); }
-      #nc-overlay .md-body { display: flex; flex-direction: column; overflow: hidden; }
-      #nc-overlay .nc-steps { flex: 0 0 auto; }
-      #nc-overlay .nc-panel { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
-      /* «Indietro» a sinistra, il resto a destra (il footer e' flex-end). */
-      #nc-overlay .md-foot #nc-prev { margin-right: auto; }
-      /* Tre quinti al menu, due al carrello: dal menu si SCEGLIE — nomi
-         lunghi, prezzi, formati — ma il carrello non e' solo un elenco, ha le
-         sue righe con quantita', bottoni e cestino. Prima era 1fr 1.15fr,
-         cioe' il carrello piu' largo del menu: i nomi dei piatti andavano a
-         capo mentre accanto restava spazio vuoto. */
-      .nc-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 2.5rem; }
-      /* ⚠️ Lo step «Cliente e pagamento» sta a meta' e meta' — ma SOLO da
-         1024px in su. Il 3/2 serve al primo step, dove a sinistra si SCEGLIE
-         da un menu di nomi lunghi; qui a sinistra ci sono quattro campi e a
-         destra il riepilogo con lingua e pagamento, due cose di peso uguale.
-         ⚠️ La media query non e' un dettaglio: `.nc-panel[data-panel="3"]
-         .nc-grid` e' piu' specifico di `.nc-grid`, quindi senza di essa
-         vincerebbe anche sotto i 1024 e questo step resterebbe a due colonne
-         su tablet verticale mentre gli altri due si impilano. */
-      @media (min-width: 1024px) {
-        .nc-panel[data-panel="3"] .nc-grid { grid-template-columns: 1fr 1fr; }
-      }
-      /* le colonne non devono MAI allargarsi oltre il modale (min-width:auto
-         della grid): senza questo le pillole categorie sfondano il layout */
-      .nc-grid > * { min-width: 0; }
-      /* ⚠️ FINO A 1023px LE COLONNE SI IMPILANO, cioe' anche su un iPad in
-         VERTICALE (768-834). Prima il confine era a 760: il tablet verticale
-         restava a due colonne e ne usciva un menu stretto accanto a un
-         carrello stretto, su uno schermo che in larghezza non ne ha per due.
-         1023 e' la stessa soglia che il motore usa ovunque per «tablet
-         verticale» (vedi ENGINE.md, la scala dei breakpoint). */
-      @media (max-width: 1023px) { .nc-grid { grid-template-columns: 1fr; } }
-      /* Da 1024px in su: dimensione FISSA (80% del viewport). Non si
-         ingrandisce col contenuto: menu e carrello lunghi scorrono dentro, il
-         modale resta 80x80 — altrimenti aggiungendo piatti la scatola cresce
-         sotto le mani. Sotto questa soglia le colonne sono impilate e il
-         modale si comporta come su telefono: una colonna che scorre. */
-      @media (min-width: 1024px) {
-        #nc-overlay .md-box { --md-w: 80vw; height: 80vh; max-height: 80vh; }
-
-        /* ⚠️ IL GUASTO (03/10/2026, visto sull'iPad di un cliente): i piatti
-           del menu NON si riuscivano a scorrere. La colonna di sinistra era
-           `position: sticky; top: 0` per restare in vista mentre il carrello
-           scorreva — ma un elemento sticky e' INCHIODATO: se e' piu' alto del
-           suo contenitore, la sua parte bassa non si raggiunge scorrendo, mai.
-           Su un iPad orizzontale il modale e' alto ~614px e allo step 1 ne
-           restano ~400: con venti piatti, gli ultimi erano irraggiungibili.
-           Su un monitor alto il menu ci stava e il difetto non si vedeva.
-
-           Adesso le DUE COLONNE SCORRONO PER CONTO LORO: il pannello non
-           scorre piu' (e' lui a dare l'altezza), e dentro ogni colonna scorre
-           solo la parte lunga — la lista a sinistra, il carrello a destra —
-           mentre categorie, etichette e totale restano fermi al loro posto.
-           `overscroll-behavior: contain` ferma il gesto dentro la lista
-           invece di passarlo alla pagina sotto quando si arriva in fondo. */
-        .nc-panel[data-panel="1"] { overflow: hidden; }
-        .nc-panel[data-panel="1"] .nc-grid { height: 100%; align-items: stretch; }
-        .nc-panel[data-panel="1"] .nc-grid > div {
-          display: flex; flex-direction: column; min-height: 0;
-        }
-        .nc-panel[data-panel="1"] .nc-items,
-        .nc-panel[data-panel="1"] .nc-cart {
-          flex: 1 1 auto; min-height: 0; max-height: none;
-          overflow-y: auto; overscroll-behavior: contain;
-          -webkit-overflow-scrolling: touch;
-        }
-        /* Il totale non scorre col carrello: e' la riga che si guarda per
-           ultima, deve restare sotto gli occhi. */
-        .nc-panel[data-panel="1"] .nc-total { flex: 0 0 auto; }
-      }
-      /* Wizard multi-step del modale ordine */
-      .nc-steps { display: flex; gap: 0.35rem; margin-bottom: 1.5rem; }
-      .nc-step { flex: 1; text-align: center; min-width: 56px; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-muted); border-bottom: 2px solid var(--c-line); padding: 0.3rem 0 0.7rem; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
-      .nc-step:hover { color: var(--c-text); }
-      .nc-step.is-on { color: var(--c-accent); border-color: var(--c-accent); }
-      .nc-step.done { color: var(--c-text); border-color: var(--c-accent); }
-      .nc-panel { min-height: 300px; }
-      .nc-recap { display: flex; flex-direction: column; margin-bottom: 0.6rem; }
-      .nc-recap-row { display: flex; justify-content: space-between; gap: 1rem; color: var(--c-text); font-size: 0.95rem; padding: 0.4rem 0; border-bottom: 1px solid color-mix(in srgb, var(--c-line) 55%, transparent); }
-      .nc-lab { display: block; font-size: 0.72rem; color: var(--c-muted); letter-spacing: 0.05em; text-transform: uppercase; margin: 0.9rem 0 0.4rem; }
-      .nc-lab:first-child { margin-top: 0; }
-      .nc-row { display: flex; gap: 0.5rem; }
-      /* Typeahead clienti (dropdown suggerimenti sotto i campi nome/cognome) */
-      .nc-ta-anchor { position: relative; }
-      .nc-ta {
-        position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 40;
-        background: color-mix(in srgb, var(--c-card) 84%, var(--c-accent) 16%);
-        border: 1px solid color-mix(in srgb, var(--c-line) 60%, var(--c-accent) 40%);
-        border-radius: 10px;
-        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4); overflow: hidden; max-height: 260px; overflow-y: auto;
-      }
-      .nc-ta-item {
-        display: block; width: 100%; text-align: left; background: transparent; border: none;
-        border-bottom: 1px solid color-mix(in srgb, var(--c-line) 55%, transparent); padding: 0.6rem 0.8rem; cursor: pointer; color: var(--c-text);
-        font-family: var(--font-body);
-      }
-      .nc-ta-item:last-child { border-bottom: none; }
-      .nc-ta-item:hover, .nc-ta-item.is-active { background: color-mix(in srgb, var(--c-accent) 30%, transparent); }
-      .nc-ta-name { font-size: 0.92rem; font-weight: 700; display: block; }
-      .nc-ta-sub { font-size: 0.76rem; color: var(--c-muted); margin-top: 1px; display: block; }
-      /* Piatti preferiti del cliente (i 5 più ordinati) — chip cliccabili */
-      .nc-fav { margin-top: 0.9rem; }
-      .nc-fav-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
-      .nc-fav-chip {
-        display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer;
-        background: var(--c-card); border: 1px solid var(--c-line); color: var(--c-text);
-        border-radius: 999px; padding: 0.35rem 0.7rem; font-family: var(--font-body); font-size: 0.85rem;
-        transition: border-color 0.15s, color 0.15s;
-      }
-      .nc-fav-chip:hover { border-color: var(--c-accent); color: var(--c-accent); }
-      .nc-fav-chip.off { opacity: 0.5; cursor: default; }
-      .nc-fav-q { color: var(--c-muted); font-size: 0.75rem; }
-      .nc-fav-chip:hover .nc-fav-q { color: inherit; }
-      /* Bottone «Svuota» dati cliente (appare dopo la selezione dal dropdown) */
-      .nc-cli-clear {
-        margin-top: 0.6rem; display: inline-flex; align-items: center; gap: 0.4rem;
-        background: transparent; border: 1px solid var(--c-line); color: var(--c-muted);
-        border-radius: 999px; padding: 0.35rem 0.9rem; font-family: var(--font-body); font-size: 0.82rem; cursor: pointer;
-        transition: border-color 0.15s, color 0.15s;
-      }
-      .nc-cli-clear:hover { border-color: var(--c-red); color: #ff6b6b; }
-      .nc-tel { display: flex; gap: 0.5rem; }
-      .nc-tel .nc-in { margin-bottom: 0.55rem; }
-      .nc-tel-prefix { flex: 0 0 104px; cursor: pointer; }
-      .nc-tel input.nc-in { flex: 1; min-width: 0; }
-      /* ⚠️ Il fondo scuro dei campi NON si scrive qui: arriva da
-         `styles/field.css`, che lo da' ai campi di ogni modale. Qui restano
-         solo le misure proprie di questo modulo. */
-      .nc-in {
-        width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--c-line);
-        color: var(--c-text); padding: 0.55rem 0.7rem; font-size: 0.9rem; border-radius: 8px;
-        font-family: var(--font-body); margin-bottom: 0.55rem;
-      }
-      .nc-in:focus { outline: none; border-color: var(--c-accent); }
-      .nc-in::placeholder { color: #8f8781; }
-      .nc-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
-      /* ⚠️ Un velo NERO, non un colore del tema. Con `--c-input` le pillole
-         erano piu' chiare del modale e sembravano campi da riempire; con
-         `transparent` sparivano nel fondo. Qui il fondo e' quello del modale
-         SCURITO di un quarto: l'alpha funziona su qualunque tema del cliente
-         (non esiste una variabile «piu' scuro di --c-bg»), e la sola pillola
-         piena resta quella accesa. */
-      .nc-pill {
-        background: var(--nc-fondo); border: 1px solid var(--c-line); color: var(--c-muted);
-        font-family: var(--font-body); font-size: 0.95rem; padding: 0.6rem 1.25rem;
-        border-radius: 999px; cursor: pointer;
-        transition: background 0.15s, color 0.15s, border-color 0.15s;
-      }
-      .nc-pill:hover { border-color: var(--c-accent); color: var(--c-text); }
-      .nc-pill.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
-      .nc-slots { display: flex; gap: 0.35rem; flex-wrap: wrap; }
-      .nc-svcs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
-      .nc-dates { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
-      .nc-pay { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.2rem 0 0.5rem; }
-      /* Icona sopra, etichetta piccola sotto, tutto centrato: in riga il
-         marchio Stripe (che e' largo) mandava «Link di pagamento» su due righe
-         e i tre bottoni non si somigliavano piu'. Impilati sono tutti uguali. */
-      .nc-pay button {
-        flex: 1 1 120px; display: inline-flex; flex-direction: column;
-        align-items: center; justify-content: center; gap: 0.5rem;
-        min-height: 76px; padding: 0.8rem 0.5rem; border-radius: 10px; cursor: pointer;
-        /* Font del CORPO e peso normale: il titolo (Quicksand) qui e'
-           caricato solo in 700, quindi «non in grassetto» si ottiene
-           cambiando famiglia, non peso. */
-        font-family: var(--font-body); font-weight: 400; font-size: 0.72rem; letter-spacing: 0.02em;
-        text-align: center; line-height: 1.25;
-        background: var(--c-card); border: 1px solid var(--c-line); color: var(--c-text);
-        transition: border-color 0.15s, color 0.15s;
-      }
-      .nc-pay button svg { height: 18px; width: auto; max-width: 100%; flex: none; }
-      /* Il marchio Stripe e' una scritta, non un simbolo: alla stessa altezza
-         degli altri due sembrerebbe il doppio piu grande. */
-      .nc-pay-link svg { height: 13px; }
-      .nc-pay button:hover { border-color: var(--c-accent); color: var(--c-accent); }
-      .nc-pay button:disabled { opacity: 0.6; cursor: wait; }
-      /* Metodo di pagamento SELEZIONATO */
-      .nc-pay-btn.is-on { border-color: var(--c-accent); color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 12%, transparent); }
-      /* Più aria tra le sezioni (carrello / lingua / pagamento) */
-      #nc-lang-block { margin-top: 1.4rem; }
-      #nc-pay-lab { display: block; margin-top: 1.4rem; }
-      .nc-more { border-color: var(--c-accent); color: var(--c-accent); }
-      .nc-slots .nc-pill { padding: 0.5rem 1rem; font-size: 0.9rem; }
-      .nc-slots-empty { color: var(--c-muted); font-size: 0.85rem; }
-      .nc-cats {
-        display: flex; gap: 0.35rem; overflow-x: auto; flex-wrap: nowrap;
-        margin-bottom: 0.55rem; padding-bottom: 0.35rem;
-        scrollbar-width: thin; scrollbar-color: var(--c-line) transparent;
-      }
-      .nc-cats::-webkit-scrollbar { height: 5px; }
-      .nc-cats::-webkit-scrollbar-thumb { background: var(--c-line); border-radius: 999px; }
-      .nc-cats .nc-pill { flex: 0 0 auto; white-space: nowrap; }
-      .nc-items { max-height: 320px; overflow-y: auto; background: var(--nc-fondo); border: 1px solid var(--c-line); border-radius: 8px; }
-      /* min-height: tutte le righe alte uguale, con o senza il bottone «+»
-         (26px) e con o senza prezzo. Il padding da solo non basta: la riga
-         col bottone e' piu alta di quella di solo testo. */
-      .nc-item { display: flex; align-items: center; gap: 0.6rem; min-height: 3.3rem; padding: 0.85rem 0.8rem; border-bottom: 1px solid var(--c-line); font-size: 0.88rem; }
-      .nc-item:last-child { border-bottom: none; }
-      .nc-item .n { flex: 1; min-width: 0; }
-      .nc-item .p { color: var(--c-muted); white-space: nowrap; }
-      /* Piatto con formati: il nome fa da testata (niente prezzo, niente +) e
-         ogni formato ha la sua riga rientrata. Si sceglie dalla lista, senza
-         un modale in mezzo. */
-      .nc-item-head { border-bottom: none; font-weight: 700; }
-      /* Piatto finito in QUESTO punto: si vede ma non si aggiunge. Sparire
-         sarebbe peggio — il ristoratore lo cercherebbe credendolo un guasto. */
-      .nc-item.is-off .n, .nc-item.is-off .p { opacity: 0.45; }
-      .nc-soldout { flex: none; display: inline-flex; align-items: center; margin-left: 0.5rem; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-ko-chiaro); border: 1px solid rgba(237,28,36,0.5); border-radius: 999px; padding: 0.1rem 0.5rem; }
-      .nc-item-var { padding-left: 1.6rem; border-bottom: none; }
-      /* Dopo l'ULTIMA variante la linea torna piena: separa il piatto dal
-         successivo. (Stessa specificita della regola dopo: conta l'ordine.) */
-      .nc-item-var + .nc-item { border-top: 1px solid var(--c-line); }
-      /* Fra DUE varianti la linea e' rientrata: parte dove parte il
-         triangolino e finisce dove finisce il cerchio del «+», non da bordo
-         a bordo della lista. Le varianti restano un blocco solo. */
-      .nc-item-var + .nc-item-var { border-top: none; position: relative; }
-      .nc-item-var + .nc-item-var::before { content: ""; position: absolute; top: 0; left: 1.6rem; right: 0.8rem; border-top: 1px solid var(--c-line); }
-      .nc-item-var .n { color: var(--c-text); font-weight: 700; font-size: 0.84rem; letter-spacing: 0.02em; }
-      /* Triangolino corallo: e' il marcatore a dire «questa e' una variante»,
-         cosi l'etichetta resta bianca e leggibile come il resto della lista. */
-      .nc-item-var .n::before { content: ""; display: inline-block; vertical-align: middle; width: 0; height: 0; margin-right: 0.5rem; position: relative; top: -1px; border-left: 6px solid var(--c-accent); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
-      /* Pieno, non contornato: e' il bottone che si preme di continuo mentre
-         si compone l'ordine, spesso col dito e guardando il cliente — deve
-         essere il punto piu' acceso della riga. Al passaggio del mouse si
-         scurisce (`--c-hover`), come tutti gli altri bottoni pieni. */
-      .nc-plus {
-        width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--c-accent);
-        background: var(--c-accent); color: var(--c-bg); font-size: 1rem; line-height: 1;
-        cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-        transition: background 0.15s, border-color 0.15s;
-      }
-      .nc-plus:hover { background: var(--c-hover, var(--c-accent)); border-color: var(--c-hover, var(--c-accent)); }
-      .nc-cart { min-height: 44px; display: flex; flex-direction: column; gap: 1rem; }
-      .nc-cart-empty { color: var(--c-muted); font-size: 0.85rem; padding: 0.4rem 0; }
-      .nc-cline { border-bottom: 1px solid var(--c-line); padding-bottom: 1rem; }
-      .nc-cline-top {
-        display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem;
-        font-weight: 700; margin-bottom: 0.5rem; color: var(--c-text); font-size: 0.95rem;
-      }
-      /* A cedere e' il nome, mai il prezzo: la pastiglia va a capo con lui. */
-      .nc-cline-nome { min-width: 0; }
-      .nc-cline-nome .v-chip { vertical-align: 1px; }
-      .nc-cline-prezzo { flex: 0 0 auto; white-space: nowrap; }
-      .nc-recap-row .v-chip { vertical-align: 1px; }
-      .nc-cline-controls { display: flex; align-items: center; gap: 0.5rem; }
-      .nc-cline-controls button {
-        width: 30px; height: 30px; border: 1px solid var(--c-line); background: transparent;
-        color: var(--c-text); cursor: pointer; font-size: 1.1rem; border-radius: 8px;
-        transition: border-color 0.2s ease;
-      }
-      .nc-cline-controls button:hover { border-color: var(--c-accent); }
-      .nc-cline-qty { min-width: 22px; text-align: center; color: var(--c-text); font-weight: 700; }
-      .nc-cline-remove {
-        margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
-        background: rgba(237, 28, 36, 0.25) !important; border: 1px solid rgba(237, 28, 36, 0.35) !important;
-        color: var(--c-text) !important; border-radius: 8px;
-        transition: background 0.2s ease, border-color 0.2s ease;
-      }
-      .nc-cline-remove:hover { background: rgba(237, 28, 36, 0.55) !important; border-color: var(--c-ko) !important; }
-      .nc-cline-remove svg {
-        width: 14px; height: 14px; fill: none; stroke: currentColor;
-        stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
-      }
-      .nc-total { display: flex; justify-content: space-between; align-items: center; margin-top: 0.7rem; font-size: 1rem; }
-      .nc-total b { color: var(--c-accent); font-family: var(--font-title); font-size: 1.3rem; letter-spacing: 0.04em; }
-      .nc-mod-recap { margin-top: 0.9rem; border: 1px solid var(--c-line); border-radius: 12px; padding: 0.75rem 0.9rem; background: var(--nc-fondo); }
-      .nc-mod-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-accent); font-weight: 700; margin-bottom: 0.5rem; }
-      .nc-mod-line { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; color: var(--c-text); padding: 0.22rem 0; }
-      .nc-mod-line .nc-mod-k { color: var(--c-muted); }
-      .nc-mod-line.add { color: #2e9e5b; font-weight: 600; }
-      .nc-mod-line.rem { color: #d9534f; font-weight: 600; }
-      .nc-mod-none { color: var(--c-muted); font-size: 0.9rem; }
-      /* Il toast e' quello condiviso (styles/toast.css). Qui serve solo che
-         stia SOPRA il modale del rimborso, mentre la finestra e' ancora
-         aperta: e' la variante `is-sopra`. Prima era un componente a parte
-         (.nc-toast) per quella sola differenza di posizione. */
-      /* Rimborso: guscio, campi e bottoni sono i condivisi. Qui resta solo la
-         riga «€ [importo] [Tutto]», che e' l'unica cosa propria del modale.
-         Spariti anche i 1000 di z-index: il guscio sta a 400 come ogni altro
-         modale, e il toast a 2000 resta sopra — com'e' giusto, perche'
-         annuncia l'esito del rimborso mentre la finestra e' ancora aperta. */
-      .rf-sub { color: var(--c-muted); font-size: 0.9rem; margin: 0 0 1.1rem; }
-      .rf-inputrow { display: flex; align-items: center; gap: 0.5rem; }
-      .rf-euro { color: var(--c-muted); font-size: 1.2rem; }
-      /* L'importo non prende tutta la riga: e' un numero corto, e accanto
-         deve starci «Tutto». */
-      #rf-amount { flex: 0 1 170px; font-size: 1.15rem; }
-      .rf-msg { min-height: 1.1rem; font-size: 0.85rem; margin: 0.9rem 0 0; color: var(--c-ko-chiaro); }
-      .rf-msg.ok { color: var(--c-ok); }
-      .rf-msg:empty { display: none; }
-
       /* --- Sezione terminati/annullati --- */
       .done-title {
         font-family: var(--font-title);
@@ -973,8 +636,6 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
 
       @media (max-width: 640px) {
         .head-row { margin-bottom: 1.1rem; flex-direction: column; align-items: stretch; position: relative; }
-        /* Step del modale: più piccoli e troncati con ellissi se non stanno in riga */
-        .nc-step { font-size: 0.62rem; letter-spacing: 0.02em; min-width: 0; padding: 0.3rem 0.2rem 0.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         /* Conteggio ordini in alto a destra */
         .count { position: absolute; top: 0.4rem; right: 0; margin: 0; text-align: right; font-size: 0.8rem; max-width: 55%; line-height: 1.3; }
         .prep { width: 100%; align-items: stretch; gap: 0.4rem; }
@@ -1130,167 +791,12 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       <AdminFooter />
     </div>
 
-    <!-- Modale Remboursement -->
-    <Modal id="rf-overlay" title={t("ord.refundTitle")} titleId="rf-title" width="420px">
-      <p class="rf-sub" id="rf-sub"></p>
-      <label class="nc-lab" for="rf-amount">{t("ord.refundAmount")}</label>
-      <div class="rf-inputrow">
-        <span class="rf-euro">€</span>
-        <input id="rf-amount" type="number" inputmode="decimal" min="0" step="0.01" />
-        <button class="btn" type="button" id="rf-all">{t("ord.all")}</button>
-      </div>
-      <p class="rf-msg" id="rf-msg"></p>
-      <Fragment slot="foot">
-        <button class="md-btn" type="button" id="rf-cancel" data-md-close>{t("common.cancel")}</button>
-        <button class="md-btn md-btn-primary" type="button" id="rf-confirm">{t("ord.refund")}</button>
-      </Fragment>
-    </Modal>
-
-    {/* Completare con un supplemento ancora in sospeso.
-        ⚠️ NON blocca: il supplemento lo paga il CLIENTE (link Stripe) o lo
-        consegna al banco, quindi non dipende dal ristoratore — bloccare
-        significherebbe lasciare un ordine consegnato per sempre fra gli
-        attivi. Avverte, offre di incassarlo subito, e lascia chiudere lo
-        stesso: in quel caso la somma resta scritta sulla card completata. */}
-    <Modal id="sup-overlay" titleId="sup-title" width="440px">
-      <p class="rf-sub" id="sup-body"></p>
-      <Fragment slot="foot">
-        <button class="md-btn" type="button" id="sup-anyway"></button>
-        <button class="md-btn md-btn-primary" type="button" id="sup-cash"></button>
-        <button class="md-btn md-btn-primary" type="button" id="sup-card"></button>
-      </Fragment>
-    </Modal>
-
-    {/* Ritardare il ritiro, e dirlo al cliente.
-        ⚠️ I riquadri sono gli STESSI dei crediti della newsletter
-        (`styles/packs.css`): la stessa domanda — «quale di questi quattro?» —
-        non deve avere due vestiti in due pagine.
-        ⚠️ Ogni riquadro mostra L'ORA CHE RISULTA, non solo i minuti: e' quella
-        che il cliente leggera' nell'email, ed e' l'unica cosa che il
-        ristoratore deve poter confrontare con l'orologio della cucina. */}
-    <Modal id="rit-overlay" title={t("ord.delayTitle")} titleId="rit-title" width="460px">
-      <p class="rit-ora" id="rit-sub"></p>
-      <div class="c-packs rit-packs" id="rit-scelte"></div>
-      <p class="rit-avviso" id="rit-avviso"></p>
-      <Fragment slot="foot">
-        <span class="m-err" id="rit-msg"></span>
-        <button class="md-btn" type="button" data-md-close>{t("common.cancel")}</button>
-        <button class="md-btn md-btn-primary" type="button" id="rit-ok" disabled></button>
-      </Fragment>
-    </Modal>
-
-    <!-- Nouvelle commande (manuale con link di pagamento) -->
-    <button class="fab-add fab-pill" id="nc-add" type="button" style="display:none"><span class="fab-plus">+</span>{t("ord.order")}</button>
-    <Modal id="nc-overlay" title={t("ord.newOrder")} titleId="nc-title" width="960px">
-      {/* Stepper: Prodotti → Ritiro → Cliente → Pagamento */}
-      <div class="nc-steps" id="nc-steps">
-          <span class="nc-step is-on" data-s="1">{t("ord.step1")}</span>
-          <span class="nc-step" data-s="2">{t("ord.step2")}</span>
-          <span class="nc-step" data-s="3">{t("ord.step3")}</span>
-        </div>
-
-        {/* STEP 1 — Prodotti (menu + carrello) */}
-        <div class="nc-panel" data-panel="1">
-          {/* ⚠️ Niente titoletti «Menu» e «Carrello»: le due colonne si
-              riconoscono da sole — a sinistra le categorie e i piatti col
-              bottone «+», a destra le righe con le quantita' e il totale in
-              fondo. Due etichette che dicono cio' che si vede rubano una riga
-              di altezza allo scorrimento dei piatti, che e' la cosa scarsa. */}
-          <div class="nc-grid">
-            <div>
-              <div class="nc-cats" id="nc-cats"></div>
-              <div class="nc-items" id="nc-items"></div>
-            </div>
-            <div>
-              <div class="nc-cart" id="nc-cart"><div class="nc-cart-empty">{t("ord.cartEmpty")}</div></div>
-              <div class="nc-total"><span>{t("ord.total")}</span><b id="nc-total">0,00 €</b></div>
-            </div>
-          </div>
-        </div>
-
-        {/* STEP 2 — Ritiro (servizio + orario + nota) */}
-        <div class="nc-panel" data-panel="2" hidden>
-          <span class="nc-lab">{t("ord.date")}</span>
-          <div class="nc-dates" id="nc-dates">
-            <button type="button" class="nc-pill is-on" data-date="today">{t("ord.today")}</button>
-            <button type="button" class="nc-pill" data-date="tomorrow">{t("ord.tomorrow")}</button>
-            <button type="button" class="nc-pill nc-date-pick" id="nc-date-pick" data-date="pick">{t("ord.otherDate")}</button>
-          </div>
-          <span class="nc-lab">{t("ord.pickupTime")}</span>
-          <div class="nc-svcs" id="nc-svcs"></div>
-          <div class="nc-slots" id="nc-slots"><span class="nc-slots-empty">{t("sup.loading")}</span></div>
-          <span class="nc-lab">{t("ord.note")}</span>
-          <textarea class="nc-in" id="nc-note" rows="3"></textarea>
-        </div>
-
-        {/* STEP 3 — Cliente + Pagamento (due colonne) */}
-        <div class="nc-panel" data-panel="3" hidden>
-          <div class="nc-grid">
-            <div>
-              <span class="nc-lab">{t("ord.client")}</span>
-              {/* Form dedicato: l'autofill del browser (nome→email/tel) riempie
-                  QUESTI campi, non la ricerca dietro il modale. */}
-              <form id="nc-cli-form" autocomplete="off" novalidate>
-                <div class="nc-row nc-ta-anchor">
-                  <input type="text" class="nc-in" id="nc-prenom" autocomplete="off" placeholder={t("ord.firstNameReq")} />
-                  <input type="text" class="nc-in" id="nc-nom" autocomplete="off" placeholder={t("ord.lastNameReq")} />
-                  {/* Suggerimenti clienti già esistenti (digitando nome/cognome) */}
-                  <div class="nc-ta" id="nc-ta" style="display:none" role="listbox"></div>
-                </div>
-                <input type="email" class="nc-in" id="nc-email" autocomplete="off" placeholder={t("ord.emailReq")} />
-                <div class="nc-tel">
-                  <select class="nc-in nc-tel-prefix brand-select" id="nc-tel-prefix" aria-label="Prefisso" set:html={opzioniPrefisso(CLIENT.paese)}></select>
-                  <input type="tel" class="nc-in" id="nc-tel" autocomplete="off" placeholder={t("ord.phoneReq")} />
-                </div>
-              </form>
-              {/* Svuota i dati del cliente selezionato */}
-              <button type="button" class="nc-cli-clear" id="nc-cli-clear" style="display:none">{t("ord.clearClient")}</button>
-              {/* 5 piatti più ordinati dal cliente selezionato (da riproporre) */}
-              <div class="nc-fav" id="nc-fav" hidden></div>
-            </div>
-            <div>
-              <span class="nc-lab">{t("ord.cart")}</span>
-              <div class="nc-recap" id="nc-recap"></div>
-              <div class="nc-total"><span>{t("ord.total")}</span><b id="nc-total-2">0,00 €</b></div>
-              <div class="nc-mod-recap" id="nc-mod-recap" hidden></div>
-              {/* Lingua dell'email: SEMPRE visibile, sopra il pagamento */}
-              <div id="nc-lang-block">
-                <span class="nc-lab">{t("ord.emailLang")}</span>
-                <div class="nc-pills" id="nc-langs" data-default={linguaDefault}>
-                  {linguePillole.map((l) => (
-                    <button type="button" class={"nc-pill" + (l.code === linguaDefault ? " is-on" : "")} data-lang={l.code}>{l.label}</button>
-                  ))}
-                </div>
-              </div>
-              <span class="nc-lab" id="nc-pay-lab">{t("ord.payLabel")}</span>
-              <div class="nc-pay">
-                <button type="button" class="nc-pay-btn" id="nc-cash" data-pay="cash">{t("ord.payCash")}</button>
-                <button type="button" class="nc-pay-btn" id="nc-card" data-pay="card">{t("ord.payCard")}</button>
-                <button
-                  type="button"
-                  class="nc-pay-btn nc-pay-link"
-                  id="nc-link"
-                  data-pay="link"
-                  data-off={pagaOnline ? undefined : "1"}
-                  style={pagaOnline ? undefined : "display:none"}
-                >{t("ord.payLinkShort")}</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-      {/* Navigazione: Indietro a sinistra, Avanti/Conferma a destra. */}
-      <Fragment slot="foot">
-        <button type="button" class="md-btn" id="nc-prev">{t("mk.prev")}</button>
-        <button type="button" class="md-btn" id="nc-cancel" data-md-close>{t("common.cancel")}</button>
-        <button type="button" class="md-btn md-btn-primary" id="nc-next">{t("mk.next")}</button>
-        {/* Conferma: compare al 3° step dopo la scelta del metodo */}
-        <button type="button" class="md-btn md-btn-primary" id="nc-send" style="display:none">{t("ord.createSend")}</button>
-      </Fragment>
-    </Modal>
+    <button class="fab-add fab-pill" id="nc-add" type="button" hidden><span class="fab-plus">+</span>{t("ord.order")}</button>
+    {/* I modali degli ordini: componenti indipendenti (M12). */}
+    <ModaliOrdine lang={lang} pagaOnline={pagaOnline} />
     <!-- `is-sopra` non si scrive piu' qui: lo decide `lib/admin/toast.ts`
          guardando se c'e' una finestra aperta. -->
-    <div class="toast" id="nc-toast"></div>
+    <div class="toast" id="toast"></div>
 
     <AdminNav current="orders" />
 
@@ -1300,16 +806,14 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
     <script>
       import { esc } from "../../lib/esc";
       import { supabaseBrowser } from "../../lib/supabaseBrowser";
-      import { ICONA_MATITA, ICONA_STAMPA, ICONA_MONETE, ICONA_CARTA, ICONA_CESTINO, ICONA_OROLOGIO, ICONA_QR } from "../../lib/iconeSala";
-      import { mostraToast } from "../../lib/admin/toast";
+      import { ICONA_MATITA, ICONA_STAMPA, ICONA_MONETE, ICONA_CARTA, ICONA_CESTINO, ICONA_OROLOGIO, ICONA_QR, ICONA_STRIPE } from "../../lib/iconeSala";
+      import { avvisa } from "../../lib/admin/toast";
       import { collegaLogout } from "../../lib/admin/logout";
-      import { telefonoCompleto, collegaPrefissoTel, separaPrefisso } from "../../lib/prefissi";
       /* ⚠️ `ordiniRegole` non importa NIENTE: per questo si puo' portare nel
          browser. Il servizio lo decide una regola sola, condivisa con il
          server — scritta due volte, le due meta' si allontanano. */
       import { alTavolo, aConsegna, chiaviTicket, provenienzaOrdine, type Provenienza } from "../../lib/ordiniRegole";
       import { indirizzoDaRiga, rigaIndirizzo, linkMappa } from "../../lib/consegnaRegole";
-      import { adminT, ADMIN_LOCALE, type AdminLang } from "../../i18n/adminClient";
       /* ⚠️ I conti dei soldi NON si riscrivono qui: la colonna della Accueil,
          le statistiche e la mail del mattino contano la stessa giornata, e
          quando le copie della regola sono divergute un ordine rimborsato
@@ -1318,99 +822,17 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
         incassato, righeIncassate, restaDaIncassare, daServire, fatti,
         piattiVeri, notaCliente, rimborsabile,
       } from "../../lib/admin/ordiniConti";
-      import { importoDa } from "../../lib/soldi";
       import { iconaValuta, valutaDelMotore } from "../../lib/valuta";
       /* ⚠️ La stessa regola della stampa automatica, non una copia: il bottone
          della ristampa deve comparire ESATTAMENTE dove un ticket ha senso. */
       import { daStampare } from "../../lib/stampaRegole";
-      /* ⚠️ L'elenco dei ritardi NON si riscrive qui: il server rifiuta tutto
-         quello che non e' in questa lista, e due liste divergenti vorrebbero
-         dire un bottone che esiste e una rotta che lo rifiuta. */
-      import { RITARDI_MIN } from "../../lib/ordiniRegole";
-      import { leggiVariantiDb, etichettaVariante, prezzoEffettivo } from "../../lib/pricing";
-      import { metodoCambiabile, METODI_CASSA_SCELTA } from "../../lib/ordiniRegole";
-
-      const LANG = (document.documentElement.lang || "fr") as AdminLang;
-      const tr = adminT(LANG);
-      const LOC = ADMIN_LOCALE[LANG] ?? "fr-BE";
-
-      type Item = {
-        id: string;
-        /** Stringa completa «Margherita — 33 cm (Sans gluten)»: c'e' SEMPRE, anche sugli ordini vecchi. */
-        name: string;
-        /** Pezzi separati: solo dagli ordini fatti dopo il 10/09/2026. */
-        base_name?: string;
-        variant_label?: string;
-        /** Chiave del formato scelto, quando il piatto ne ha. */
-        variant?: string;
-        qty: number;
-        price_cents: number;
-        notes: string;
-      };
-      type Order = {
-        id: string;
-        status: string;
-        pickup_time: string;
-        customer_name: string;
-        customer_email: string;
-        customer_phone: string | null;
-        items: Item[];
-        total_cents: number;
-        lang: string | null;
-        created_at: string;
-        refunded_cents?: number;
-        stripe_session_id?: string | null;
-        supplement_due_cents?: number;
-        refund_due_cents?: number;
-        supplement_paid_at?: string | null;
-        payment_method?: string | null;
-        /** #29 — 'web' (dal sito) o 'manual' (creato dall'admin): il nastro. */
-        source?: string | null;
-        /** #90 — chi l'ha preso (palmare): il filtro «Palmare». */
-        taken_by_id?: string | null;
-        taken_by_name?: string | null;
-        /** #82 — da asporto ('pickup', o assente) oppure al tavolo ('table'). */
-        service?: string | null;
-        /** Come si chiamava QUEL tavolo quel giorno: e’ cio’ che si dice a voce. */
-        table_label?: string | null;
-        reservation_id?: string | null;
-        /** #84 — dove portarla (jsonb), solo se `service = 'delivery'`. */
-        delivery_address?: unknown;
-        /** #85 — quanto e' costata la consegna (gia' dentro `total_cents`). */
-        delivery_fee_cents?: number | null;
-        /** #86 — la mancia lasciata pagando online (gia' dentro `total_cents`). */
-        tip_cents?: number | null;
-        /** #89 — «pronto» segnato prima dell'incasso (cliente gia' chiamato). */
-        ready_at?: string | null;
-        /** #101 — l'ordine per un altro giorno aspetta l'apertura per il
-         *  ticket e il suono. Nel futuro = ancora in attesa. */
-        announce_at?: string | null;
-        /** Quanto la seduta del tavolo ha gia' pagato a pezzi dal palmare
-         *  (`table_payments`, 26/10/2026): lo stesso numero su ogni ordine
-         *  del tavolo. */
-        parziale_cents?: number;
-      };
-
-      // Accetta anche null/undefined: un ordine creato dall'admin puo' non
-      // avere email (il modale chiede nome + telefono, non l'indirizzo), e
-      // `null.replace` faceva morire TUTTO il disegno della lista.
-      /** I soldi scritti: la riga sta in `lib/soldi.ts`, una per tutto il
-       *  pannello. Era la stessa funzione in cinque pagine. */
-      const euro = (cents: number): string => importoDa(cents, LOC);
-      // Fuso del ristorante, esposto dall'header (data-tz)
-      const TZ_LOCALE = (document.querySelector(".ah-header") as HTMLElement | null)?.dataset.tz || "Europe/Brussels";
-      // Chiave-giorno (YYYY-MM-DD) di un istante ISO, nel fuso del ristorante.
-      function dayKeyBrussels(iso: string): string {
-        return new Date(iso).toLocaleDateString("en-CA", { timeZone: TZ_LOCALE });
-      }
-      // Ora HH:MM di un istante ISO, nel fuso di Bruxelles.
-      function oraBrussels(iso: string): string {
-        return new Date(iso).toLocaleTimeString(LOC, {
-          timeZone: TZ_LOCALE,
-          hour: "2-digit",
-          minute: "2-digit",
-        });
-      }
+      /* I dati, le azioni e i modali degli ordini (1/1/2027, roadmap M12).
+         Qui restano la lista, le card e i conti della sala. */
+      import { dayKeyBrussels, euro, fmtGiorno as fmtGiornoBtn, isoOggi, LOC, oraBrussels, tr, TZ_LOCALE } from "../../lib/admin/ordini/dati";
+      import type { Item, Order } from "../../lib/admin/ordini/tipi";
+      import { incassaSupplemento as incassaSupplementoOrdine } from "../../lib/admin/ordini/azioni";
+      import { apriNuovoOrdine, apriQrIncasso, apriRimborso, apriRitardo, apriSupplemento, modificaOrdine, quandoOrdiniCambiano } from "../../lib/admin/ordini/modali";
+      import { creaDatepicker } from "../../lib/admin/datepicker";
 
       /* La ristampa del ticket: acceso il 14/10/2026 insieme alla rotta
          `/api/admin/print`. ⚠️ Resta una costante e non una configurazione:
@@ -1451,12 +873,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
       const ICON_REFUND = iconaValuta(valutaDelMotore());
       const ICON_COINS = ICONA_MONETE;
       const ICON_CARD = ICONA_CARTA;
-      const ICON_STRIPE = `<svg viewBox="0 145 512 228" aria-hidden="true"><g fill="currentColor"><path d="M512.02,259.566c0-36.41-17.636-65.14-51.344-65.14c-33.85,0-54.331,28.73-54.331,64.856c0,42.811,24.179,64.429,58.882,64.429c16.925,0,29.726-3.84,39.397-9.245V286.02c-9.672,4.836-20.765,7.823-34.846,7.823c-13.796,0-26.028-4.836-27.592-21.619h69.549C511.736,270.375,512.02,262.979,512.02,259.566z M441.76,246.054c0-16.072,9.814-22.757,18.774-22.757c8.676,0,17.921,6.685,17.921,22.757H441.76z"/><path d="M351.445,194.426c-13.938,0-22.899,6.542-27.877,11.094l-1.849-8.818h-31.29v165.838l35.557-7.538l0.142-40.25c5.12,3.698,12.658,8.96,25.174,8.96c25.459,0,48.642-20.481,48.642-65.567C399.803,216.898,376.335,194.426,351.445,194.426z M342.911,292.421c-8.392,0-13.369-2.987-16.783-6.685l-0.142-52.767c3.698-4.125,8.818-6.969,16.925-6.969c12.943,0,21.903,14.507,21.903,33.139C364.815,278.198,355.996,292.421,342.911,292.421z"/><polygon points="241.503,186.034 277.202,178.354 277.202,149.482 241.503,157.02"/><rect x="241.503" y="196.843" width="35.699" height="124.449"/><path d="M203.244,207.368l-2.276-10.525h-30.721v124.449h35.557v-84.341c8.391-10.952,22.614-8.96,27.023-7.396v-32.712C228.276,195.137,211.635,192.008,203.244,207.368z"/><path d="M132.13,165.98l-34.704,7.396L97.284,287.3c0,21.05,15.787,36.553,36.837,36.553c11.663,0,20.196-2.134,24.89-4.694v-28.872c-4.551,1.849-27.023,8.391-27.023-12.658v-50.491h27.023v-30.294h-27.023L132.13,165.98z"/><path d="M35.984,232.969c0-5.547,4.551-7.68,12.089-7.68c10.809,0,24.463,3.271,35.273,9.103v-33.424c-11.805-4.693-23.468-6.542-35.273-6.542C19.201,194.426,0,209.502,0,234.676c0,39.255,54.047,32.997,54.047,49.922c0,6.543-5.689,8.676-13.654,8.676c-11.805,0-26.881-4.836-38.828-11.378v33.85c13.227,5.689,26.597,8.107,38.828,8.107c29.583,0,49.922-14.65,49.922-40.108C90.173,241.361,35.984,248.899,35.984,232.969z"/></g></svg>`;
-
-      // Icone metodo pagamento (step 3): stesse delle card ordini.
-      document.getElementById("nc-cash")?.insertAdjacentHTML("afterbegin", ICON_COINS);
-      document.getElementById("nc-card")?.insertAdjacentHTML("afterbegin", ICON_CARD);
-      document.getElementById("nc-link")?.insertAdjacentHTML("afterbegin", ICON_STRIPE);
+      const ICON_STRIPE = ICONA_STRIPE;
 
       // Ricerca: filtra su nome/email/tel in TUTTI gli ordini caricati (7 giorni)
       let ricerca = "";
@@ -2165,10 +1582,6 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
         let ordini: Order[] = [];
         let ordiniGiorno: Order[] = []; // ordini del giorno passato consultato
         let giornoView = "";            // "" = oggi (live); altrimenti YYYY-MM-DD
-        const fmtGiornoBtn = (iso: string): string => {
-          const [y, m, d] = iso.split("-").map(Number);
-          return new Date(y, m - 1, d).toLocaleDateString(LOC, { weekday: "short", day: "2-digit", month: "2-digit" });
-        };
         // Conferma "Annuler" in 2 tocchi
         /* ⚠️ Lo STATO guida il disegno, non il contrario: qui c'e' l'ordine
            che sta chiedendo «incassato come?», e `cardHTML` ne tiene conto.
@@ -2405,179 +1818,38 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
         // gli ordini si prendono anche per giorni a venire (ritiro programmato),
         // quindi il ristoratore deve poterli consultare in anticipo. L'API filtra
         // per intervallo di date, non le importa da che parte sta oggi.
-        const MESI_DPV = Array.from({ length: 12 }, (_, i) => new Date(2021, i, 1).toLocaleDateString(LOC, { month: "long" }));
-        const DOW_DPV = Array.from({ length: 7 }, (_, i) => new Date(2021, 2, 1 + i).toLocaleDateString(LOC, { weekday: "narrow" }));
-        let dpvAnno = 0, dpvMese = 0;
-        const dpvClosedSet = new Set<string>();  // giorni di chiusura (grigi, ma consultabili)
-        const dpvMesiFetch = new Set<string>();  // mesi già interrogati (chiusure)
-        const dpvOrderDays = new Set<string>();  // giorni con ordini (pallino verde)
-        const dpvOrdFetch = new Set<string>();   // mesi già interrogati (ordini)
-        async function caricaOrdiniMese(anno: number, mese: number) {
-          const k = `${anno}-${String(mese + 1).padStart(2, "0")}`;
-          if (dpvOrdFetch.has(k)) return;
-          dpvOrdFetch.add(k);
-          try {
-            const r = await fetch(`/api/admin/orders?month=${k}`, { headers });
-            if (!r.ok) return;
-            const j = (await r.json()) as { days?: string[] };
-            (j.days ?? []).forEach((d) => dpvOrderDays.add(d));
-            dpvRender();
-          } catch { /* rete assente */ }
-        }
-        async function caricaChiusiV(anno: number, mese: number) {
-          const k = `${anno}-${String(mese + 1).padStart(2, "0")}`;
-          if (dpvMesiFetch.has(k)) return;
-          dpvMesiFetch.add(k);
-          try {
-            const r = await fetch("/api/admin/slots?month=" + k, { headers });
-            if (!r.ok) return;
-            const j = (await r.json()) as { closed?: string[] };
-            (j.closed ?? []).forEach((d) => dpvClosedSet.add(d));
-            dpvRender();
-          } catch { /* rete assente: nessun giorno segnato */ }
-        }
-        const dpvPanel = document.createElement("div");
-        dpvPanel.className = "dp-panel";
-        dpvPanel.style.display = "none";
-        document.body.appendChild(dpvPanel);
-        const isoDpv = (y: number, m: number, g: number): string => `${y}-${String(m + 1).padStart(2, "0")}-${String(g).padStart(2, "0")}`;
-        function dpvRender() {
-          const oggi = dayKeyBrussels(new Date().toISOString());
-          const sel = giornoView || oggi;
-          const offset = (new Date(dpvAnno, dpvMese, 1).getDay() + 6) % 7;
-          const nGiorni = new Date(dpvAnno, dpvMese + 1, 0).getDate();
-          let celle = "";
-          for (let i = 0; i < offset; i++) celle += '<span class="dp-cell dp-vuota"></span>';
-          for (let g = 1; g <= nGiorni; g++) {
-            const iso = isoDpv(dpvAnno, dpvMese, g);
-            const chiuso = dpvClosedSet.has(iso); // chiusura: grigio ma cliccabile
-            const cls = ["dp-cell"];
-            if (chiuso) cls.push("dp-off");
-            if (iso === oggi) cls.push("dp-today");
-            if (iso === sel) cls.push("dp-sel");
-            const punto = dpvOrderDays.has(iso) ? '<span class="dp-dot"></span>' : "";
-            celle += `<button type="button" class="${cls.join(" ")}" data-iso="${iso}">${g}${punto}</button>`;
-          }
-          dpvPanel.innerHTML = `
-            <div class="dp-head">
-              <button type="button" class="dp-nav" data-nav="-1">‹</button>
-              <span class="dp-title">${MESI_DPV[dpvMese]} ${dpvAnno}</span>
-              <button type="button" class="dp-nav" data-nav="1">›</button>
-            </div>
-            <div class="dp-dow">${DOW_DPV.map((g) => `<span>${g}</span>`).join("")}</div>
-            <div class="dp-grid">${celle}</div>`;
-        }
-        function dpvApri() {
-          const base = giornoView || dayKeyBrussels(new Date().toISOString());
-          dpvAnno = Number(base.slice(0, 4));
-          dpvMese = Number(base.slice(5, 7)) - 1;
-          dpvRender();
-          void caricaChiusiV(dpvAnno, dpvMese);
-          void caricaOrdiniMese(dpvAnno, dpvMese);
-          dpvPanel.style.display = "block";
-          const r = (dateBtn as HTMLElement).getBoundingClientRect();
-          const pw = dpvPanel.offsetWidth || 308;
-          const ph = dpvPanel.offsetHeight || 360;
-          dpvPanel.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - pw - 8))}px`;
-          dpvPanel.style.top = `${Math.max(8, Math.min(r.bottom + 6, window.innerHeight - ph - 8))}px`;
-        }
-        function dpvChiudi() { dpvPanel.style.display = "none"; }
+        const dpv = creaDatepicker({
+          loc: LOC, dow: tr("res.dowInitials").split(","), oggi: isoOggi,
+          parole: { chiuso: tr("ord.closed") },
+          // Chiusure (spente, ma consultabili) e giorni con ordini (pallino).
+          mese: async (chiave) => {
+            const leggi = async <T,>(url: string): Promise<T | null> => {
+              try { const r = await fetch(url, { headers }); return r.ok ? ((await r.json()) as T) : null; } catch { return null; }
+            };
+            const [chiusi, conOrdini] = await Promise.all([
+              leggi<{ closed?: string[] }>(`/api/admin/slots?month=${chiave}`),
+              leggi<{ days?: string[] }>(`/api/admin/orders?month=${chiave}`),
+            ]);
+            return { closed: chiusi?.closed ?? [], full: [], busy: conOrdini?.days ?? [], taux: {} };
+          },
+        });
         dateBtn?.addEventListener("click", (e) => {
           e.stopPropagation();
-          if (dpvPanel.style.display === "none") dpvApri(); else dpvChiudi();
+          if (dpv.aperto()) { dpv.chiudi(); return; }
+          dateBtn.dataset.iso = giornoView || isoOggi();
+          dpv.apri(dateBtn as unknown as HTMLInputElement, true);
         });
-        dpvPanel.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const t = e.target as HTMLElement;
-          if (t.classList.contains("dp-nav")) {
-            dpvMese += Number(t.dataset.nav);
-            if (dpvMese < 0) { dpvMese = 11; dpvAnno--; }
-            if (dpvMese > 11) { dpvMese = 0; dpvAnno++; }
-            dpvRender();
-            void caricaChiusiV(dpvAnno, dpvMese);
-            void caricaOrdiniMese(dpvAnno, dpvMese);
-            return;
-          }
-          if (t.classList.contains("dp-cell") && t.dataset.iso) {
-            const iso = t.dataset.iso;
-            dpvChiudi();
-            if (iso === dayKeyBrussels(new Date().toISOString())) tornaOggi();
-            else void caricaGiorno(iso);
-          }
+        dateBtn?.addEventListener("change", () => {
+          const iso = dateBtn.dataset.iso ?? isoOggi();
+          if (iso === isoOggi()) tornaOggi();
+          else void caricaGiorno(iso);
         });
-        document.addEventListener("click", (e) => {
-          if (dpvPanel.style.display !== "none" && !dpvPanel.contains(e.target as Node) && e.target !== dateBtn && !(dateBtn && dateBtn.contains(e.target as Node))) dpvChiudi();
-        });
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape") dpvChiudi(); });
         aggiornaGiornoBtn();
 
-        /* Dichiara incassato al banco il supplemento di un ordine. ⚠️ Sta
-           dicendo che del denaro e' entrato, e il motore ci crede: non c'e'
-           nessun incasso Stripe a confermarlo. Per questo il metodo e'
-           obbligatorio, e il server rifiuta se non c'era niente da incassare
-           (due tocchi ravvicinati non incassano due volte). */
-        /* Il modale «il cliente deve ancora X». Tre vie: incassalo adesso in
-           contanti o con la carta, oppure chiudi lo stesso — e in quel caso la
-           somma resta sulla card completata, perche' sparire sarebbe il modo
-           piu' rapido di dimenticarsela. */
-        const supOverlay = document.getElementById("sup-overlay") as HTMLDivElement;
-        const supTitle = document.getElementById("sup-title") as HTMLElement;
-        const supBody = document.getElementById("sup-body") as HTMLElement;
-        const supCash = document.getElementById("sup-cash") as HTMLButtonElement;
-        const supCard = document.getElementById("sup-card") as HTMLButtonElement;
-        const supAnyway = document.getElementById("sup-anyway") as HTMLButtonElement;
-        let supId = "";
-        function apriSupplemento(id: string, importo: number) {
-          supId = id;
-          supTitle.textContent = tr("ord.supTitle").replace("{x}", euro(importo));
-          supBody.textContent = tr("ord.supBody");
-          supCash.textContent = tr("ord.payCash");
-          supCard.textContent = tr("ord.payCard");
-          supAnyway.textContent = tr("ord.supAnyway");
-          supCash.disabled = false;
-          supCard.disabled = false;
-          supOverlay.hidden = false;
-        }
-        supOverlay.querySelectorAll("[data-md-close]").forEach((el) =>
-          el.addEventListener("click", () => { supOverlay.hidden = true; }),
-        );
-        for (const [b2, metodo] of [[supCash, "cash"], [supCard, "card"]] as [HTMLButtonElement, string][]) {
-          b2.addEventListener("click", async () => {
-            await incassaSupplemento(supId, metodo, b2);
-            supOverlay.hidden = true;
-          });
-        }
-        // ⚠️ Chiudere lo stesso NON incassa niente: l'ordine diventa completato
-        // e il supplemento resta dovuto, scritto sulla card.
-        supAnyway.addEventListener("click", () => {
-          supOverlay.hidden = true;
-          const b3 = document.querySelector<HTMLButtonElement>(`.card[data-id="${supId}"] button[data-act="done"]`);
-          if (b3) cambiaStato(supId, "done", b3);
-        });
-        async function incassaSupplemento(id: string, metodo: string, btn: HTMLButtonElement) {
+        /** Il supplemento incassato dalla card: l'azione e' quella del modale. */
+        async function incassaSupplemento(id: string, metodo: "cash" | "card", btn: HTMLButtonElement) {
           btn.disabled = true;
-          try {
-            const r = await fetch("/api/admin/orders", {
-              method: "PATCH",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ id, supplement: metodo }),
-            });
-            const j = (await r.json()) as { error?: string };
-            if (!r.ok) throw new Error(j.error || tr("ord.errShort"));
-            for (const lista of [ordini, ordiniGiorno]) {
-              const ord = lista.find((o) => o.id === id);
-              if (!ord) continue;
-              ord.supplement_due_cents = 0;
-              ord.supplement_paid_at = new Date().toISOString();
-            }
-            ncToast(tr("ord.orderPaid"));
-            render();
-            firmaOrdini = "";
-            void carica(true);
-          } catch (e2) {
-            ncToast(e2 instanceof Error ? e2.message : tr("ord.errShort"), true);
-            btn.disabled = false;
-          }
+          if (!(await incassaSupplementoOrdine(id, metodo))) btn.disabled = false;
         }
         async function cambiaStato(id: string, status: string, btn: HTMLButtonElement, payment?: string) {
           const card = btn.closest(".card");
@@ -2777,152 +2049,27 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
           if (giornoView) void caricaGiorno(giornoView);
         }
 
-        /* L'INCASSO COL QR (26/10/2026): il QR del pagamento Stripe del tavolo
-           in un modale; il cliente lo inquadra col telefono. Il webhook segna
-           pagati gli ordini; qui si guarda la lista ogni 3 secondi e, quando
-           non sono piu' da incassare, il modale dice «Paiement reçu» e si
-           chiude. Chiuso a mano, il pagamento resta valido (30 minuti). */
-        async function apriQr(ids: string[]) {
-          if (!ids.length) return;
-          const fondo = document.createElement("div");
-          fondo.className = "qr-fondo";
-          fondo.innerHTML = `<div class="qr-box" role="dialog" aria-modal="true">
-              <p class="qr-tit">${esc(tr("ord.qrTitle"))}</p>
-              <div class="qr-img" id="qr-img"><span class="qr-attesa">…</span></div>
-              <p class="qr-tot" id="qr-tot"></p>
-              <p class="qr-stato" id="qr-stato">${esc(tr("ord.qrWait"))}</p>
-              <p class="qr-nota">${esc(tr("ord.qrHint"))}</p>
-              <button type="button" class="qr-chiudi" id="qr-chiudi">${esc(tr("ord.qrClose"))}</button>
-            </div>`;
-          document.body.appendChild(fondo);
-          let giro = 0;
-          const chiudi = () => { window.clearInterval(giro); fondo.remove(); };
-          fondo.addEventListener("click", (e) => { if (e.target === fondo) chiudi(); });
-          fondo.querySelector("#qr-chiudi")?.addEventListener("click", chiudi);
-          try {
-            const r = await fetch("/api/admin/qr-incasso", {
-              method: "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ ids }),
-            });
-            const j = (await r.json().catch(() => ({}))) as { error?: string; svg?: string; totale_cents?: number };
-            if (!r.ok || !j.svg) {
-              chiudi();
-              ncToast(j.error || tr("ord.errShort"), true, 5000);
-              return;
-            }
-            const img = fondo.querySelector("#qr-img");
-            if (img) img.innerHTML = j.svg;
-            const tot = fondo.querySelector("#qr-tot");
-            if (tot) tot.textContent = euro(Number(j.totale_cents) || 0);
-          } catch {
-            chiudi();
-            ncToast(tr("err.network"), true, 5000);
-            return;
-          }
-          // ⚠️ Audit 3/11/2026: la lista si ridisegna SOLO se e' cambiata (la
-          // firma resta), e con la scheda nascosta non si chiede niente. Prima
-          // ogni 3 secondi si rileggeva e ridisegnava tutta la lista.
-          giro = window.setInterval(async () => {
-            if (!document.body.contains(fondo)) { window.clearInterval(giro); return; }
-            if (document.visibilityState !== "visible") return;
-            await carica(true);
-            const ancora = ids.some((id) => {
-              const o = ordini.find((x) => x.id === id);
-              return o && o.status === "pending" && o.payment_method === "onsite";
-            });
-            if (!ancora) {
-              window.clearInterval(giro);
-              const st = fondo.querySelector("#qr-stato");
-              if (st) { st.textContent = `✓ ${tr("ord.qrPaid")}`; st.classList.add("is-ok"); }
-              window.setTimeout(chiudi, 2500);
-            }
-          }, 4000);
-        }
-
-        /* ---------- RITARDARE UN ORDINE ----------
-           ⚠️ L'ora nuova la calcola il SERVER e la rende indietro: qui si
-           mostra solo una previsione. Contarla nel browser e rimetterla nella
-           card vorrebbe dire due orologi — e quello che conta e' il suo. */
-        const ritOverlay = document.getElementById("rit-overlay") as HTMLDivElement;
-        const ritSub = document.getElementById("rit-sub") as HTMLParagraphElement;
-        const ritScelte = document.getElementById("rit-scelte") as HTMLDivElement;
-        const ritAvviso = document.getElementById("rit-avviso") as HTMLParagraphElement;
-        const ritMsg = document.getElementById("rit-msg") as HTMLSpanElement;
-        const ritOk = document.getElementById("rit-ok") as HTMLButtonElement;
-        let ritId = "";
-        let ritMin = 0;
-        let ritConMail = false;
-
-        /** L'ora che risulta, nel fuso del ristorante. */
-        function oraPiu(iso: string, min: number): string {
-          return oraBrussels(new Date(new Date(iso).getTime() + min * 60000).toISOString());
-        }
-        function ritTesto(chiave: string, h: string): string {
-          return tr(chiave).replace("{h}", h);
-        }
-        function ritSegna(min: number) {
-          ritMin = min;
-          const ord = ordini.find((o) => o.id === ritId);
-          if (!ord) return;
-          const h = oraPiu(ord.pickup_time, min);
-          ritScelte.querySelectorAll<HTMLButtonElement>(".c-pack").forEach((b) => {
-            b.classList.toggle("is-on", Number(b.dataset.min) === min);
-          });
-          ritAvviso.innerHTML = ritConMail
-            ? ritTesto("ord.delayWillMail", `<b>${h}</b>`)
-            : `<b>${tr("ord.delayNoMail")}</b>`;
-          ritOk.textContent = ritTesto(ritConMail ? "ord.delayConfirm" : "ord.delayConfirmNoMail", h);
-          ritOk.disabled = false;
-        }
-        function apriRitardo(id: string) {
-          const ord = ordini.find((o) => o.id === id);
-          if (!ord) return;
-          ritId = id;
-          ritMin = 0;
-          ritConMail = Boolean(String(ord.customer_email ?? "").trim());
-          ritMsg.textContent = "";
-          ritSub.innerHTML = `${tr("ord.delayPlanned")} <b>${esc(oraBrussels(ord.pickup_time))}</b> &nbsp;·&nbsp; ${esc(ord.customer_name)}`;
-          ritScelte.innerHTML = RITARDI_MIN.map((m) =>
-            `<button type="button" class="c-pack" data-min="${m}"><span class="c-pack-n">+${m}</span><span class="c-pack-p">${esc(oraPiu(ord.pickup_time, m))}</span></button>`,
-          ).join("");
-          ritAvviso.innerHTML = "";
-          ritOk.textContent = tr("ord.delayTitle");
-          ritOk.disabled = true;
-          ritOverlay.hidden = false;
-        }
-        function chiudiRitardo() { ritOverlay.hidden = true; }
-        ritOverlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", chiudiRitardo));
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !ritOverlay.hidden) chiudiRitardo(); });
-        ritScelte.addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest<HTMLButtonElement>(".c-pack");
-          if (b) ritSegna(Number(b.dataset.min));
-        });
-
-        ritOk.addEventListener("click", async () => {
-          if (!ritMin) return;
-          ritOk.disabled = true;
-          ritMsg.textContent = "";
-          try {
-            const r = await fetch("/api/admin/order-delay", {
-              method: "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ id: ritId, minuti: ritMin }),
-            });
-            const j = (await r.json().catch(() => ({}))) as { error?: string; pickup_time?: string };
-            if (!r.ok || !j.pickup_time) { ritMsg.textContent = j.error || tr("err.update"); ritOk.disabled = false; return; }
-            // ⚠️ Si riscrive l'ora DEL SERVER, non quella prevista qui: se
-            // qualcun altro l'aveva gia' spostata, la card deve dire la sua.
-            const ord = ordini.find((o) => o.id === ritId);
-            if (ord) ord.pickup_time = j.pickup_time;
-            chiudiRitardo();
+        /* Il supplemento dovuto, dalla card: primo tocco «come?», secondo si
+           incassa. ⚠️ Lo usano TUTTE E DUE le griglie (1/1/2027): la barra si
+           vede anche sugli ordini completati, ma li' nessuno ascoltava e
+           toccarla non faceva niente. */
+        function toccoSupplemento(btn: HTMLButtonElement, id: string): boolean {
+          const atto = btn.dataset.act;
+          if (atto === "incassadiff") {
+            resetConfirm();
+            incDiffId = id;
             render();
-            ncToast(ritTesto(ritConMail ? "ord.delayOk" : "ord.delayOkNoMail", oraBrussels(j.pickup_time)));
-          } catch {
-            ritMsg.textContent = tr("err.network");
-            ritOk.disabled = false;
+            confirmTimer = window.setTimeout(resetConfirm, 6000);
+            return true;
           }
-        });
+          if (atto === "sup-cash" || atto === "sup-card") {
+            incDiffId = null;
+            if (confirmTimer) clearTimeout(confirmTimer);
+            void incassaSupplemento(id, atto === "sup-cash" ? "cash" : "card", btn);
+            return true;
+          }
+          return false;
+        }
 
         gridEl.addEventListener("click", (e) => {
           const btn = (e.target as HTMLElement).closest<HTMLButtonElement>("button[data-act]");
@@ -2951,7 +2098,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
             incassaId = null;
             incassaGrp = null;
             if (confirmTimer) clearTimeout(confirmTimer);
-            void apriQr((btn.dataset.ids ?? "").split(",").filter(Boolean));
+            apriQrIncasso((btn.dataset.ids ?? "").split(",").filter(Boolean));
             render();
             return;
           }
@@ -2968,7 +2115,8 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
           }
 
           if (btn.dataset.act === "ritardo") {
-            apriRitardo(id);
+            const ord = ordini.find((o) => o.id === id);
+            if (ord) apriRitardo(ord);
             return;
           }
           // «Pronto» su un ordine ancora da incassare: avvisa il cliente e
@@ -2988,14 +2136,14 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
             const ord = ordini.find((o) => o.id === id);
             const daRendere = Math.max(0, Math.round(Number(ord?.refund_due_cents ?? 0)));
             if (daRendere > 0) {
-              apriRimborsoCon(id, daRendere, true);
+              apriRimborso({ id, importo: daRendere, differenza: true });
               return;
             }
             // E se c'e' ancora qualcosa da INCASSARE, si chiede. Qui pero' si
             // puo' chiudere lo stesso: quei soldi non dipendono dal ristoratore.
             const daIncassare = Math.max(0, Math.round(Number(ord?.supplement_due_cents ?? 0)));
             if (daIncassare > 0) {
-              apriSupplemento(id, daIncassare);
+              apriSupplemento({ id, importo: daIncassare });
               return;
             }
             cambiaStato(id, "done", btn);
@@ -3005,19 +2153,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
           // davvero (ed entra nelle statistiche), e resta in lavorazione
           // finche' non viene consegnato. Sono due gesti e due bottoni.
           // La barra «Incassare»: primo tocco apre contanti/carta.
-          if (btn.dataset.act === "incassadiff") {
-            resetConfirm();
-            incDiffId = id;
-            render();
-            confirmTimer = window.setTimeout(resetConfirm, 6000);
-            return;
-          }
-          if (btn.dataset.act === "sup-cash" || btn.dataset.act === "sup-card") {
-            incDiffId = null;
-            if (confirmTimer) clearTimeout(confirmTimer);
-            void incassaSupplemento(id, btn.dataset.act === "sup-cash" ? "cash" : "card", btn);
-            return;
-          }
+          if (toccoSupplemento(btn, id)) return;
           // Primo tocco: si apre la domanda. Secondo tocco: si incassa col
           // metodo scelto. Dopo sei secondi si richiude da sola — un bottone
           // «Contanti» rimasto aperto sulla card sbagliata e' peggio di niente.
@@ -3037,7 +2173,7 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
           }
           if (btn.dataset.act === "edit") {
             const ord = ordini.find((o) => o.id === id);
-            if (ord) void apriNcEdit(ord);
+            if (ord) modificaOrdine(ord);
             return;
           }
           if (btn.dataset.act === "resend") {
@@ -3094,103 +2230,13 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
             ristampaTicket(btn.dataset.id ?? "");
             return;
           }
+          if (toccoSupplemento(btn, btn.dataset.id ?? "")) return;
           if (btn.dataset.act === "refund") {
-            apriRimborso(btn);
+            apriRimborso({ id: btn.dataset.id ?? "", importo: Math.round(Number(btn.dataset.residuo ?? "0")) });
             return;
           }
           if (btn.dataset.act === "rollback") {
             cambiaStato(btn.dataset.id ?? "", "paid", btn);
-          }
-        });
-
-        // ---- Modale Remboursement (rimborso Stripe, totale o parziale) ----
-        const rfOverlay = document.getElementById("rf-overlay") as HTMLDivElement;
-        const rfSub = document.getElementById("rf-sub") as HTMLParagraphElement;
-        const rfAmount = document.getElementById("rf-amount") as HTMLInputElement;
-        const rfMsg = document.getElementById("rf-msg") as HTMLParagraphElement;
-        const rfConfirm = document.getElementById("rf-confirm") as HTMLButtonElement;
-        const rfAll = document.getElementById("rf-all") as HTMLButtonElement;
-        let rfId = "";
-        let rfResiduo = 0;
-        /* ⚠️ Due rimborsi diversi dallo stesso modale. Quello normale rende
-           quello che vuoi, fino al residuo. Quello di DIFFERENZA salda un
-           debito che il motore ha gia' calcolato (una modifica al ribasso su
-           un ordine pagato online) e deve partire con `difference: true`:
-           senza, il server non azzera `refund_due_cents` e il bottone
-           «Rimborsa» resta li' per sempre, su soldi gia' usciti. */
-        let rfDiff = false;
-
-        function apriRimborso(btn: HTMLButtonElement) {
-          apriRimborsoCon(btn.dataset.id ?? "", Math.max(0, Math.round(Number(btn.dataset.residuo ?? "0"))), false);
-        }
-        function apriRimborsoCon(id: string, importo: number, differenza: boolean) {
-          rfId = id;
-          rfDiff = differenza;
-          rfResiduo = Math.max(0, Math.round(importo));
-          rfMsg.textContent = "";
-          rfMsg.classList.remove("ok");
-          rfSub.textContent = `${tr("ord.refundable")} : ${euro(rfResiduo)}`;
-          rfAmount.value = (rfResiduo / 100).toFixed(2);
-          rfAmount.max = (rfResiduo / 100).toFixed(2);
-          rfConfirm.disabled = false;
-          rfOverlay.hidden = false;
-          rfAmount.focus();
-          rfAmount.select();
-        }
-        function chiudiRimborso() {
-          rfOverlay.hidden = true;
-        }
-        // Chiusura: le ancore del guscio condiviso (sfondo, ×, Annulla).
-        rfOverlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", chiudiRimborso));
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !rfOverlay.hidden) chiudiRimborso(); });
-        rfAll.addEventListener("click", () => {
-          rfAmount.value = (rfResiduo / 100).toFixed(2);
-        });
-
-        rfConfirm.addEventListener("click", async () => {
-          const euros = Number(String(rfAmount.value).replace(",", "."));
-          const cents = Math.round(euros * 100);
-          if (!Number.isFinite(cents) || cents <= 0) {
-            rfMsg.classList.remove("ok");
-            rfMsg.textContent = tr("ord.invalidAmount");
-            return;
-          }
-          if (cents > rfResiduo) {
-            rfMsg.classList.remove("ok");
-            rfMsg.textContent = `${tr("ord.maximum")} : ${euro(rfResiduo)}.`;
-            return;
-          }
-          rfConfirm.disabled = true;
-          rfMsg.classList.remove("ok");
-          rfMsg.textContent = tr("ord.refunding");
-          try {
-            const r = await fetch("/api/admin/refund", {
-              method: "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ id: rfId, amount_cents: cents, ...(rfDiff ? { difference: true } : {}) }),
-            });
-            const j = await r.json().catch(() => ({}) as any);
-            if (!r.ok) {
-              rfMsg.classList.remove("ok");
-              rfMsg.textContent = j.error || tr("ord.refundFailed");
-              rfConfirm.disabled = false;
-              return;
-            }
-            const ord = ordini.find((o) => o.id === rfId);
-            if (ord) {
-              ord.refunded_cents = Number(j.refunded_cents ?? (ord.refunded_cents ?? 0) + (rfDiff ? 0 : cents));
-              // Debito saldato: il bottone «Rimborsa» deve sparire subito,
-              // senza aspettare il prossimo giro del server.
-              if (rfDiff) ord.refund_due_cents = Math.max(0, (ord.refund_due_cents ?? 0) - cents);
-            }
-            rfMsg.classList.add("ok");
-            rfMsg.textContent = `${tr("ord.refunded")} : ${euro(Number(j.amount ?? cents))} ✓`;
-            render();
-            setTimeout(chiudiRimborso, 1200);
-          } catch {
-            rfMsg.classList.remove("ok");
-            rfMsg.textContent = tr("common.netErr");
-            rfConfirm.disabled = false;
           }
         });
 
@@ -3328,15 +2374,22 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
         }
         setInterval(aggiornaAure, 30_000);
 
-        // ---- Nouvelle commande MANUALE (link di pagamento Stripe via email) ----
-        const ncOverlay = document.getElementById("nc-overlay") as HTMLDivElement;
-        const ncToastEl = document.getElementById("nc-toast") as HTMLDivElement;
         // ⚠️ `ms` esiste perche' un messaggio si legge in tempi diversi: tre
         // secondi e mezzo bastano per «salvato», non per una frase che chiede
         // di andare a controllare i webhook di Stripe.
         function ncToast(msg: string, err = false, ms = 3500) {
-          mostraToast(ncToastEl, msg, { errore: err, durata: ms });
+          avvisa(msg, { errore: err, durata: ms });
         }
+
+        // Dopo ogni modale salvato: si rilegge e si ridisegna SEMPRE (la firma
+        // azzerata), anche il giorno consultato col calendario.
+        quandoOrdiniCambiano(async () => {
+          resetConfirm();
+          firmaOrdini = "";
+          await carica(true);
+          if (giornoView) await caricaGiorno(giornoView);
+        });
+        (document.getElementById("nc-add") as HTMLButtonElement).addEventListener("click", apriNuovoOrdine);
 
         /* ═════════ IL CONTO APERTO: una scheda per tavolo ═════════
            (conto-aperto.md) I conti da validare e aperti, dal tablet. Un blocco
@@ -3605,1024 +2658,6 @@ const ssrOrdersJson = ssrOrders ? JSON.stringify(ssrOrders).replace(/</g, "\\u00
             // la pagina Ordini funziona esattamente come prima.
           }
         })();
-        type VoceMenu = {
-          id: string; name: string; category: string; price_cents: number;
-          available: boolean; orderable?: boolean;
-          /** Esaurito IN QUESTO PUNTO: l'API lo rende gia' sovrapposto. */
-          sold_out?: boolean;
-          discount_type?: string | null; discount_value?: number | null;
-          variants?: unknown;
-        };
-        let ncMenu: VoceMenu[] = [];
-        /** Riga di carrello. La CHIAVE e' `id|variante`: due formati dello stesso
-         *  piatto sono due righe distinte, altrimenti la seconda sovrascrive la prima.
-         *  `price` e' gia' risolto (variante + sconto): il resto del codice non
-         *  deve piu' sapere se la riga ha un formato o no. */
-        type RigaCart = { voce: VoceMenu; qty: number; variant?: string; label?: string; price: number };
-        const ncCart = new Map<string, RigaCart>();
-        const ncKey = (id: string, variant?: string) => (variant ? `${id}|${variant}` : id);
-        // Testo piatto: serve come CHIAVE (riepilogo, confronto delle modifiche)
-        // e per i posti dove l'HTML non si puo' mettere.
-        const ncNome = (r: RigaCart) => (r.label ? `${r.voce.name} — ${r.label}` : r.voce.name);
-        // Da mostrare: nome + PASTIGLIA corallo, la stessa `.v-chip` della card
-        // ordine. Il trattino non c'e' piu': la variante si riconosce dal
-        // colore, come ovunque nell'admin.
-        const ncNomeHTML = (r: RigaCart) =>
-          esc(r.voce.name) + (r.label ? ` <span class="v-chip">${esc(r.label)}</span>` : "");
-        /** Formati ORDINABILI di un piatto (esclude spenti ed esauriti). */
-        function ncVarianti(v: VoceMenu) {
-          return leggiVariantiDb(v.variants).filter((x) => x.orderable && !x.sold_out);
-        }
-        /** Il piatto e' ordinabile ADESSO, in questo punto?
-         *
-         *  ⚠️ Due modi di essere finito, e vanno guardati tutti e due: il
-         *  piatto segnato esaurito, e il piatto che ha formati ma nessuno
-         *  ancora disponibile. Nel secondo caso `ncAggiungi` mandava una riga
-         *  senza formato e il server la rifiutava con un 409 alla fine, dopo
-         *  aver composto tutto l'ordine. */
-        function ncFinito(v: VoceMenu): boolean {
-          if (v.sold_out === true) return true;
-          const tutti = leggiVariantiDb(v.variants).filter((x) => x.orderable);
-          return tutti.length > 0 && ncVarianti(v).length === 0;
-        }
-        /** Aggiunge (o incrementa) una riga. Unico punto che scrive nel carrello. */
-        function ncAggiungi(voce: VoceMenu, variantKey?: string) {
-          // ⚠️ Il controllo sta QUI e non solo nella lista: al carrello si
-          // arriva anche dalle pastiglie «piatti preferiti» del cliente, che
-          // ripropongono quello che ha ordinato l'ultima volta — e l'ultima
-          // volta la burrata c'era. Senza questa riga il rifiuto arrivava dal
-          // server a ordine finito. (La MODIFICA di un ordine gia' esistente
-          // non passa di qui: ricostruisce il carrello scrivendoci dentro, e
-          // deve poterlo fare anche con un piatto finito stasera.)
-          if (ncFinito(voce)) {
-            ncToast(`${voce.name} — ${tr("menu.soldOut")}`, true);
-            return;
-          }
-          const disp = ncVarianti(voce);
-          // Piatto CON formati e nessuna chiave (preferito vecchio, senza
-          // variante salvata): si prende il primo disponibile invece di mandare
-          // una riga senza formato, che il server rifiuterebbe con un 409.
-          const va = disp.length ? (disp.find((x) => x.key === variantKey) ?? disp[0]) : undefined;
-          const label = va ? etichettaVariante(va, LANG) : undefined;
-          const price = va
-            ? prezzoEffettivo(va.price_cents, voce.discount_type as never, voce.discount_value ?? null)
-            : ncPrezzo(voce);
-          const k = ncKey(voce.id, va?.key);
-          const cur = ncCart.get(k);
-          ncCart.set(k, { voce, qty: (cur?.qty ?? 0) + 1, variant: va?.key, label, price });
-        }
-        // Lingua email dell'ordine: parte dalla predefinita della regola (data-default),
-// e può cambiare solo tra le lingue pubbliche ATTIVE (pillole renderizzate SSR).
-const NC_LANG_DEFAULT = (document.getElementById("nc-langs") as HTMLElement | null)?.dataset.default || "fr";
-let ncLang: string = NC_LANG_DEFAULT;
-        // Metodo di pagamento scelto (vuoto finché non si clicca un pulsante).
-        let ncPayment: "" | "cash" | "card" | "link" = "";
-        // Modifica: id dell'ordine in corso di modifica ("" = creazione nuova) e suo stato.
-        let ncEditId = "";
-        let ncOrig: { items: Map<string, number>; date: string; slot: string; total: number; cliente: string; pay: string } | null = null;
-        let ncEditStatus = "";
-        let ncSlot = "";
-        // Slot separati per servizio (Midi/Soir): si sceglie il servizio, poi l'ora.
-        let ncLunch: string[] = [];
-        let ncDinner: string[] = [];
-        let ncSvc: "lunch" | "dinner" = "lunch";
-        let ncSlotsEstesi = false;
-        // Data del ritiro (ISO YYYY-MM-DD, fuso del ristorante). Default: oggi.
-        let ncDate = "";
-        function ncSlotsCorrente(): string[] {
-          return ncSvc === "dinner" ? ncDinner : ncLunch;
-        }
-        function ncRenderSvcs() {
-          const box = document.getElementById("nc-svcs") as HTMLDivElement;
-          // ⚠️ Le etichette Pranzo/Cena si mostrano SOLO con due fasce.
-          //
-          // Con la «giornata continua» il motore tiene l'unica fascia nelle
-          // colonne `lunch_*` — anche quando quella fascia e' 17:00-23:00.
-          // Stampandola comunque, il modale diceva «PRANZO» sopra una fila di
-          // orari di sera. E con una fascia sola non c'e' niente da scegliere:
-          // la pastiglia non era un comando, era una didascalia sbagliata.
-          //
-          // La regola esisteva gia' nel sito pubblico (`SlotPicker.tsx`,
-          // `spezzato`); qui non era mai arrivata. Due implementazioni della
-          // stessa idea, una sola corretta — il solito doppione.
-          const spezzato = ncLunch.length > 0 && ncDinner.length > 0;
-          if (!spezzato) { box.innerHTML = ""; return; }
-          box.innerHTML =
-            `<button type="button" class="nc-pill${ncSvc === "lunch" ? " is-on" : ""}" data-svc="lunch">${tr("ord.svcLunch")}</button>` +
-            `<button type="button" class="nc-pill${ncSvc === "dinner" ? " is-on" : ""}" data-svc="dinner">${tr("ord.svcDinner")}</button>`;
-        }
-        function ncRenderSlots() {
-          const slotsBox = document.getElementById("nc-slots") as HTMLDivElement;
-          const slots = ncSlotsCorrente();
-          if (!slots.length) {
-            slotsBox.innerHTML = `<span class="nc-slots-empty">${tr("ord.noSlotsToday")}</span>`;
-            return;
-          }
-          const LIM = 17; // ~3 righe; l'ultima cella è la pillola "+N"
-          const visibili = ncSlotsEstesi ? slots : slots.slice(0, LIM);
-          slotsBox.innerHTML =
-            visibili
-              .map((sl) => `<button type="button" class="nc-pill${sl === ncSlot ? " is-on" : ""}" data-slot="${sl}">${sl}</button>`)
-              .join("") +
-            (slots.length > LIM
-              ? `<button type="button" class="nc-pill nc-more" data-more="1">${ncSlotsEstesi ? tr("ord.less") : `+${slots.length - LIM}`}</button>`
-              : "");
-        }
-        // Stesso calcolo di lib/pricing.ts (il server ricalcola comunque dal DB)
-        function ncPrezzo(v: VoceMenu): number {
-          const val = Math.round(Number(v.discount_value ?? 0));
-          if (!v.discount_type || val <= 0) return v.price_cents;
-          if (v.discount_type === "fixed") return Math.min(v.price_cents, val);
-          if (v.discount_type === "percent") return Math.max(0, Math.round(v.price_cents * (1 - Math.min(val, 100) / 100)));
-          return v.price_cents;
-        }
-        let ncCat = "";
-        function ncRenderCats() {
-          const catte: string[] = [];
-          for (const v of ncMenu) if (!catte.includes(v.category)) catte.push(v.category);
-          if (!ncCat && catte.length) ncCat = catte[0];
-          (document.getElementById("nc-cats") as HTMLDivElement).innerHTML = catte
-            .map((c) => `<button type="button" class="nc-pill${c === ncCat ? " is-on" : ""}" data-cat="${esc(c)}">${esc(c)}</button>`)
-            .join("");
-        }
-        function ncRenderItems() {
-          (document.getElementById("nc-items") as HTMLDivElement).innerHTML = ncMenu
-            .filter((v) => v.category === ncCat)
-            .map((v) => {
-              // Finito qui: si vede, con la pastiglia, e il «+» non c'e'.
-              if (ncFinito(v)) {
-                return `<div class="nc-item is-off"><span class="n">${esc(v.name)}</span><span class="nc-soldout">${esc(tr("menu.soldOut"))}</span><span class="p">${euro(ncPrezzo(v))}</span></div>`;
-              }
-              const va = ncVarianti(v);
-              // Piatto SENZA formati: riga singola, identica a prima.
-              if (!va.length) {
-                return `<div class="nc-item"><span class="n">${esc(v.name)}</span><span class="p">${euro(ncPrezzo(v))}</span><button type="button" class="nc-plus" data-add="${v.id}">+</button></div>`;
-              }
-              // Piatto CON formati: il nome fa da testata (niente prezzo, niente +),
-              // e ogni formato ha la sua riga col suo prezzo e il suo +. Cosi si
-              // sceglie in un colpo solo, senza un modale in mezzo.
-              return (
-                `<div class="nc-item nc-item-head"><span class="n">${esc(v.name)}</span></div>` +
-                va
-                  .map(
-                    (x) =>
-                      `<div class="nc-item nc-item-var"><span class="n">${esc(etichettaVariante(x, LANG))}</span><span class="p">${euro(prezzoEffettivo(x.price_cents, v.discount_type as never, v.discount_value ?? null))}</span><button type="button" class="nc-plus" data-add="${v.id}" data-var="${esc(x.key)}">+</button></div>`
-                  )
-                  .join("")
-              );
-            })
-            .join("");
-        }
-        function ncRenderCart() {
-          const box = document.getElementById("nc-cart") as HTMLDivElement;
-          const righe = [...ncCart.values()];
-          const ICO_BIN =
-            '<svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
-          box.innerHTML = righe.length
-            ? righe
-                .map((r) => {
-                  const k = ncKey(r.voce.id, r.variant);
-                  return `<div class="nc-cline">
-                       <div class="nc-cline-top"><span class="nc-cline-nome">${ncNomeHTML(r)}</span><span class="nc-cline-prezzo">${euro(r.price * r.qty)}</span></div>
-                       <div class="nc-cline-controls">
-                         <button type="button" data-meno="${esc(k)}" aria-label="${tr("ord.less")}">−</button>
-                         <span class="nc-cline-qty">${r.qty}</span>
-                         <button type="button" data-piu="${esc(k)}" aria-label="${tr("ord.more")}">+</button>
-                         <button type="button" class="nc-cline-remove" data-del="${esc(k)}" aria-label="${tr("ord.remove")}">${ICO_BIN}</button>
-                       </div>
-                     </div>`;
-                })
-                .join("")
-            : `<div class="nc-cart-empty">${tr("ord.cartEmpty")}</div>`;
-          const tot = righe.reduce((t, r) => t + r.price * r.qty, 0);
-          (document.getElementById("nc-total") as HTMLElement).textContent = euro(tot);
-        }
-        async function apriNc() {
-          ncCart.clear();
-          ncSlot = "";
-          ncLang = NC_LANG_DEFAULT;
-          // Torna in modalità CREAZIONE: titolo, pagamento visibile, niente edit.
-          ncEditId = "";
-          ncEditStatus = "";
-          ncOrig = null;
-          (document.getElementById("nc-title") as HTMLElement).textContent = tr("ord.newOrder");
-          (document.getElementById("nc-pay-lab") as HTMLElement).hidden = false;
-          (document.querySelector(".nc-pay") as HTMLElement).style.display = "";
-          // ⚠️ `data-off` viene dal server e dice che qui non si incassa: il
-          // reset del modale non deve farlo riapparire.
-          const ncLk = document.getElementById("nc-link") as HTMLElement;
-          ncLk.hidden = ncLk.dataset.off === "1";
-          mostraStep(1);
-          for (const id of ["nc-prenom", "nc-nom", "nc-email", "nc-tel", "nc-note"])
-            (document.getElementById(id) as HTMLInputElement).value = "";
-          // Reset suggerimenti clienti + piatti preferiti
-          const ncFavEl = document.getElementById("nc-fav");
-          if (ncFavEl) { ncFavEl.hidden = true; ncFavEl.innerHTML = ""; }
-          const ncTaEl = document.getElementById("nc-ta");
-          if (ncTaEl) ncTaEl.style.display = "none";
-          const ncClrEl = document.getElementById("nc-cli-clear");
-          if (ncClrEl) ncClrEl.style.display = "none";
-          document
-            .querySelectorAll("#nc-langs .nc-pill")
-            .forEach((b) => b.classList.toggle("is-on", (b as HTMLElement).dataset.lang === NC_LANG_DEFAULT));
-          // Prefisso telefono: torna al default del ristorante a ogni apertura.
-          const ncTp = document.getElementById("nc-tel-prefix") as HTMLSelectElement | null;
-          const ncTpDef = ncTp?.querySelector("option[selected]") as HTMLOptionElement | null;
-          if (ncTp && ncTpDef) ncTp.value = ncTpDef.value;
-          // Reset pagamento: nessun metodo scelto, lingua + conferma nascoste.
-          ncPayment = "";
-          ["nc-cash", "nc-card", "nc-link"].forEach((id) => document.getElementById(id)?.classList.remove("is-on"));
-          (document.getElementById("nc-lang-block") as HTMLElement).style.display = "block";
-          (document.getElementById("nc-send") as HTMLElement).hidden = true;
-          (document.getElementById("nc-email") as HTMLInputElement).placeholder = tr("ord.emailReq");
-          (document.getElementById("nc-prenom") as HTMLInputElement).placeholder = tr("ord.firstNameReq");
-          (document.getElementById("nc-tel") as HTMLInputElement).placeholder = tr("ord.phoneReq");
-          ncRenderCart();
-          ncOverlay.hidden = false;
-          // Data = oggi, pillole resettate, poi carico gli slot di quella data.
-          ncDate = isoOggi();
-          document.querySelectorAll<HTMLElement>("#nc-dates [data-date]").forEach((b) => b.classList.toggle("is-on", b.dataset.date === "today"));
-          resetPickLabel();
-          void caricaSlot();
-          await ncCaricaMenu();
-        }
-        // Carica il menu una sola volta (solo piatti ordinabili) e disegna
-        // categorie + articoli. Estratto perché serve anche in modifica.
-        async function ncCaricaMenu() {
-          if (!ncMenu.length) {
-            try {
-              const r = await fetch("/api/admin/menu", { headers });
-              if (r.ok) {
-                const j = (await r.json()) as { items: VoceMenu[] };
-                ncMenu = (j.items ?? []).filter((v) => v.available && v.orderable !== false);
-              }
-            } catch { /* menu assente: lista vuota */ }
-          }
-          ncRenderCats();
-          ncRenderItems();
-        }
-        // Apre il modale in modalità MODIFICA, precompilato dall'ordine scelto.
-        async function apriNcEdit(o: Order) {
-          ncEditId = o.id;
-          ncEditStatus = o.status;
-          await ncCaricaMenu();               // serve per ricostruire il carrello
-          ncCart.clear();
-          ncSlot = "";
-          ncLang = o.lang && ["fr", "en", "it", "nl", "es"].includes(o.lang) ? o.lang : NC_LANG_DEFAULT;
-          mostraStep(1);
-          (document.getElementById("nc-title") as HTMLElement).textContent = tr("ord.editOrder");
-          // Carrello dai piatti dell'ordine (esclude la riga "note")
-          for (const it of o.items) {
-            if (it.id === "note") continue;
-            const voce = ncMenu.find((v) => v.id === it.id);
-            if (!voce) continue;
-            const qty = Math.max(1, Math.floor(Number(it.qty) || 1));
-            // Ricostruisce anche il formato: senza, modificare un ordine con
-            // varianti lo riscriverebbe tutto sul formato base.
-            const va = it.variant ? ncVarianti(voce).find((x) => x.key === it.variant) : undefined;
-            ncCart.set(ncKey(voce.id, va?.key), {
-              voce,
-              qty,
-              variant: va?.key,
-              label: va ? etichettaVariante(va, LANG) : undefined,
-              price: va
-                ? prezzoEffettivo(va.price_cents, voce.discount_type as never, voce.discount_value ?? null)
-                : ncPrezzo(voce),
-            });
-          }
-          ncRenderCart();
-          // Cliente: ultima parola = cognome (campo obbligatorio), resto = nome
-          const parti = (o.customer_name || "").trim().split(/\s+/).filter(Boolean);
-          const cognome = parti.length ? parti[parti.length - 1] : "";
-          const nome = parti.slice(0, -1).join(" ");
-          (document.getElementById("nc-prenom") as HTMLInputElement).value = nome;
-          (document.getElementById("nc-nom") as HTMLInputElement).value = cognome;
-          (document.getElementById("nc-email") as HTMLInputElement).value = o.customer_email || "";
-          const nota = o.items.find((i) => i.id === "note");
-          (document.getElementById("nc-note") as HTMLTextAreaElement).value = nota?.notes || "";
-          // Telefono: separa prefisso + resto se il prefisso è tra le opzioni
-          const tp = document.getElementById("nc-tel-prefix") as HTMLSelectElement;
-          const tel = document.getElementById("nc-tel") as HTMLInputElement;
-          const tpDef = tp.querySelector("option[selected]") as HTMLOptionElement | null;
-          if (tpDef) tp.value = tpDef.value;
-          const sep = separaPrefisso(o.customer_phone || "");
-          if (sep && Array.from(tp.options).some((op) => op.value === sep.dial)) {
-            tp.value = sep.dial;
-            tel.value = sep.resto;
-          } else {
-            tel.value = o.customer_phone || "";
-          }
-          // Lingua email
-          document.querySelectorAll("#nc-langs .nc-pill").forEach((b) => b.classList.toggle("is-on", (b as HTMLElement).dataset.lang === ncLang));
-          /* Pagamento in MODIFICA: si cambia solo fra contanti e carta, e solo
-             se i soldi li prende una persona al banco. Su un ordine incassato
-             da Stripe il blocco sparisce del tutto: il metodo e' la prova di
-             dove sono i soldi, e cambiarlo farebbe sparire dal pannello il
-             rimborso di un incasso che esiste davvero.
-             Il link di pagamento non si offre mai qui: mandarlo e' un altro
-             gesto, non la correzione di un ordine che esiste gia'. */
-          const puoCambiarePay = metodoCambiabile(o.payment_method);
-          ncPayment = METODI_CASSA_SCELTA.includes(String(o.payment_method ?? ""))
-            ? (String(o.payment_method) as "cash" | "card")
-            : "";
-          (document.getElementById("nc-pay-lab") as HTMLElement).hidden = !puoCambiarePay;
-          (document.querySelector(".nc-pay") as HTMLElement).style.display = puoCambiarePay ? "" : "none";
-          (document.getElementById("nc-link") as HTMLElement).hidden = true;
-          ["nc-cash", "nc-card"].forEach((idB) => {
-            const bt = document.getElementById(idB) as HTMLElement;
-            bt.classList.toggle("is-on", bt.dataset.pay === ncPayment);
-          });
-          (document.getElementById("nc-lang-block") as HTMLElement).style.display = "block";
-          /* ⚠️ Il bottone NON si accende qui. Su un ordine aperto e non toccato
-             invitava a premerlo, e premerlo riscriveva l'ordine e faceva
-             ripartire l'email al cliente per niente. Lo accende `aggiornaSalva`,
-             l'unico punto che sa se qualcosa e' cambiato davvero. */
-          const send = document.getElementById("nc-send") as HTMLButtonElement;
-          send.textContent = tr("ord.saveChanges");
-          (document.getElementById("nc-email") as HTMLInputElement).placeholder = ncEditStatus === "pending" ? tr("ord.emailReq") : tr("ord.emailOpt");
-          // In MODIFICA niente asterischi: gli ordini presi dal sito pubblico non
-          // hanno per forza un telefono (il checkout chiede solo nome ed email),
-          // e non si puo' bloccare la modifica per un dato mai raccolto.
-          (document.getElementById("nc-prenom") as HTMLInputElement).placeholder = tr("ord.firstName");
-          (document.getElementById("nc-tel") as HTMLInputElement).placeholder = tr("ord.phone");
-          ncOverlay.hidden = false;
-          // Data + orario dal pickup_time
-          const dayKey = dayKeyBrussels(o.pickup_time);
-          const hhmm = oraBrussels(o.pickup_time);
-          ncDate = dayKey;
-          const btnToday = document.querySelector('#nc-dates [data-date="today"]') as HTMLElement;
-          const btnTom = document.querySelector('#nc-dates [data-date="tomorrow"]') as HTMLElement;
-          const btnPick = document.getElementById("nc-date-pick") as HTMLElement;
-          resetPickLabel();
-          if (dayKey === isoOggi()) attivaData(btnToday);
-          else if (dayKey === isoDomani()) attivaData(btnTom);
-          else { btnPick.textContent = fmtDataPick(dayKey); attivaData(btnPick); }
-          await caricaSlot();
-          // Orario originale dell'ordine: resta SELEZIONATO anche se ormai e'
-          // passato (non piu' tra gli slot disponibili). Lo reinserisco nel
-          // servizio giusto e lo pre-seleziono, sempre modificabile.
-          const minutiSlot = (sl: string): number => {
-            const [H, M] = sl.split(":").map((n) => parseInt(n, 10));
-            return (H < 5 ? H + 24 : H) * 60 + M; // dopo mezzanotte (cena) in coda
-          };
-          if (ncLunch.includes(hhmm)) {
-            ncSvc = "lunch"; ncSlot = hhmm;
-          } else if (ncDinner.includes(hhmm)) {
-            ncSvc = "dinner"; ncSlot = hhmm;
-          } else if (/^\d{2}:\d{2}$/.test(hhmm)) {
-            const h = parseInt(hhmm.slice(0, 2), 10);
-            const svc: "lunch" | "dinner" = h >= 17 || h < 5 ? "dinner" : "lunch";
-            const arr = svc === "dinner" ? ncDinner : ncLunch;
-            if (!arr.includes(hhmm)) { arr.push(hhmm); arr.sort((a, b) => minutiSlot(a) - minutiSlot(b)); }
-            ncSvc = svc; ncSlot = hhmm;
-          }
-          /* Fotografia dell'ordine com'e' adesso, per il recap "cosa cambia".
-           *
-           * ⚠️ Le chiavi si prendono dal CARRELLO appena ricostruito e con la
-           * STESSA `ncNome` che usa il recap. Il recap confronta "piatto —
-           * formato"; questa fotografia prendeva il solo nome del piatto. Su un
-           * ordine con una variante i due lati non si incontravano mai, e
-           * bastava aprire la modifica — senza toccare niente — per vedersi
-           * annunciare "− 1× Bruschette / + 1× Bruschette — test2".
-           * Un confronto si fa con una chiave sola, calcolata in un posto solo. */
-          const origItems = new Map<string, number>();
-          for (const r of ncCart.values()) origItems.set(ncNome(r), (origItems.get(ncNome(r)) ?? 0) + r.qty);
-          /* Piatti dell'ordine spariti dal menu: non entrano nel carrello, ma al
-           * salvataggio spariscono davvero — restano qui per comparire tra i tolti. */
-          for (const it of o.items) {
-            if (it.id === "note") continue;
-            if (ncMenu.some((v) => v.id === it.id)) continue;
-            const nome2 = String((it as { name?: string }).name ?? it.id);
-            origItems.set(nome2, (origItems.get(nome2) ?? 0) + Math.max(1, Math.floor(Number(it.qty) || 1)));
-          }
-          ncOrig = { items: origItems, date: dayKey, slot: hhmm, total: Number(o.total_cents ?? 0), cliente: "", pay: ncPayment };
-          ncOrig.cliente = ncFirmaCliente();
-          ncRenderSvcs();
-          ncRenderSlots();
-          aggiornaSalva();
-        }
-        // Salva le modifiche (PUT) invece di creare un nuovo ordine.
-        async function salvaModifiche() {
-          const nom = (document.getElementById("nc-nom") as HTMLInputElement).value.trim();
-          const emailCl = (document.getElementById("nc-email") as HTMLInputElement).value.trim();
-          const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailCl);
-          if (!nom) { ncToast(tr("ord.nameEmailReq"), true); return; }
-          if (ncEditStatus === "pending" && !emailOk) { ncToast(tr("ord.nameEmailReq"), true); return; }
-          if (emailCl && !emailOk) { ncToast(tr("ord.nameEmailReq"), true); return; }
-          if (!ncSlot) { ncToast(tr("ord.chooseSlot"), true); return; }
-          if (!ncCart.size) { ncToast(tr("ord.cartIsEmpty"), true); return; }
-          const send = document.getElementById("nc-send") as HTMLButtonElement;
-          send.disabled = true;
-          try {
-            const res = await fetch("/api/admin/orders", {
-              method: "PUT",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({
-                id: ncEditId,
-                first_name: (document.getElementById("nc-prenom") as HTMLInputElement).value,
-                last_name: nom,
-                email: emailCl,
-                phone: telefonoCompleto((document.getElementById("nc-tel-prefix") as HTMLSelectElement).value, (document.getElementById("nc-tel") as HTMLInputElement).value) ?? "",
-                lang: ncLang,
-                date: ncDate,
-                slot: ncSlot,
-                note: (document.getElementById("nc-note") as HTMLTextAreaElement).value,
-                items: [...ncCart.values()].map((r) => ({ id: r.voce.id, qty: r.qty, ...(r.variant ? { variant: r.variant } : {}) })),
-                ...(ncPayment ? { payment: ncPayment } : {}),
-              }),
-            });
-            const j = (await res.json()) as { error?: string };
-            if (!res.ok) throw new Error(j.error || tr("ord.createFailed"));
-            ncOverlay.hidden = true;
-            ncToast(tr("ord.orderUpdated"));
-            void carica(true);
-          } catch (e2) {
-            ncToast(e2 instanceof Error ? e2.message : tr("ord.createFailed"), true);
-          } finally {
-            send.disabled = false;
-          }
-        }
-        (document.getElementById("nc-add") as HTMLButtonElement).addEventListener("click", () => void apriNc());
-        // Sfondo e × del guscio condiviso: un solo aggancio, [data-md-close].
-        ncOverlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", () => { ncOverlay.hidden = true; }));
-        /* Un solo ascolto per tutto il modale, invece di una chiamata appesa a
-         * ogni bottone: qualunque cosa si tocchi qui dentro, la risposta a «c'e'
-         * qualcosa da salvare?» viene rifatta. Sta su `ncOverlay`, quindi parte
-         * DOPO i gestori dei pezzi interni, quando il carrello, l'orario e i
-         * campi hanno gia' il valore nuovo. */
-        for (const ev of ["click", "input", "change"]) {
-          ncOverlay.addEventListener(ev, () => {
-            aggiornaSalva();
-            if (ncStep === 3) renderModRecap();
-          });
-        }
-        (document.getElementById("nc-cats") as HTMLDivElement).addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest(".nc-pill") as HTMLElement | null;
-          if (!b || !b.dataset.cat) return;
-          ncCat = b.dataset.cat;
-          ncRenderCats();
-          ncRenderItems();
-        });
-        (document.getElementById("nc-langs") as HTMLDivElement).addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest(".nc-pill") as HTMLElement | null;
-          if (!b) return;
-          if (!b.dataset.lang) return;
-          ncLang = b.dataset.lang;
-          document.querySelectorAll("#nc-langs .nc-pill").forEach((x) => x.classList.toggle("is-on", x === b));
-        });
-        (document.getElementById("nc-svcs") as HTMLDivElement).addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest(".nc-pill") as HTMLElement | null;
-          if (!b || !b.dataset.svc) return;
-          ncSvc = b.dataset.svc === "dinner" ? "dinner" : "lunch";
-          ncSlot = "";
-          ncSlotsEstesi = false;
-          ncRenderSvcs();
-          ncRenderSlots();
-        });
-
-        // ---- Data del ritiro: Oggi / Domani / datepicker ----
-        const isoOf = (dt: Date) => `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
-        // "oggi" nel fuso del RISTORANTE (non del browser dell'admin).
-        const isoOggi = (): string => dayKeyBrussels(new Date().toISOString());
-        const isoDomani = (): string => {
-          const [y, m, d] = isoOggi().split("-").map(Number);
-          const dt = new Date(y, m - 1, d);
-          dt.setDate(dt.getDate() + 1);
-          return isoOf(dt);
-        };
-        const fmtDataPick = (iso: string): string => {
-          const [y, m, d] = iso.split("-").map(Number);
-          return new Date(y, m - 1, d).toLocaleDateString(LOC, { weekday: "short", day: "2-digit", month: "2-digit" });
-        };
-        function resetPickLabel() {
-          (document.getElementById("nc-date-pick") as HTMLElement).textContent = tr("ord.otherDate");
-        }
-        function attivaData(el: HTMLElement) {
-          document.querySelectorAll<HTMLElement>("#nc-dates [data-date]").forEach((b) => b.classList.toggle("is-on", b === el));
-        }
-        // Carica gli slot della data scelta (stessa fonte del sito, con ?date=).
-        async function caricaSlot() {
-          const slotsBox = document.getElementById("nc-slots") as HTMLDivElement;
-          slotsBox.innerHTML = `<span class="nc-slots-empty">${tr("sup.loading")}</span>`;
-          (document.getElementById("nc-svcs") as HTMLDivElement).innerHTML = "";
-          ncLunch = [];
-          ncDinner = [];
-          ncSlot = "";
-          ncSlotsEstesi = false;
-          try {
-            const r = await fetch("/api/admin/slots?date=" + encodeURIComponent(ncDate), { headers });
-            if (!r.ok) throw new Error();
-            const j = (await r.json()) as { lunch: string[]; dinner: string[]; closed?: boolean };
-            // Giorno chiuso: niente servizi né slot, messaggio "Chiuso oggi/domani".
-            if (j.closed) {
-              ncLunch = [];
-              ncDinner = [];
-              ncSlot = "";
-              (document.getElementById("nc-svcs") as HTMLDivElement).innerHTML = "";
-              const msg = ncDate === isoOggi()
-                ? tr("ord.closedToday")
-                : ncDate === isoDomani()
-                  ? tr("ord.closedTomorrow")
-                  : `${tr("ord.closed")} · ${fmtDataPick(ncDate)}`;
-              slotsBox.innerHTML = `<span class="nc-slots-empty">${esc(msg)}</span>`;
-              return;
-            }
-            ncLunch = j.lunch ?? [];
-            ncDinner = j.dinner ?? [];
-            ncSvc = ncLunch.length ? "lunch" : "dinner";
-            ncRenderSvcs();
-            ncRenderSlots();
-          } catch {
-            slotsBox.innerHTML = `<span class="nc-slots-empty">${tr("ord.slotsUnavailable")}</span>`;
-          }
-        }
-        (document.getElementById("nc-dates") as HTMLDivElement).addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest("[data-date]") as HTMLElement | null;
-          if (!b) return;
-          if (b.dataset.date === "pick") { dpApri(); return; }
-          ncDate = b.dataset.date === "tomorrow" ? isoDomani() : isoOggi();
-          attivaData(b);
-          resetPickLabel();
-          void caricaSlot();
-        });
-
-        // ---- Datepicker brand (copia locale, sopra il modale) ----
-        const MESI_DP = Array.from({ length: 12 }, (_, i) => new Date(2021, i, 1).toLocaleDateString(LOC, { month: "long" }));
-        const DOW_DP = Array.from({ length: 7 }, (_, i) => new Date(2021, 2, 1 + i).toLocaleDateString(LOC, { weekday: "narrow" }));
-        let dpAnno = 0;
-        let dpMese = 0;
-        const ncClosedSet = new Set<string>();   // giorni chiusi al take-away (grigi nel datepicker)
-        const ncMesiFetch = new Set<string>();    // mesi già interrogati (evita fetch doppi)
-        async function caricaChiusi(anno: number, mese: number) {
-          const key = `${anno}-${String(mese + 1).padStart(2, "0")}`;
-          if (ncMesiFetch.has(key)) return;
-          ncMesiFetch.add(key);
-          try {
-            const r = await fetch("/api/admin/slots?month=" + key, { headers });
-            if (!r.ok) return;
-            const j = (await r.json()) as { closed?: string[] };
-            (j.closed ?? []).forEach((d) => ncClosedSet.add(d));
-            dpRender();
-          } catch { /* rete assente: nessun giorno chiuso segnato */ }
-        }
-        const dpPanel = document.createElement("div");
-        dpPanel.className = "dp-panel";
-        dpPanel.style.display = "none";
-        document.body.appendChild(dpPanel);
-        const isoDiDp = (y: number, m: number, g: number): string => `${y}-${String(m + 1).padStart(2, "0")}-${String(g).padStart(2, "0")}`;
-        function dpRender() {
-          const oggi = isoOggi();
-          const sel = ncDate;
-          const offset = (new Date(dpAnno, dpMese, 1).getDay() + 6) % 7;
-          const nGiorni = new Date(dpAnno, dpMese + 1, 0).getDate();
-          const oy = Number(oggi.slice(0, 4));
-          const om = Number(oggi.slice(5, 7)) - 1;
-          const prevOff = dpAnno < oy || (dpAnno === oy && dpMese <= om);
-          let celle = "";
-          for (let i = 0; i < offset; i++) celle += '<span class="dp-cell dp-vuota"></span>';
-          for (let g = 1; g <= nGiorni; g++) {
-            const iso = isoDiDp(dpAnno, dpMese, g);
-            const off = iso < oggi || ncClosedSet.has(iso); // passato o chiuso
-            const cls = ["dp-cell"];
-            if (off) cls.push("dp-off");
-            if (iso === oggi) cls.push("dp-today");
-            if (iso === sel && !off) cls.push("dp-sel");
-            celle += `<button type="button" class="${cls.join(" ")}" data-iso="${iso}" ${off ? "disabled" : ""}>${g}</button>`;
-          }
-          dpPanel.innerHTML = `
-            <div class="dp-head">
-              <button type="button" class="dp-nav" data-nav="-1" ${prevOff ? "disabled" : ""}>‹</button>
-              <span class="dp-title">${MESI_DP[dpMese]} ${dpAnno}</span>
-              <button type="button" class="dp-nav" data-nav="1">›</button>
-            </div>
-            <div class="dp-dow">${DOW_DP.map((g) => `<span>${g}</span>`).join("")}</div>
-            <div class="dp-grid">${celle}</div>`;
-        }
-        function dpApri() {
-          const base = ncDate || isoOggi();
-          dpAnno = Number(base.slice(0, 4));
-          dpMese = Number(base.slice(5, 7)) - 1;
-          dpRender();
-          void caricaChiusi(dpAnno, dpMese);
-          dpPanel.style.display = "block";
-          const r = (document.getElementById("nc-date-pick") as HTMLElement).getBoundingClientRect();
-          const pw = dpPanel.offsetWidth || 308;
-          const ph = dpPanel.offsetHeight || 360;
-          dpPanel.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - pw - 8))}px`;
-          dpPanel.style.top = `${Math.max(8, Math.min(r.bottom + 6, window.innerHeight - ph - 8))}px`;
-        }
-        function dpChiudi() { dpPanel.style.display = "none"; }
-        dpPanel.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const t = e.target as HTMLElement;
-          if (t.classList.contains("dp-nav")) {
-            dpMese += Number(t.dataset.nav);
-            if (dpMese < 0) { dpMese = 11; dpAnno--; }
-            if (dpMese > 11) { dpMese = 0; dpAnno++; }
-            dpRender();
-            void caricaChiusi(dpAnno, dpMese);
-            return;
-          }
-          if (t.classList.contains("dp-cell") && t.dataset.iso) {
-            ncDate = t.dataset.iso;
-            const pick = document.getElementById("nc-date-pick") as HTMLElement;
-            pick.textContent = fmtDataPick(ncDate);
-            attivaData(pick);
-            dpChiudi();
-            void caricaSlot();
-          }
-        });
-        document.addEventListener("click", (e) => {
-          const pick = document.getElementById("nc-date-pick");
-          if (dpPanel.style.display !== "none" && !dpPanel.contains(e.target as Node) && e.target !== pick && !(pick && pick.contains(e.target as Node))) dpChiudi();
-        });
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape") dpChiudi(); });
-        (document.getElementById("nc-slots") as HTMLDivElement).addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest(".nc-pill") as HTMLElement | null;
-          if (!b) return;
-          if (b.dataset.more) {
-            ncSlotsEstesi = !ncSlotsEstesi;
-            ncRenderSlots();
-            return;
-          }
-          if (!b.dataset.slot) return;
-          ncSlot = b.dataset.slot;
-          ncRenderSlots();
-        });
-        (document.getElementById("nc-items") as HTMLDivElement).addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest("[data-add]") as HTMLElement | null;
-          if (!b) return;
-          const voce = ncMenu.find((v) => v.id === b.dataset.add);
-          if (!voce) return;
-          ncAggiungi(voce, b.dataset.var);
-          ncRenderCart();
-        });
-        (document.getElementById("nc-cart") as HTMLDivElement).addEventListener("click", (e) => {
-          const t = e.target as HTMLElement;
-          const del = t.closest("[data-del]") as HTMLElement | null;
-          if (del) {
-            ncCart.delete(del.dataset.del ?? "");
-            ncRenderCart();
-            return;
-          }
-          const piu = t.closest("[data-piu]") as HTMLElement | null;
-          const meno = t.closest("[data-meno]") as HTMLElement | null;
-          const idv = piu?.dataset.piu ?? meno?.dataset.meno ?? "";
-          const riga = ncCart.get(idv);
-          if (!riga) return;
-          riga.qty += piu ? 1 : -1;
-          if (riga.qty <= 0) ncCart.delete(idv);
-          ncRenderCart();
-        });
-        // ---- Typeahead clienti: digitando nome/cognome propone i clienti che
-        //      hanno GIÀ ordinato. Al click precompila i campi, seleziona la
-        //      lingua email e mostra i 5 piatti più ordinati (da riproporre). ----
-        const ncTa = document.getElementById("nc-ta") as HTMLDivElement;
-        const ncFav = document.getElementById("nc-fav") as HTMLDivElement;
-        type TaCli = { name: string; first_name: string; last_name: string; email: string; phone: string; lang: string };
-        let ncTaItems: TaCli[] = [];
-        let ncTaActive = -1;
-        let ncTaTimer = 0;
-        let ncTaSeq = 0;
-        const gcampo = (id: string) => document.getElementById(id) as HTMLInputElement;
-        function ncTaHide() { ncTa.style.display = "none"; ncTaItems = []; ncTaActive = -1; }
-        function ncTaRender() {
-          if (!ncTaItems.length) { ncTaHide(); return; }
-          ncTa.innerHTML = ncTaItems.map((c, i) => {
-            const sub = [c.phone, c.email].filter(Boolean).join(" · ");
-            return `<button type="button" class="nc-ta-item${i === ncTaActive ? " is-active" : ""}" data-i="${i}"><span class="nc-ta-name">${esc(c.name)}</span>${sub ? `<span class="nc-ta-sub">${esc(sub)}</span>` : ""}</button>`;
-          }).join("");
-          ncTa.style.display = "block";
-        }
-        function ncSelLang(code: string) {
-          const pill = document.querySelector(`#nc-langs .nc-pill[data-lang="${code}"]`) as HTMLElement | null;
-          if (!pill) return; // lingua non attiva tra le pubbliche: si tiene la default
-          ncLang = code;
-          document.querySelectorAll("#nc-langs .nc-pill").forEach((x) => x.classList.toggle("is-on", x === pill));
-        }
-        function ncTaPick(c: TaCli) {
-          gcampo("nc-prenom").value = c.first_name || "";
-          gcampo("nc-nom").value = c.last_name || "";
-          gcampo("nc-email").value = c.email || "";
-          const tp = document.getElementById("nc-tel-prefix") as HTMLSelectElement;
-          gcampo("nc-tel").value = "";
-          if (c.phone) {
-            const sep = separaPrefisso(c.phone);
-            if (sep && Array.from(tp.options).some((op) => op.value === sep.dial)) { tp.value = sep.dial; gcampo("nc-tel").value = sep.resto; }
-            else { gcampo("nc-tel").value = c.phone; }
-          }
-          ncSelLang(c.lang);
-          ncTaHide();
-          (document.getElementById("nc-cli-clear") as HTMLButtonElement).style.display = "inline-flex";
-          void ncCaricaPreferiti(c.email, c.phone);
-        }
-        async function ncTaCerca(term: string) {
-          const seq = ++ncTaSeq;
-          try {
-            const res = await fetch("/api/admin/orders?client_search=" + encodeURIComponent(term), { headers });
-            if (!res.ok) return;
-            const j = (await res.json()) as { clients?: TaCli[] };
-            if (seq !== ncTaSeq) return;
-            ncTaItems = j.clients ?? [];
-            ncTaActive = -1;
-            ncTaRender();
-          } catch { /* rete assente */ }
-        }
-        function ncTaOnInput() {
-          window.clearTimeout(ncTaTimer);
-          const fn = gcampo("nc-prenom").value.trim();
-          const ln = gcampo("nc-nom").value.trim();
-          const term = fn.length >= ln.length ? fn : ln;
-          if (term.length < 2) { ncTaHide(); return; }
-          ncTaTimer = window.setTimeout(() => void ncTaCerca(term), 250);
-        }
-        ["nc-prenom", "nc-nom"].forEach((id) => {
-          gcampo(id).addEventListener("input", ncTaOnInput);
-          gcampo(id).addEventListener("keydown", (e) => {
-            if (ncTa.style.display === "none") return;
-            if (e.key === "ArrowDown") { e.preventDefault(); ncTaActive = Math.min(ncTaActive + 1, ncTaItems.length - 1); ncTaRender(); }
-            else if (e.key === "ArrowUp") { e.preventDefault(); ncTaActive = Math.max(ncTaActive - 1, 0); ncTaRender(); }
-            else if (e.key === "Enter") { if (ncTaActive >= 0 && ncTaItems[ncTaActive]) { e.preventDefault(); ncTaPick(ncTaItems[ncTaActive]); } }
-            else if (e.key === "Escape") { ncTaHide(); }
-          });
-        });
-        ncTa.addEventListener("mousedown", (e) => {
-          const b = (e.target as HTMLElement).closest(".nc-ta-item") as HTMLElement | null;
-          if (!b) return;
-          e.preventDefault(); // evita il blur del campo prima della scelta
-          const i = Number(b.dataset.i);
-          if (ncTaItems[i]) ncTaPick(ncTaItems[i]);
-        });
-        document.addEventListener("click", (e) => {
-          if ((e.target as HTMLElement).closest(".nc-ta-anchor")) return;
-          ncTaHide();
-        });
-
-        // 5 piatti più ordinati dal cliente: chip cliccabili (aggiungono al
-        // carrello). Un piatto non più a menu è mostrato disabilitato.
-        let ncFavSeq = 0;
-        async function ncCaricaPreferiti(email: string, phone: string) {
-          const seq = ++ncFavSeq;
-          ncFav.hidden = true; ncFav.innerHTML = "";
-          if (!email && !phone) return;
-          try {
-            const qs = new URLSearchParams({ client_top: "1" });
-            if (email) qs.set("email", email);
-            if (phone) qs.set("phone", phone);
-            const res = await fetch("/api/admin/orders?" + qs.toString(), { headers });
-            if (!res.ok) return;
-            const j = (await res.json()) as { top_items?: Array<{ id: string; name: string; qty: number; variant?: string }> };
-            if (seq !== ncFavSeq) return;
-            const items = j.top_items ?? [];
-            if (!items.length) return;
-            ncFav.innerHTML =
-              `<span class="nc-lab">${esc(tr("ord.favItems"))}</span>` +
-              `<div class="nc-fav-chips">` +
-              items.map((it) => {
-                const inMenu = ncMenu.some((v) => v.id === it.id);
-                return `<button type="button" class="nc-fav-chip${inMenu ? "" : " off"}" data-fav="${esc(it.id)}"${it.variant ? ` data-favvar="${esc(it.variant)}"` : ""}${inMenu ? "" : " disabled"} title="${esc(tr("ord.favAdd"))}"><span class="nc-fav-n">${esc(it.name)}</span><span class="nc-fav-q">×${it.qty}</span></button>`;
-              }).join("") +
-              `</div>`;
-            ncFav.hidden = false;
-          } catch { /* rete assente */ }
-        }
-        ncFav.addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest("[data-fav]") as HTMLElement | null;
-          if (!b) return;
-          const voce = ncMenu.find((v) => v.id === b.dataset.fav);
-          if (!voce) return;
-          // Il preferito porta anche il formato ordinato l'ultima volta, se c'era.
-          ncAggiungi(voce, b.dataset.favvar || undefined);
-          ncRenderCart();
-          ncRenderRecap(); // siamo allo step 3: aggiorna anche il riepilogo carrello
-          ncToast(tr("ord.favAdded"));
-        });
-        // «Svuota»: azzera i dati del cliente selezionato (campi + lingua + preferiti)
-        const ncCliClear = document.getElementById("nc-cli-clear") as HTMLButtonElement;
-        function ncSvuotaCliente() {
-          for (const id of ["nc-prenom", "nc-nom", "nc-email", "nc-tel"])
-            (document.getElementById(id) as HTMLInputElement).value = "";
-          const tp = document.getElementById("nc-tel-prefix") as HTMLSelectElement | null;
-          const def = tp?.querySelector("option[selected]") as HTMLOptionElement | null;
-          if (tp && def) tp.value = def.value;
-          ncLang = NC_LANG_DEFAULT;
-          document.querySelectorAll("#nc-langs .nc-pill").forEach((b) => b.classList.toggle("is-on", (b as HTMLElement).dataset.lang === NC_LANG_DEFAULT));
-          ncFav.hidden = true; ncFav.innerHTML = "";
-          ncCliClear.style.display = "none";
-          ncTaHide();
-          (document.getElementById("nc-prenom") as HTMLInputElement).focus();
-        }
-        ncCliClear.addEventListener("click", ncSvuotaCliente);
-
-        // Campi obbligatori alla CREAZIONE di un ordine: NOME e TELEFONO.
-        // Il cognome è facoltativo (al banco spesso non lo si chiede) e l'email
-        // pure — tranne col link di pagamento, che via email va spedito.
-        // Ritorna "" se va bene, altrimenti il messaggio da mostrare.
-        function ncErroreCliente(payment: "cash" | "card" | "link" | null): string {
-          const nome = (document.getElementById("nc-prenom") as HTMLInputElement).value.trim();
-          const tel = (document.getElementById("nc-tel") as HTMLInputElement).value.trim();
-          const email = (document.getElementById("nc-email") as HTMLInputElement).value.trim();
-          const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-          if (!nome || !tel) return tr("ord.namePhoneReq");
-          if (email && !emailOk) return tr("ord.emailInvalid");
-          if (payment === "link" && !emailOk) return tr("ord.emailForLink");
-          return "";
-        }
-
-        // payment: "cash"/"card" = pagato in cassa (ordine subito confermato) ·
-        // "link" = invio del link di pagamento Stripe via email.
-        async function inviaOrdine(payment: "cash" | "card" | "link") {
-          if (!payment) { ncToast(tr("ord.payLabel"), true); return; }
-          const nom = (document.getElementById("nc-nom") as HTMLInputElement).value.trim();
-          const emailCl = (document.getElementById("nc-email") as HTMLInputElement).value.trim();
-          const errCli = ncErroreCliente(payment);
-          if (errCli) { ncToast(errCli, true); return; }
-          if (!ncSlot) { ncToast(tr("ord.chooseSlot"), true); return; }
-          if (!ncCart.size) { ncToast(tr("ord.cartIsEmpty"), true); return; }
-          const btns = ["nc-cash", "nc-card", "nc-link", "nc-send"].map((id) => document.getElementById(id) as HTMLButtonElement);
-          btns.forEach((b) => (b.disabled = true));
-          try {
-            const res = await fetch("/api/admin/orders", {
-              method: "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({
-                first_name: (document.getElementById("nc-prenom") as HTMLInputElement).value,
-                last_name: nom,
-                email: emailCl,
-                phone: telefonoCompleto((document.getElementById("nc-tel-prefix") as HTMLSelectElement).value, (document.getElementById("nc-tel") as HTMLInputElement).value) ?? "",
-                lang: ncLang,
-                payment,
-                date: ncDate,
-                slot: ncSlot,
-                note: (document.getElementById("nc-note") as HTMLTextAreaElement).value,
-                items: [...ncCart.values()].map((r) => ({ id: r.voce.id, qty: r.qty, ...(r.variant ? { variant: r.variant } : {}) })),
-              }),
-            });
-            const j = (await res.json()) as { error?: string };
-            if (!res.ok) throw new Error(j.error || tr("ord.createFailed"));
-            ncOverlay.hidden = true;
-            ncToast(payment === "link" ? tr("ord.orderCreated") : tr("ord.orderPaid"));
-            void carica(true);
-          } catch (e2) {
-            ncToast(e2 instanceof Error ? e2.message : tr("ord.createFailed"), true);
-          } finally {
-            btns.forEach((b) => (b.disabled = false));
-          }
-        }
-        // Scelta del metodo: NON invia, ma rivela la scelta della lingua email e
-        // il pulsante di conferma. Email obbligatoria solo per il link.
-        function selezionaPagamento(method: "cash" | "card" | "link") {
-          ncPayment = method;
-          ["nc-cash", "nc-card", "nc-link"].forEach((id) => {
-            const b = document.getElementById(id) as HTMLElement;
-            b.classList.toggle("is-on", b.dataset.pay === method);
-          });
-          (document.getElementById("nc-lang-block") as HTMLElement).style.display = "block";
-          const send = document.getElementById("nc-send") as HTMLButtonElement;
-          send.textContent = ncEditId ? tr("ord.saveChanges") : method === "link" ? tr("ord.send") : tr("ord.confirm");
-          aggiornaSalva();
-          const email = document.getElementById("nc-email") as HTMLInputElement;
-          email.placeholder = method === "link" ? tr("ord.emailReq") : tr("ord.emailOpt");
-        }
-        (document.getElementById("nc-cash") as HTMLButtonElement).addEventListener("click", () => selezionaPagamento("cash"));
-        (document.getElementById("nc-card") as HTMLButtonElement).addEventListener("click", () => selezionaPagamento("card"));
-        (document.getElementById("nc-link") as HTMLButtonElement).addEventListener("click", () => selezionaPagamento("link"));
-        (document.getElementById("nc-send") as HTMLButtonElement).addEventListener("click", () => {
-          if (ncEditId) { void salvaModifiche(); return; }
-          if (ncPayment) void inviaOrdine(ncPayment);
-        });
-
-        // ---- Wizard multi-step: Prodotti → Ritiro → Cliente → Pagamento ----
-        let ncStep = 1;
-        function ncRenderRecap() {
-          const box = document.getElementById("nc-recap") as HTMLDivElement;
-          const righe = [...ncCart.values()];
-          box.innerHTML = righe.length
-            ? righe.map((r) => `<div class="nc-recap-row"><span>${r.qty}× ${ncNomeHTML(r)}</span><span>${euro(r.price * r.qty)}</span></div>`).join("")
-            : `<div class="nc-cart-empty">${tr("ord.cartEmpty")}</div>`;
-          const tot = righe.reduce((t, r) => t + r.price * r.qty, 0);
-          (document.getElementById("nc-total-2") as HTMLElement).textContent = euro(tot);
-        }
-        /* L'ordine e' cambiato, si'/no — UN POSTO SOLO.
-         *
-         * ⚠️ Lo chiedono in due: il riquadro MODIFICHE e il bottone «Salva
-         * modifiche». Se rispondessero da soli, prima o poi direbbero cose
-         * diverse — un bottone acceso sopra un riquadro che dice «nessuna
-         * modifica», e il ristoratore non sa piu' a chi credere. */
-        function ncFirmaCliente(): string {
-          const v = (id: string) =>
-            ((document.getElementById(id) as HTMLInputElement | HTMLTextAreaElement | null)?.value ?? "").trim();
-          const pref = (document.getElementById("nc-tel-prefix") as HTMLSelectElement | null)?.value ?? "";
-          return [v("nc-prenom"), v("nc-nom"), v("nc-email"), pref, v("nc-tel"), v("nc-note"), ncLang].join("\u0001");
-        }
-        function ncCarrelloOra(): Map<string, number> {
-          const cur = new Map<string, number>();
-          for (const r of ncCart.values()) cur.set(ncNome(r), (cur.get(ncNome(r)) ?? 0) + r.qty);
-          return cur;
-        }
-        function ncCambiato(): boolean {
-          if (!ncEditId || !ncOrig) return false;
-          if (ncOrig.date !== ncDate || ncOrig.slot !== ncSlot) return true;
-          if (ncOrig.cliente !== ncFirmaCliente()) return true;
-          if (ncOrig.pay !== ncPayment) return true;
-          const cur = ncCarrelloOra();
-          if (cur.size !== ncOrig.items.size) return true;
-          for (const [n2, q] of cur) if ((ncOrig.items.get(n2) ?? 0) !== q) return true;
-          const tot = [...ncCart.values()].reduce((tt, r) => tt + r.price * r.qty, 0);
-          return tot !== ncOrig.total;
-        }
-        /* Chi accende il bottone di invio, in tutt'e due i modi del modale.
-         * In CREAZIONE: ultimo passo e metodo di pagamento scelto.
-         * In MODIFICA: solo se c'e' davvero qualcosa da salvare. */
-        function aggiornaSalva() {
-          const b = document.getElementById("nc-send") as HTMLButtonElement | null;
-          if (!b) return;
-          const mostra = ncEditId ? ncCambiato() : ncStep === 3 && !!ncPayment;
-          b.style.display = mostra ? "inline-block" : "none";
-        }
-        // Recap "cosa cambia" (solo in modifica): confronta carrello/orario/totale
-        // attuali con lo snapshot originale dell'ordine.
-        function renderModRecap() {
-          const box = document.getElementById("nc-mod-recap") as HTMLElement;
-          if (!ncEditId || !ncOrig) { box.hidden = true; box.innerHTML = ""; return; }
-          const cur = ncCarrelloOra();
-          const added: string[] = [];
-          const removed: string[] = [];
-          for (const [name, q] of cur) { const d = q - (ncOrig.items.get(name) ?? 0); if (d > 0) added.push(`${d}× ${esc(name)}`); }
-          for (const [name, q] of ncOrig.items) { const d = q - (cur.get(name) ?? 0); if (d > 0) removed.push(`${d}× ${esc(name)}`); }
-          const curTotal = [...ncCart.values()].reduce((tt, r) => tt + r.price * r.qty, 0);
-          const timeChanged = ncOrig.date !== ncDate || ncOrig.slot !== ncSlot;
-          const totalChanged = curTotal !== ncOrig.total;
-          const cliChanged = ncOrig.cliente !== ncFirmaCliente();
-          box.hidden = false;
-          // La domanda "e' cambiato qualcosa" ha una risposta sola, e la da'
-          // `ncCambiato`: cosi' il riquadro e il bottone «Salva» non possono
-          // raccontare due storie diverse.
-          if (!ncCambiato()) {
-            box.innerHTML = `<div class="nc-mod-title">${tr("ord.changesTitle")}</div><div class="nc-mod-none">${tr("ord.noChanges")}</div>`;
-            return;
-          }
-          const rows: string[] = [];
-          if (timeChanged) {
-            const showDate = ncOrig.date !== ncDate;
-            const fromT = showDate ? `${fmtDataPick(ncOrig.date)} ${ncOrig.slot}` : ncOrig.slot;
-            const toT = showDate ? `${fmtDataPick(ncDate)} ${ncSlot}` : ncSlot;
-            rows.push(`<div class="nc-mod-line"><span class="nc-mod-k">${tr("ord.chTime")}</span><span>${esc(fromT)} → ${esc(toT)}</span></div>`);
-          }
-          for (const a of added) rows.push(`<div class="nc-mod-line add"><span>+ ${a}</span></div>`);
-          for (const rmv of removed) rows.push(`<div class="nc-mod-line rem"><span>− ${rmv}</span></div>`);
-          if (cliChanged) {
-            rows.push(`<div class="nc-mod-line"><span class="nc-mod-k">${tr("ord.chCustomer")}</span><span>${tr("ord.chEdited")}</span></div>`);
-          }
-          if (totalChanged) {
-            rows.push(`<div class="nc-mod-line"><span class="nc-mod-k">${tr("ord.chTotal")}</span><span>${euro(ncOrig.total)} → ${euro(curTotal)}</span></div>`);
-          }
-          box.innerHTML = `<div class="nc-mod-title">${tr("ord.changesTitle")}</div>${rows.join("")}`;
-        }
-        function mostraStep(n: number) {
-          ncStep = n;
-          document.querySelectorAll<HTMLElement>(".nc-panel").forEach((p2) => { p2.hidden = Number(p2.dataset.panel) !== n; });
-          document.querySelectorAll<HTMLElement>(".nc-step").forEach((st) => {
-            const sN = Number(st.dataset.s);
-            st.classList.toggle("is-on", sN === n);
-            st.classList.toggle("done", sN < n);
-          });
-          const prev = document.getElementById("nc-prev") as HTMLButtonElement;
-          const next = document.getElementById("nc-next") as HTMLButtonElement;
-          prev.style.visibility = n === 1 ? "hidden" : "visible";
-          next.style.display = n === 3 ? "none" : "inline-block";
-          aggiornaSalva();
-          if (n === 3) { ncRenderRecap(); renderModRecap(); }
-        }
-        // Validazione minima per avanzare (l'email è richiesta solo al pagamento link)
-        function validaStep(n: number): boolean {
-          if (n === 1 && !ncCart.size) { ncToast(tr("ord.cartIsEmpty"), true); return false; }
-          if (n === 2 && !ncSlot) { ncToast(tr("ord.chooseSlot"), true); return false; }
-          if (n === 3) {
-            const errCli = ncErroreCliente(null);
-            if (errCli) { ncToast(errCli, true); return false; }
-          }
-          return true;
-        }
-        (document.getElementById("nc-next") as HTMLButtonElement).addEventListener("click", () => {
-          if (ncStep < 3 && validaStep(ncStep)) mostraStep(ncStep + 1);
-        });
-        (document.getElementById("nc-prev") as HTMLButtonElement).addEventListener("click", () => {
-          if (ncStep > 1) mostraStep(ncStep - 1);
-        });
-        // Titoli dello stepper cliccabili: salto diretto alla sezione.
-        (document.getElementById("nc-steps") as HTMLDivElement).addEventListener("click", (e) => {
-          const st = (e.target as HTMLElement).closest(".nc-step") as HTMLElement | null;
-          if (st?.dataset.s) mostraStep(Number(st.dataset.s));
-        });
-        // Il form cliente serve solo a raggruppare i campi per l'autofill: mai inviarlo.
-        document.getElementById("nc-cli-form")?.addEventListener("submit", (e) => e.preventDefault());
-        // Riconoscimento automatico del prefisso digitato nel campo numero.
-        {
-          const tp = document.getElementById("nc-tel-prefix") as HTMLSelectElement | null;
-          const ti = document.getElementById("nc-tel") as HTMLInputElement | null;
-          if (tp && ti) collegaPrefissoTel(tp, ti);
-        }
         function posizionaNcAdd() {
           const barra = document.querySelector(".admin-nav") as HTMLElement | null;
           const btn = document.getElementById("nc-add") as HTMLElement | null;
@@ -4637,7 +2672,7 @@ let ncLang: string = NC_LANG_DEFAULT;
           btn.style.height = `${r.height}px`;
           btn.style.bottom = `${window.innerHeight - r.bottom}px`;
         }
-        (document.getElementById("nc-add") as HTMLElement).style.display = "inline-flex";
+        (document.getElementById("nc-add") as HTMLElement).hidden = false;
         posizionaNcAdd();
         window.addEventListener("resize", posizionaNcAdd);
       })();

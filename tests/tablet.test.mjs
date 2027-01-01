@@ -110,7 +110,7 @@ test("nel modale ordine le due colonne scorrono per conto loro", () => {
   // scorrere. La colonna era `sticky`, cioe' inchiodata: piu' alta del
   // contenitore, la sua parte bassa non si raggiungeva. Un difetto di tutti
   // gli schermi larghi — su un monitor alto il menu ci stava e non si vedeva.
-  const ord = nudo("src/pages/admin/orders.astro");
+  const ord = nudo("src/styles/ordini.css");
   // ⚠️ Da 1024px in su: sotto, le colonne si impilano e scorre il pannello,
   // come su telefono (il confine era 761 fino al 04/10, ma un iPad verticale
   // e' 768-834 e restava a due colonne strette).
