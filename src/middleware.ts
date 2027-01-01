@@ -193,8 +193,8 @@ const securityHeaders = defineMiddleware(async (context, next) => {
   /* ⚠️ L'admin non si mette in una cornice, TRANNE la sala del palmare
      (/admin/salle e le sue pagine): la pagina «Sala» del banco (/admin/sala,
      15/12/2026) la apre dentro di se', dallo stesso sito e da nessun altro.
-     E la pagina Prenotazioni (31/12/2026): la Sala ne apre il modale
-     «Nouvelle réservation» sopra di se' (`?solo=1`), sempre dallo stesso sito. */
+     E la pagina Prenotazioni: la sua lista di oggi (`?colonna=1`) e' la
+     colonna «Résa.» della Sala e del palmare, sempre dallo stesso sito. */
   const salaInCornice = path === "/admin/salle" || path.startsWith("/admin/salle/") || path === "/admin/reservations";
   h.set("X-Frame-Options", path.startsWith("/admin") && !salaInCornice ? "DENY" : "SAMEORIGIN");
   /* La fotocamera SOLO all'admin, dallo stesso sito: il bottone «Scanner» dei
@@ -304,7 +304,7 @@ const authGuardAdmin = defineMiddleware(async (context, next) => {
     if (chiave) {
       const ctx = await contestoPermessi(token);
       if (ctx) {
-        // Il palmare apre Prenotazioni SOLO come colonna o modale (1/1/2027).
+        // Il palmare apre Prenotazioni SOLO come colonna (1/1/2027).
         const ok = puoVederePagina(chiave, ctx)
           || (ctx.ruolo === "palmare" && palmareApreLaPagina(chiave, context.url.searchParams));
         // Rimandato alla home, non al login: e' loggato, semplicemente quella

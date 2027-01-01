@@ -15,6 +15,7 @@
  */
 import { caricaBootAdmin, cssTema } from "../../lib/admin/adminBoot";
 import { adminLang } from "../../lib/admin/adminLang";
+import type { AdminLang } from "../../i18n/adminLingue";
 import { urlDizionario } from "../../lib/admin/dizionarioBrowser";
 import { CLIENT } from "../../config/client";
 import Fonts from "../Fonts.astro";
@@ -189,7 +190,9 @@ const flashJson = flash.glass || flash.bg || flash.logo ? JSON.stringify(flash).
 const nonce = Astro.locals.cspNonce;
 // Le stringhe dell'admin nella lingua della pagina (audit 12/11/2026): uno
 // script normale, quindi gira PRIMA dei moduli della pagina che le usano.
-const i18nUrl = urlDizionario(await adminLang());
+// `lang`: la pagina ne ha una sua (il palmare, quella scelta dal cameriere):
+// se no gli script parlerebbero una lingua e il markup un'altra.
+const i18nUrl = urlDizionario((Astro.props as { lang?: AdminLang }).lang ?? (await adminLang()));
 ---
 
 {/* is:inline = Astro NON tocca il tag: resta esattamente qui, in fondo

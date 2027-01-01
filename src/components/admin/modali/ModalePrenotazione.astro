@@ -1,0 +1,83 @@
+---
+/**
+ * IL MODALE «NUOVA / MODIFICA PRENOTAZIONE». Lo aprono
+ * `apriNuovaPrenotazione()` e `modificaPrenotazione()`
+ * (`lib/admin/resa/modifica.ts`); non sa su quale pagina si trova.
+ */
+import Modal from "../Modal.astro";
+import { caricaBootAdmin } from "../../../lib/admin/adminBoot";
+import { ICONA_WALKIN } from "../../../lib/iconeSala";
+import "../../../styles/datepicker.css";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/resa.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+const boot = await caricaBootAdmin();
+---
+
+<Modal lang={lang} id="m-overlay" title={t("res.newReservation")} titleId="m-title" width="920px">
+  <div class="nm-grid">
+      <div class="nm-col">
+        <span class="f-label" id="nm-type-lab">{t("res.type")}</span>
+        <div class="nm-days" id="nm-type-row">
+          <button type="button" class="nm-pill nm-pill-ico is-on" id="nm-walkin"><Fragment set:html={ICONA_WALKIN} />{t("res.walkin")}</button>
+          <button type="button" class="nm-pill nm-pill-ico" id="nm-phone"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="m31.9 14.2c-2.8-6.4-7.9-11.5-14.2-14.1-.5-.2-1.1 0-1.3.6-.2.5 0 1.2.6 1.4 5.9 2.5 10.5 7.1 13.1 13 .2.4.5.6.9.6.1 0 .3 0 .4-.1.5-.2.7-.8.5-1.4z"/><path d="m16.4 7.8c3.6 1.5 6.4 4.3 8 7.9.2.4.5.6.9.6.1 0 .3 0 .4-.1.5-.2.7-.8.5-1.4-1.8-4.1-5-7.3-9-9-.5-.2-1.1 0-1.3.6-.3.5 0 1.1.5 1.4z"/><path d="m26.5 20.2c-.6-.6-1.2-.8-1.8-.8s-1.3.3-1.8.8c-.9.9-1.7 1.7-2.6 2.6-.1.1-.3.2-.4.2s-.2 0-.3-.1c-.6-.3-1.2-.6-1.7-.9-2.5-1.6-4.6-3.6-6.4-5.9-.9-1.1-1.7-2.3-2.3-3.7-.3-.2-.2-.4 0-.6.9-.8 1.7-1.7 2.6-2.5 1.2-1.2 1.2-2.6 0-3.8-.7-.7-1.3-1.3-2-2-.8-.8-1.5-1.5-2.2-2.1-.5-.6-1.2-.9-1.8-.9s-1.3.3-1.8.8c-.9.9-1.8 1.8-2.7 2.6-.8.8-1.2 1.8-1.3 2.9-.1 1.8.3 3.5.9 5.2 1.3 3.4 3.2 6.5 5.6 9.3 3.2 3.8 7 6.8 11.4 8.9 2 1 4.1 1.7 6.3 1.8h.4c1.4 0 2.6-.4 3.6-1.5.7-.8 1.6-1.6 2.4-2.4 1.2-1.2 1.2-2.6 0-3.8-1.4-1.3-2.7-2.7-4.1-4.1z"/></svg>{t("ord.phone")}</button>
+        </div>
+        <span class="f-label nm-gap">{t("home.date")}</span>
+        <div class="nm-days">
+          <button type="button" class="nm-pill" id="nm-auj">{t("ord.today")}</button>
+          <button type="button" class="nm-pill" id="nm-dem">{t("res.tomorrow")}</button>
+        </div>
+        <input type="text" id="m-date" class="nm-datein" readonly placeholder={t("res.chooseDate")} />
+        <span class="f-label nm-gap">{t("res.people")}</span>
+        <div class="nm-pers" id="nm-pers"></div>
+        <span class="f-label nm-gap">{t("res.serviceTime")}</span>
+        <div class="nm-stabs" id="nm-stabs"></div>
+        <div class="nm-closed-note" id="nm-closed-note" hidden></div>
+        <div class="nm-slots" id="nm-slots"></div>
+        <span class="f-label nm-gap" id="nm-zone-lab">{t("res.section")}</span>
+        <div class="nm-zones" id="nm-zones"></div>
+        <p class="nm-warn" id="nm-warn" style="display:none"></p>
+        <p class="nm-tables" id="nm-tables" style="display:none"></p>
+      </div>
+      <div class="nm-col">
+        <span class="f-label">{t("ord.client")}</span>
+        <div class="nm-frow nm-ta-anchor">
+          <input type="text" class="nm-in" id="m-fname" maxlength="60" autocomplete="off" placeholder={t("ord.firstName")} />
+          <input type="text" class="nm-in" id="m-lname" maxlength="60" autocomplete="off" placeholder={t("us.lname")} />
+          <div class="nm-ta" id="nm-ta" style="display:none" role="listbox"></div>
+        </div>
+        <div class="nm-frow">
+          <select class="nm-in nm-tel-prefix" id="m-prefix"></select>
+          <input type="text" class="nm-in" id="m-tel" maxlength="30" autocomplete="off" inputmode="tel" placeholder={t("ord.phone")} />
+        </div>
+        <div class="nm-frow">
+          <input type="text" class="nm-in" id="m-email" name="email" maxlength="160" autocomplete="email" inputmode="email" placeholder={t("ord.emailLabel")} />
+        </div>
+        <span class="f-label nm-gap">{t("res.clientLang")}</span>
+        <div class="nm-langs" id="m-lang" data-public={boot.publicLangs.join(",")} data-default={boot.publicLangDefault}></div>
+        <span class="f-label nm-gap">{t("res.options")}</span>
+        <div class="nm-opts">
+          <button type="button" class="nm-opt" id="m-opt-chaise">{t("res.optHighchair")}</button>
+          <button type="button" class="nm-opt" id="m-opt-calme">{t("res.optQuiet")}</button>
+          <button type="button" class="nm-opt" id="m-opt-biz">{t("res.optBusiness")}</button>
+          <button type="button" class="nm-opt" id="m-opt-anniv">{t("res.optBirthday")}</button>
+          <button type="button" class="nm-opt" id="m-opt-event">{t("res.optEvent")}</button>
+        </div>
+        <div class="nm-frow" id="m-soc-row" hidden>
+          <input type="text" class="nm-in" id="m-societe" maxlength="120" autocomplete="off" placeholder={t("res.companyName")} />
+        </div>
+        <div class="nm-frow">
+          <textarea class="nm-in" id="m-notes" maxlength="500" rows="3" placeholder={t("res.notesPh")}></textarea>
+        </div>
+      </div>
+    </div>
+  <Fragment slot="foot">
+    <span class="m-msg" id="m-msg"></span>
+    <button type="button" class="md-btn" id="m-cancel">{t("common.cancel")}</button>
+    <button type="button" class="md-btn md-btn-primary" id="m-save">{t("common.add")}</button>
+  </Fragment>
+</Modal>

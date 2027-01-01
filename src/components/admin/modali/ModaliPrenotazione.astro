@@ -1,0 +1,23 @@
+---
+/**
+ * TUTTI I MODALI DI UNA PRENOTAZIONE, in un tag solo (1/1/2027, roadmap M12):
+ * nuova / modifica, dettagli, cestino, no-show.
+ *
+ * Una pagina che li vuole mette questo tag in fondo al `<body>` e chiama le
+ * funzioni di `lib/admin/resa/modali.ts`. Nient'altro: i dati li leggono da
+ * se', il CSS e' `styles/resa.css`.
+ */
+import ModalePrenotazione from "./ModalePrenotazione.astro";
+import ModaleDettagliPrenotazione from "./ModaleDettagliPrenotazione.astro";
+import ModaleEliminaPrenotazione from "./ModaleEliminaPrenotazione.astro";
+import ModaleNoShow from "./ModaleNoShow.astro";
+import type { AdminLang } from "../../../i18n/admin";
+
+interface Props { lang?: AdminLang }
+const { lang } = Astro.props;
+---
+
+<ModaleDettagliPrenotazione lang={lang} />
+<ModalePrenotazione lang={lang} />
+<ModaleEliminaPrenotazione lang={lang} />
+<ModaleNoShow lang={lang} />

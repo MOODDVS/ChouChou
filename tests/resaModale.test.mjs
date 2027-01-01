@@ -3,7 +3,7 @@ import { test } from "vitest";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-const pagina = readFileSync(new URL("../src/pages/admin/reservations.astro", import.meta.url), "utf8");
+const pagina = readFileSync(new URL("../src/lib/admin/resa/modifica.ts", import.meta.url), "utf8");
 
 test("basta il nome: il cognome e' facoltativo", () => {
   assert.match(pagina, /if \(!campo\("m-fname"\)\.value\.trim\(\) && !campo\("m-lname"\)\.value\.trim\(\)\) \{/);

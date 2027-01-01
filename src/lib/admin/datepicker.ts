@@ -25,10 +25,25 @@
  * ------------------------------------------------------------------
  */
 
+/** Cosa si sa dei giorni di un mese (le prenotazioni). Date AAAA-MM-GG. */
+export interface InfoMese {
+  /** Chiusi: spenti (o solo segnati, se si puo' andare nel passato). */
+  closed: string[];
+  /** Al completo: sbarrati ma cliccabili. */
+  full: string[];
+  /** Con prenotazioni: un pallino, colorato secondo `taux` (percentuale). */
+  busy: string[];
+  taux: Record<string, number>;
+}
+
 export interface Datepicker {
   /** Apre il pannello su un campo. `passato` = si puo' tornare indietro. */
   apri(target: HTMLInputElement, passato?: boolean): void;
   chiudi(): void;
+  /** Il pannello e' aperto adesso? (Esc chiude prima lui, poi il modale.) */
+  aperto(): boolean;
+  /** Dimentica quello che si sapeva dei mesi: si rileggono alla prossima apertura. */
+  dimentica(): void;
   /** Scrive una data nel campo: `data-iso` + testo. Stringa vuota = svuota. */
   metti(el: HTMLInputElement, iso: string): void;
   /** Un campo che esiste gia' nel DOM. */
@@ -67,6 +82,16 @@ export function creaDatepicker(opz: {
    * vuota.
    */
   chiuso?: (iso: string) => boolean;
+  /** «Oggi» nel fuso del RISTORANTE. Senza, quello del browser. */
+  oggi?: () => string;
+  /**
+   * LA DISPONIBILITA' DEL MESE (1/1/2027, le prenotazioni): giorni chiusi, al
+   * completo, e quanto sono pieni. Si chiede a ogni mese aperto, una volta;
+   * il calendario si disegna subito e si completa quando arriva.
+   */
+  mese?: (chiave: string) => Promise<InfoMese | null>;
+  /** Le parole dei `title` dei giorni chiusi e al completo. */
+  parole?: { chiuso?: string; pieno?: string };
 }): Datepicker {
   const MESI = Array.from({ length: 12 }, (_, m) =>
     new Date(2000, m, 1).toLocaleDateString(opz.loc, { month: "long" }),
@@ -83,7 +108,20 @@ export function creaDatepicker(opz: {
   panel.style.display = "none";
   document.body.appendChild(panel);
 
+  const mesi = new Map<string, InfoMese>();
+  const chiaveMese = (): string => `${anno}-${String(mese + 1).padStart(2, "0")}`;
+  async function leggiMese(): Promise<void> {
+    const chiave = chiaveMese();
+    if (!opz.mese || mesi.has(chiave)) return;
+    const info = await opz.mese(chiave).catch(() => null);
+    if (!info) return; // calendario senza indicazioni
+    mesi.set(chiave, info);
+    if (aperto() && chiaveMese() === chiave) render();
+  }
+  function aperto(): boolean { return panel.style.display !== "none"; }
+
   function isoOggi(): string {
+    if (opz.oggi) return opz.oggi();
     // ⚠️ Non `toISOString()`: quello e' UTC, e dopo le 23:00 a Bruxelles
     // darebbe «domani» — il calendario aprirebbe sul giorno sbagliato.
     const d = new Date();
@@ -104,17 +142,29 @@ export function creaDatepicker(opz: {
     const oy = Number(oggi.slice(0, 4));
     const om = Number(oggi.slice(5, 7)) - 1;
     const prevOff = passato ? false : anno < oy || (anno === oy && mese <= om);
+    const info = mesi.get(chiaveMese());
     let celle = "";
     for (let i = 0; i < offset; i++) celle += '<span class="dp-cell dp-vuota"></span>';
     for (let g = 1; g <= nGiorni; g++) {
       const iso = isoDi(anno, mese, g);
       const cls = ["dp-cell"];
-      const spento = !passato && iso < oggi;
-      if (spento) cls.push("dp-off");
+      const guardabile = passato || iso >= oggi;
+      const chiusoInfo = guardabile && (info?.closed.includes(iso) ?? false);
+      const pieno = guardabile && (info?.full.includes(iso) ?? false);
+      // Un giorno chiuso non si prenota; chi guarda il calendario (`passato`)
+      // ci arriva lo stesso, e lo vede spento.
+      const spento = !passato && (iso < oggi || chiusoInfo);
+      if (spento || (info && (iso < oggi || chiusoInfo))) cls.push("dp-off");
+      if (pieno) cls.push("dp-full");
       if (!spento && opz.chiuso?.(iso)) cls.push("dp-chiuso");
       if (iso === oggi) cls.push("dp-today");
       if (iso === sel) cls.push("dp-sel");
-      celle += `<button type="button" class="${cls.join(" ")}" data-iso="${iso}" ${spento ? "disabled" : ""}>${g}</button>`;
+      // Il pallino: verde fino al 30 %, oro fino all'80 %, rosso oltre.
+      const tx = info?.taux?.[iso] ?? 0;
+      const punto = passato && (info?.busy.includes(iso) ?? false)
+        ? `<span class="dp-dot${tx > 80 ? " dp-dot--alto" : tx > 30 ? " dp-dot--medio" : ""}"></span>` : "";
+      const parola = chiusoInfo ? opz.parole?.chiuso : pieno ? opz.parole?.pieno : "";
+      celle += `<button type="button" class="${cls.join(" ")}" data-iso="${iso}" ${spento ? "disabled" : ""}${parola ? ` title="${parola}"` : ""}>${g}${punto}</button>`;
     }
     panel.innerHTML = `
       <div class="dp-head">
@@ -133,6 +183,7 @@ export function creaDatepicker(opz: {
     anno = Number(base.slice(0, 4));
     mese = Number(base.slice(5, 7)) - 1;
     render();
+    void leggiMese();
 
     // Sulla stessa pagina puo' esserci un altro pannello aperto.
     document.querySelectorAll<HTMLElement>(".dp-panel").forEach((x) => {
@@ -196,6 +247,7 @@ export function creaDatepicker(opz: {
       if (mese < 0) { mese = 11; anno--; }
       if (mese > 11) { mese = 0; anno++; }
       render();
+      void leggiMese();
       return;
     }
     if (t.classList.contains("dp-cell") && t.dataset.iso && target) {
@@ -237,5 +289,5 @@ export function creaDatepicker(opz: {
     if (e.key === "Escape") chiudi();
   });
 
-  return { apri, chiudi, metti, collega, delega, isoOggi, fmt };
+  return { apri, chiudi, aperto, dimentica: () => mesi.clear(), metti, collega, delega, isoOggi, fmt };
 }

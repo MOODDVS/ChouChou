@@ -9,6 +9,7 @@ import AdminHead from "../../components/admin/AdminHead.astro";
 import AdminHeader from "../../components/admin/AdminHeader.astro";
 import AdminFooter from "../../components/admin/AdminFooter.astro";
 import Modal from "../../components/admin/Modal.astro";
+import ModaliPrenotazione from "../../components/admin/modali/ModaliPrenotazione.astro";
 import { CLIENT } from "../../config/client";
 import { verificaTokenLocale } from "../../lib/admin/adminAuth";
 import { caricaResaGiorno } from "../../lib/admin/caricaResaGiorno";
@@ -16,23 +17,19 @@ import { ambitoDiRichiesta } from "../../lib/admin/sede";
 import { fusoDi } from "../../lib/fuso";
 import { FUSO_DEFAULT } from "../../lib/slots";
 import { adminLang } from "../../lib/admin/adminLang";
-import { caricaBootAdmin } from "../../lib/admin/adminBoot";
+import { linguaPalmare } from "../../lib/admin/linguaPalmare";
 import { adminT } from "../../i18n/admin";
-import { ICONA_WALKIN } from "../../lib/iconeSala";
 import "../../styles/datepicker.css";
+import "../../styles/resa.css";
 import "../../styles/tooltip.css";
 
-const lang = await adminLang();
+// Dentro il palmare (`&palmare=1`) la lingua e' quella del cameriere.
+const lang = Astro.url.searchParams.get("palmare") === "1" ? await linguaPalmare(Astro.request) : await adminLang();
 const t = adminT(lang);
-/* `?solo=1` (31/12/2026): la pagina mostra SOLO il modale «Nouvelle
-   réservation», sopra la Sala che la apre in una cornice trasparente. Cosi'
-   il modale ha un codice solo, questo. */
-const solo = Astro.url.searchParams.get("solo") === "1";
 /* `?colonna=1` (31/12/2026): la lista di oggi nella colonna «Résa.» della
-   Sala del banco (440 px, le card della versione telefono). Le card aprono i
-   modali SOPRA la Sala (messaggio alla pagina di fuori). */
+   Sala del banco e del palmare (le card della versione telefono). Le card
+   aprono i modali SOPRA la pagina di fuori (`lib/admin/resa/colonna.ts`). */
 const colonna = Astro.url.searchParams.get("colonna") === "1";
-const boot = await caricaBootAdmin();
 
 export const prerender = false;
 
@@ -62,7 +59,7 @@ try {
 const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") : "";
 ---
 
-<html lang={lang} class:list={[solo && "rh-solo", colonna && "rh-colonna"]}>
+<html lang={lang} class:list={[colonna && "rh-colonna"]}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -74,9 +71,6 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#ffffff" />
     <style is:global>
-      /* Modo «solo modale» (`?solo=1`): niente pagina sotto, si vede la Sala. */
-      html.rh-solo, html.rh-solo body { background: transparent !important; }
-      html.rh-solo #app, html.rh-solo body > .fab, html.rh-solo body > .fab-serv, html.rh-solo .admin-nav { display: none !important; }
       /* Modo «colonna» (`?colonna=1`): solo la lista di oggi, su un fondo piu'
          scuro; card arrotondate come nel palmare; telefono ed email come
          icone accanto allo stato, il contatto in un fumetto (`.rh-tip`). */
@@ -350,19 +344,10 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       .r-sub { color: var(--c-muted); font-size: 0.8rem; margin-top: 0.55rem; display: flex; align-items: center; gap: 0.9rem; flex-wrap: wrap; }
       .r-sub a { color: var(--c-muted); text-decoration: none; }
       .r-sub a:hover { color: var(--c-accent); }
-      .r-c { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; }
-      .r-c a, .r-c span { line-height: 1; }
-      .r-c svg { display: block; }
-      .r-c svg { width: 13px; height: 13px; flex-shrink: 0; fill: none; stroke: var(--c-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .r-note-col {
         flex: 1; min-width: 0; display: flex; align-items: flex-start; gap: 0.5rem;
         color: var(--c-text); font-size: 0.92rem; font-style: italic; line-height: 1.45;
         align-self: flex-start; padding-top: 0.12rem;
-      }
-      .r-note-ico {
-        width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: var(--c-accent);
-        stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
-        margin-top: 2px;
       }
       .r-pers { text-align: center; min-width: 56px; }
       .r-pers b { font-family: var(--font-title); font-size: 1.4rem; letter-spacing: 0.03em; display: block; line-height: 1.1; }
@@ -642,122 +627,6 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
 
       /* Il guscio dei modali sta in `src/styles/modal.css` (.md-*): qui non
          resta nessun `.overlay`/`.modal`, tutti convertiti al componente. */
-      /* Modale dettagli prenotazione */
-      .dt-badge {
-        display: inline-block; font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase;
-        padding: 0.32rem 0.85rem; border-radius: 999px; border: none; margin: 0;
-        font-weight: 700; color: var(--c-text);
-      }
-      /* Riga di testa del modale dettagli: a sinistra le informazioni della
-         prenotazione (un'icona davanti a ognuna, tavoli compresi), a destra
-         lo stato e il canale di prenotazione. */
-      /* --dt-riga: l'altezza della pillola di stato. La prima riga della meta
-         la eredita, cosi' i due blocchi si centrano sulla STESSA linea invece
-         di appoggiarsi al bordo alto, dove i testi non si allineavano. */
-      .dt-headline { --dt-riga: 1.7rem; display: flex; justify-content: space-between; align-items: flex-start; gap: 0.55rem 1rem; flex-wrap: wrap; margin: 0; }
-      #dt-tstatus { display: flex; align-items: center; flex-wrap: wrap; gap: 0.6rem; flex: 0 0 auto; min-height: var(--dt-riga); }
-      .dt-src { display: inline-flex; align-items: center; color: var(--c-text); }
-      .dt-src svg { width: 18px; height: 18px; display: block; color: currentColor; }
-      #dt-title { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
-      .dt-new {
-        display: inline-block; background: var(--c-accent); color: var(--c-bg); font-family: var(--font-body);
-        font-size: 0.66rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase;
-        padding: 0.28rem 0.65rem; border-radius: 999px;
-      }
-      .dt-meta {
-        font-size: 0.97rem; color: var(--c-text); font-weight: 700; min-width: 0; flex: 1 1 240px;
-        display: flex; flex-direction: column; align-items: flex-start; gap: 0.3rem;
-      }
-      .dt-mrow { display: flex; align-items: center; flex-wrap: wrap; gap: 0.3rem 0.9rem; max-width: 100%; min-height: var(--dt-riga); }
-      /* Mobile: in colonna non c'e' piu' una destra dove mettere lo stato, e
-         appeso in fondo si perdeva. Sale in cima — prima la pillola, poi il
-         canale — e i dettagli scendono sotto. Solo l'ordine visivo cambia:
-         nel DOM i dettagli restano primi, come li legge chi usa uno screen
-         reader e come li scrive il JS. */
-      @media (max-width: 640px) {
-        .dt-headline { flex-direction: column-reverse; flex-wrap: nowrap; align-items: flex-start; gap: 0.7rem; }
-        #dt-tstatus { flex-direction: row-reverse; }
-        /* ⚠️ Girando la direzione in colonna, `flex: 1 1 240px` non e' piu' una
-           larghezza minima ma un'ALTEZZA di partenza: 240px di vuoto sotto i
-           dettagli. In colonna la base va azzerata e la larghezza presa piena. */
-        .dt-meta { flex: 0 0 auto; width: 100%; }
-      }
-      .dt-m { display: inline-flex; align-items: center; gap: 0.38rem; white-space: nowrap; min-width: 0; }
-      .dt-m span { overflow: hidden; text-overflow: ellipsis; }
-      .dt-m svg { width: 17px; height: 17px; color: var(--c-accent); display: block; flex: 0 0 auto; }
-      .dt-contacts {
-        display: flex; flex-wrap: wrap; gap: 0.45rem 1.2rem;
-        margin: -0.55rem 0 1.1rem; font-size: 0.88rem;
-      }
-      .dt-contacts:empty { display: none; }
-      .dt-contacts .r-c svg { width: 15px; height: 15px; }
-      .dt-contacts a { color: var(--c-text); text-decoration: none; }
-      .dt-contacts a:hover { color: var(--c-accent); }
-      .dt-note {
-        display: flex; align-items: flex-start; gap: 0.5rem; margin: 0 0 1.1rem;
-        color: var(--c-text); font-style: italic; font-size: 0.92rem; line-height: 1.45;
-      }
-      .dt-note:empty { display: none; }
-      .dt-stats { border-top: 1px solid var(--c-line); padding-top: 0.5rem; margin: 1.1rem 0 0; }
-      .dt-stats .v b { font-weight: 700; }
-      .dt-stats:empty { display: none; }
-      .dt-chip {
-        font-size: 0.78rem; color: var(--c-muted); border: 1px solid var(--c-line);
-        background: var(--c-card); border-radius: 999px; padding: 0.28rem 0.75rem; white-space: nowrap;
-      }
-      .dt-chip b { color: var(--c-text); font-weight: 700; }
-      .dt-chip.gold { color: var(--c-accent); border-color: var(--c-accent); }
-      .dt-chip.warn { color: var(--c-ko-chiaro); border-color: #7a3a3a; }
-      .dt-timer {
-        background: var(--c-card); border: 1px solid var(--c-line); border-radius: 10px;
-        padding: 0.9rem 1rem 1rem; margin-bottom: 1.1rem;
-      }
-      .dt-clock {
-        font-family: var(--font-title); font-size: 2.6rem; color: var(--c-accent);
-        letter-spacing: 0.06em; line-height: 1.1; margin: 0.15rem 0 0.6rem;
-        font-variant-numeric: tabular-nums;
-      }
-      .dt-track { height: 4px; background: var(--c-line); border-radius: 999px; overflow: hidden; }
-      .dt-fill { display: block; height: 100%; width: 0; background: var(--c-accent); transition: width 1s linear; }
-      .dt-fin { margin-top: 0.5rem; font-size: 0.8rem; color: var(--c-muted); }
-      .dt-spend { margin-top: 0.85rem; }
-      .dt-extend { margin-top: 0.9rem; padding-top: 0.9rem; border-top: 1px solid var(--c-line); }
-      .dt-extend-btns { display: flex; gap: 0.5rem; margin-top: 0.5rem; }
-      .dt-ext { flex: 1; font-family: var(--font-title); letter-spacing: 0.03em; font-size: 0.95rem; padding: 0.6rem 0; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-bg); color: var(--c-text); cursor: pointer; transition: border-color 0.15s, color 0.15s, background 0.15s; }
-      .dt-ext:hover:not(:disabled) { border-color: var(--c-accent); color: var(--c-accent); }
-      .dt-ext:disabled { opacity: 0.5; cursor: wait; }
-      .dt-ext-confirm { margin-top: 0.5rem; }
-      .dt-ext-warn { margin: 0 0 0.6rem; padding: 0.6rem 0.7rem; border-radius: 8px; background: rgba(210,77,85,0.12); border: 1px solid #d24d55; color: #d24d55; font-size: 0.88rem; line-height: 1.4; }
-      .dt-ext-confirm-btns { display: flex; gap: 0.5rem; }
-      .dt-ext-no, .dt-ext-yes { flex: 1; font-family: var(--font-title); letter-spacing: 0.03em; font-size: 0.95rem; padding: 0.6rem 0; border-radius: 8px; cursor: pointer; transition: opacity 0.15s, border-color 0.15s, color 0.15s; }
-      .dt-ext-no { border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-text); }
-      .dt-ext-no:hover { border-color: var(--c-accent); color: var(--c-accent); }
-      .dt-ext-yes { border: 1px solid #d24d55; background: #d24d55; color: #fff; }
-      .dt-ext-yes:hover { opacity: 0.88; }
-      .dt-spend-row { display: flex; gap: 0.5rem; margin-top: 0.35rem; }
-      .dt-spend-row .nm-in { max-width: 140px; flex: 0 1 auto; }
-      .dt-spend-save {
-        background: transparent; border: 1px solid var(--c-accent); color: var(--c-accent);
-        font-family: var(--font-title); font-size: 0.85rem; letter-spacing: 0.05em;
-        padding: 0.35rem 1rem; border-radius: 999px; cursor: pointer;
-      }
-      .dt-spend-save:hover { background: var(--c-accent); color: var(--c-bg); }
-      .dt-opts { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0.8rem 0 0; }
-      .dt-tblock { margin-top: 0.9rem; }
-      .dt-opts:empty { display: none; }
-      .dt-opts .tag {
-        border: 1px solid var(--c-accent); color: var(--c-accent); border-radius: 999px;
-        font-size: 0.68rem; letter-spacing: 0.05em; text-transform: uppercase;
-        padding: 0.22rem 0.6rem; font-weight: 700;
-      }
-      .dt-row {
-        display: flex; justify-content: space-between; gap: 1rem;
-        padding: 0.5rem 0; border-bottom: 1px solid var(--c-line); font-size: 0.92rem;
-      }
-      .dt-row:last-child { border-bottom: none; }
-      .dt-row .k { color: var(--c-muted); font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase; padding-top: 0.15rem; flex: 0 0 auto; }
-      .dt-row .v { text-align: right; min-width: 0; overflow-wrap: anywhere; }
-      .dt-row .v a { color: var(--c-text); }
       .f-row { display: flex; gap: 0.8rem; margin-bottom: 0.9rem; }
       /* Come in Menu: specializzazione per i campi in riga sopra la regola
          condivisa di field.css, non una sua copia. */
@@ -771,254 +640,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         width: 100%; color-scheme: dark;
       }
       .md-box input:focus, .md-box textarea:focus { outline: none; border-color: var(--c-accent); }
-      /* Form del modale: stesso design dello step 2 del widget */
-      .nm-frow { display: flex; gap: 0.5rem; margin-bottom: 0.6rem; }
-      .nm-ta-anchor { position: relative; }
-      .nm-ta {
-        position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30;
-        background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 10px;
-        box-shadow: 0 12px 30px rgba(0,0,0,0.4); overflow: hidden; max-height: 260px; overflow-y: auto;
-      }
-      .nm-ta-item {
-        display: block; width: 100%; text-align: left; background: transparent; border: none;
-        border-bottom: 1px solid var(--c-line); padding: 0.6rem 0.8rem; cursor: pointer; color: var(--c-text);
-        font-family: var(--font-body);
-      }
-      .nm-ta-item:last-child { border-bottom: none; }
-      .nm-ta-item:hover, .nm-ta-item.is-active { background: color-mix(in srgb, var(--c-accent) 14%, transparent); }
-      .nm-ta-name { font-size: 0.92rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
-      .nm-ta-sub { font-size: 0.76rem; color: var(--c-muted); margin-top: 1px; }
-      .nm-ta-block { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-ko-chiaro); border: 1px solid rgba(237,28,36,0.4); border-radius: 999px; padding: 0.05rem 0.4rem; }
-      .md-box .nm-in {
-        flex: 1; width: 100%; min-width: 0; background: var(--c-input); border: 1px solid var(--c-line);
-        color: var(--c-text); padding: 0.55rem 0.7rem; font-size: 0.9rem; border-radius: 8px;
-        font-family: var(--font-body); max-width: none;
-      }
-      .md-box .nm-in:focus { outline: none; border-color: var(--c-accent); }
-      .md-box .nm-in::placeholder { color: #8f8781; }
-      .md-box select.nm-tel-prefix {
-        flex: 0 0 112px; color-scheme: dark; cursor: pointer;
-        -webkit-appearance: none; appearance: none;
-        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3aca6' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
-        background-repeat: no-repeat; background-position: right 0.7rem center; background-size: 12px;
-        padding-right: 2.1rem;
-      }
-      .md-box textarea.nm-in { resize: vertical; min-height: 72px; }
-      .nm-opts { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.35rem 0 0.7rem; }
-      .nm-opt {
-        background: var(--c-input); border: 1px solid var(--c-line); color: var(--c-muted);
-        padding: 0.4rem 0.9rem; border-radius: 999px; font-size: 0.82rem; cursor: pointer;
-        font-family: var(--font-body);
-      }
-      .nm-opt:hover { border-color: var(--c-accent); color: var(--c-text); }
-      .nm-opt.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
-      .nm-langs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin: 0.35rem 0 0.2rem; }
-      .nm-lang {
-        display: inline-flex; align-items: center; gap: 0.4rem;
-        background: var(--c-input); border: 1px solid var(--c-line); color: var(--c-muted);
-        padding: 0.4rem 0.8rem; border-radius: 999px; font-size: 0.82rem; cursor: pointer;
-        font-family: var(--font-body);
-      }
-      .nm-lang:hover { border-color: var(--c-accent); color: var(--c-text); }
-      .nm-lang.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
-      .nm-lang-flag { font-size: 1.05rem; line-height: 1; }
-      .nm-lang-more { font-weight: 700; letter-spacing: 0.02em; }
       .md-box textarea { resize: vertical; min-height: 56px; }
-      /* `.m-actions`, `.m-cancel` e `.m-save` NON ci sono piu': erano il footer e
-         i bottoni del guscio fatto a mano, e da quando i modali usano <Modal> non
-         agganciavano piu' niente (i due bottoni portano `md-btn`, `m-cancel` e
-         `m-save` sono solo i loro ID). `.m-msg` invece SERVE: e' la pastiglia
-         rossa dell'errore, ed e' dentro il footer condiviso. */
-      .m-msg { display: inline-block; margin-right: auto; background: #d84a3f; color: #ffffff; font-size: 0.82rem; font-weight: 700; padding: 0.42rem 0.9rem; border-radius: 999px; line-height: 1.35; }
-      .m-msg:empty { display: none; }
-
-      /* Modale résa in stile widget, due colonne */
-      /* Modale prenotazione: header e footer FISSI (flex), corpo scrollabile.
-         Su desktop le due colonne scrollano indipendenti; su mobile scrolla
-         tutta la griglia. Header/footer restano opachi, nessuna trasparenza. */
-      /* DEROGA VOLUTA al guscio (come il modale evento di Agenda): qui NON
-         scorre il corpo, scorrono le due colonne SEPARATAMENTE. Sono due cose
-         indipendenti — a sinistra data/ora/sezione, a destra il cliente — e con
-         una barra sola, scegliendo l'orario, si perde di vista il nome. */
-      #m-overlay .md-body { display: flex; overflow: hidden; }
-      #m-overlay .nm-grid { flex: 1 1 auto; min-height: 0; }
-      /* Il messaggio d'errore resta a sinistra e spinge i bottoni a destra. */
-      #m-overlay .md-foot .m-msg { margin-right: auto; }
-      /* DUE COLONNE: ognuna scrolla per conto suo, quindi la riga della griglia
-         va VINCOLATA (minmax(0,1fr)) — senza, si dimensiona sul contenuto, le
-         colonne restano alte quanto il loro contenuto e overflow-y non scrolla
-         mai: il fondo finiva tagliato da overflow:hidden del modale.
-         ⚠️ Questo vincolo vale SOLO a due colonne. A una colonna le due parti
-         stanno in due righe: bloccare l'altezza della prima le fa accavallare. */
-      @media (min-width: 761px) {
-        #m-overlay .nm-grid { grid-template-rows: minmax(0, 1fr); }
-        #m-overlay .nm-col { overflow-y: auto; min-height: 0; padding-right: 0.5rem; }
-      }
-      /* UNA COLONNA: righe ad altezza contenuto, scrolla tutta la griglia —
-         due barre affiancate hanno senso, due impilate no. */
-      @media (max-width: 760px) {
-        #m-overlay .md-body { display: block; overflow-y: auto; }
-        #m-overlay .nm-grid { grid-template-rows: auto; }
-      }
-      .nm-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; }
-      .nm-col { min-width: 0; }
-      .nm-gap { display: block; margin-top: 1.1rem; }
-      .nm-col .f-label { margin-bottom: 0.4rem; display: block; }
-      .nm-days { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
-      .nm-pill {
-        flex: 1; background: var(--c-input); border: 1px solid var(--c-line); color: var(--c-muted);
-        padding: 0.5rem 0; border-radius: 999px; font-size: 0.85rem; cursor: pointer;
-        font-family: var(--font-body);
-      }
-      .nm-pill:hover { border-color: var(--c-accent); color: var(--c-text); }
-      .nm-pill.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
-      .nm-pill-ico { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; }
-      .nm-pill-ico svg { width: 15px; height: 15px; }
-      .nm-datein { cursor: pointer; text-align: center; }
-      .nm-stabs { display: flex; gap: 0.4rem; margin-bottom: 0.5rem; }
-      .nm-stabs .nm-pill { flex: 1; }
-      .nm-slots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
-      .nm-more {
-        grid-column: 1 / -1; background: none; border: none; color: var(--c-muted);
-        font-family: var(--font-body); font-size: 0.8rem; cursor: pointer; padding: 0.2rem 0;
-        display: inline-flex; align-items: center; justify-content: center; gap: 0.35rem;
-      }
-      .nm-more:hover { color: var(--c-text); text-decoration: underline; }
-      .nm-more-ico { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.2s; }
-      .nm-more-ico.is-up { transform: rotate(180deg); }
-      .nm-slot {
-        background: var(--c-input); border: 1px solid var(--c-line); color: var(--c-text);
-        padding: 0.45rem 0; border-radius: 8px; font-size: 0.82rem; text-align: center; cursor: pointer;
-        font-family: var(--font-body);
-      }
-      .nm-slot:hover { border-color: var(--c-accent); }
-      .nm-slot.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
-      .nm-noslot { grid-column: 1 / -1; color: var(--c-muted); font-size: 0.85rem; font-style: italic; margin: 0.3rem 0; }
-      .nm-closed-note {
-        border: 1px solid var(--c-ko); background: rgba(237, 28, 36, 0.1); color: var(--c-ko-chiaro);
-        border-radius: 8px; padding: 0.45rem 0.7rem; font-size: 0.8rem; margin-bottom: 0.5rem;
-      }
-      /* Icona rossa sul tab di un service chiuso al pubblico (bypass possibile) */
-      .nm-tab-closed {
-        width: 13px; height: 13px; margin-left: 0.45rem; flex-shrink: 0;
-        fill: none; stroke: var(--c-ko); stroke-width: 2; stroke-linecap: round;
-      }
-      .nm-stabs .nm-pill { display: inline-flex; align-items: center; justify-content: center; }
-      /* Orario complet: sbarrato ma cliccabile (bypass del ristoratore) */
-      .nm-slot-full { position: relative; color: color-mix(in srgb, var(--c-text) 25%, transparent); }
-      .nm-slot-full::after {
-        content: "✕"; position: absolute; inset: 0; display: flex; align-items: center;
-        justify-content: center; color: var(--c-muted); font-size: 0.85rem; pointer-events: none;
-      }
-      .nm-slot-full.is-on { color: color-mix(in srgb, var(--c-bg) 40%, transparent); }
-      .nm-slot-full.is-on::after { color: var(--c-bg); }
-      .nm-pers { display: flex; flex-wrap: nowrap; gap: 0.4rem; }
-      .nm-pers .nm-p { flex: 1; min-width: 0; padding-left: 0; padding-right: 0; }
-      .nm-p {
-        min-width: 42px; padding: 0.45rem 0.5rem; background: var(--c-input); border: 1px solid var(--c-line);
-        color: var(--c-text); border-radius: 8px; font-size: 0.85rem; cursor: pointer; text-align: center;
-        font-family: var(--font-body);
-      }
-      .nm-p:hover { border-color: var(--c-accent); }
-      .nm-p.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
-      /* Larghezza garantita: − (34) + numero (min 50) + + (34); le pillole si stringono */
-      .nm-step { flex: 0 0 auto; display: flex; min-width: 118px; }
-      .nm-step .nm-p-libre {
-        flex: 1; min-width: 50px; width: auto; text-align: center; border-radius: 0;
-        -moz-appearance: textfield; appearance: textfield;
-      }
-      .nm-step .nm-p-libre::-webkit-outer-spin-button,
-      .nm-step .nm-p-libre::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
-      .nm-step .nm-p-piu,
-      .nm-step .nm-p-meno {
-        flex: 0 0 34px; background: var(--c-input); border: 1px solid var(--c-line);
-        color: var(--c-text); font-size: 1.05rem; cursor: pointer;
-        font-family: var(--font-body); line-height: 1;
-      }
-      .nm-step .nm-p-meno { border-right: none; border-radius: 8px 0 0 8px; }
-      .nm-step .nm-p-piu { border-left: none; border-radius: 0 8px 8px 0; }
-      .nm-step .nm-p-piu:hover,
-      .nm-step .nm-p-meno:hover { border-color: var(--c-accent); color: var(--c-accent); }
-      .nm-step.is-on .nm-p-libre { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
-      .nm-zones { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-      .nm-warn { color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--c-accent) 40%, transparent); border-radius: 8px; padding: 0.5rem 0.8rem; font-size: 0.82rem; line-height: 1.5; margin-top: 0.6rem; }
-      .nm-tables-man { flex-wrap: wrap; }
-      /* Finestra del tavolo accanto al numero: piccola, discreta, non compete
-         col conteggio ma lo spiega. */
-      /* --- Modale «cosa fare con questa prenotazione» --- */
-      .rm-hint { color: var(--c-muted); font-size: 0.9rem; line-height: 1.55; margin: 0 0 1.2rem; }
-      .rm-choice {
-        display: block; width: 100%; border-radius: 999px; padding: 0.85rem; cursor: pointer;
-        font-family: var(--font-title); font-size: 0.95rem; letter-spacing: 0.03em;
-        background: transparent; border: 1px solid var(--c-line); color: var(--c-text);
-        margin-bottom: 0.7rem; transition: filter 0.15s, border-color 0.15s, color 0.15s, background 0.15s;
-      }
-      .rm-choice:last-child { margin-bottom: 0; }
-      .rm-choice-primary { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); }
-      .rm-choice-primary:hover { filter: brightness(1.08); }
-      /* Rosso, non corallo: e' distruttiva e non manda niente al cliente. */
-      .rm-choice-danger { color: #ed6a5f; border-color: rgba(237, 28, 36, 0.45); }
-      .rm-choice-danger:hover { border-color: var(--c-ko); background: rgba(237, 28, 36, 0.1); }
-      .rm-choice-ghost { color: var(--c-muted); font-family: var(--font-body); font-size: 0.9rem; padding: 0.7rem; }
-      .rm-choice-ghost:hover { color: var(--c-text); border-color: var(--c-text); }
-      /* Fondo e bordo li mette gia `.md-box textarea`: qui solo la forma.
-         (Prima era `background: var(--c-bg)` dentro un modale con lo stesso
-         fondo: un campo invisibile.) */
-      .md-box .rm-area { border-radius: 10px; padding: 0.7rem 0.9rem; resize: vertical; margin: 0 0 0.9rem; }
-      /* --- Modale no-show --- */
-      .ns-name { color: var(--c-text); font-weight: 600; margin: 0 0 0.9rem; }
-      /* Il riquadro dello storico aveva `background: var(--c-bg)` DENTRO un
-         modale che ha gia quel fondo: era un rettangolo invisibile con un
-         bordo. Ora e' un blocco pieno, ricavato dal colore del testo. */
-      .ns-hist { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem;
-        background: color-mix(in srgb, var(--c-text) 10%, var(--c-bg)); border: 0; border-radius: 12px;
-        padding: 0.85rem 1rem; margin-bottom: 1.15rem; }
-      .ns-hist > span:first-child { color: var(--c-muted); font-size: 0.88rem; line-height: 1.4; }
-      .ns-count { font-family: var(--font-title); font-size: 1.6rem; color: #ed6a5f; line-height: 1; }
-      .ns-blocca { display: flex; align-items: center; justify-content: space-between; gap: 0.9rem;
-        cursor: pointer; color: var(--c-text); font-size: 0.9rem; line-height: 1.45; }
-      .nm-cap-win { color: var(--c-muted); font-size: 0.76rem; font-variant-numeric: tabular-nums; margin-left: 0.55rem; white-space: nowrap; }
-      .nm-tv-lab { color: var(--c-muted); font-size: 0.82rem; margin-inline-end: 0.2rem; }
-      .nm-tv-nessuna { width: 100%; color: var(--c-muted); font-size: 0.82rem; }
-      .nm-tv-z { width: 100%; color: var(--c-muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.2rem; }
-      .nm-tv {
-        background: var(--c-bg); border: 1px solid var(--c-line); color: var(--c-text);
-        border-radius: 999px; padding: 0.3rem 0.7rem; font-size: 0.82rem;
-        font-family: var(--font-body); cursor: pointer; transition: border-color 0.15s, background 0.15s;
-      }
-      .nm-tv:hover:not(:disabled) { border-color: var(--c-accent); }
-      .nm-tv.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
-      .nm-tv.is-busy { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
-      .nm-tv-tot { color: var(--c-accent); font-size: 0.82rem; font-weight: 700; margin-inline-start: 0.3rem; }
-      .nm-tv.is-free { border-color: #2f9e63; color: #7fd7a4; }
-      .nm-tv.is-free:hover:not(:disabled) { border-color: #3fbf7a; }
-      .nm-tv-piu { margin-inline-start: 0.3rem; background: none; border: 1px solid var(--c-line); color: var(--c-muted); border-radius: 999px; padding: 0.3rem 0.7rem; font-size: 0.78rem; font-weight: 700; font-family: var(--font-body); cursor: pointer; }
-      .nm-tv-piu:hover { border-color: var(--c-accent); color: var(--c-accent); }
-      .nm-tv-hint { color: var(--c-muted); font-size: 0.82rem; font-style: italic; }
-      .nm-cap { color: var(--c-text); font-weight: 700; font-size: 0.95rem; }
-      .nm-cap.is-ko { color: #e0544f; }
-      .nm-cap.is-closed { color: var(--c-muted); font-weight: 400; text-decoration: line-through; }
-      .nm-tables {
-        display: flex; align-items: center; gap: 0.6rem;
-        color: var(--c-text); background: var(--c-input); border: 1px solid var(--c-line);
-        border-left: 3px solid var(--c-accent); border-radius: 8px;
-        padding: 0.6rem 0.9rem; font-size: 0.88rem; line-height: 1.5; margin-top: 0.6rem;
-      }
-      .nm-tables b { color: var(--c-accent); font-family: var(--font-title); font-size: 1.25rem; font-weight: 400; letter-spacing: 0.05em; transform: translateY(-1.5px); display: inline-block; }
-      .nm-cambia { margin-left: auto; flex: none; background: var(--c-bg); border: 1px solid var(--c-accent); color: var(--c-accent); border-radius: 999px; padding: 0.3rem 0.85rem; font-size: 0.78rem; font-weight: 700; font-family: var(--font-body); cursor: pointer; transition: background 0.15s, color 0.15s; }
-      .nm-cambia:hover { background: var(--c-accent); color: var(--c-bg); }
-      .nm-tv-auto { margin-inline-start: 0.3rem; background: none; border: 1px dashed var(--c-line); color: var(--c-muted); border-radius: 999px; padding: 0.3rem 0.7rem; font-size: 0.78rem; font-family: var(--font-body); cursor: pointer; }
-      .nm-tv-auto:hover { border-color: var(--c-accent); color: var(--c-accent); }
-      .nm-zone {
-        background: var(--c-input); border: 1px solid var(--c-line); color: var(--c-muted);
-        padding: 0.4rem 0.9rem; border-radius: 999px; font-size: 0.82rem; cursor: pointer;
-        font-family: var(--font-body);
-      }
-      .nm-zone:hover { border-color: var(--c-accent); color: var(--c-text); }
-      .nm-zone.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
-      @media (max-width: 760px) {
-        .nm-grid { grid-template-columns: 1fr; }
-      }
 
       /* Toast */
 
@@ -1039,7 +661,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         .r-del { order: 6; margin-left: auto; flex: 0 0 auto; align-self: end; }
       }
     </style>
-    <AdminHead />
+    <AdminHead lang={lang} />
   </head>
   <body>
     <div id="app">
@@ -1110,48 +732,6 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       <div id="zn-future"></div>
     </Modal>
 
-    <!-- Modale dettagli prenotazione (click sulla card) -->
-    <Modal id="dt-overlay" title={t("res.reservation")} titleId="dt-title" width="560px">
-      <div class="dt-contacts" id="dt-contacts"></div>
-      <div class="dt-timer" id="dt-timer">
-        <div class="dt-headline">
-          <span class="dt-meta" id="dt-meta"></span>
-          <span id="dt-tstatus"></span>
-        </div>
-        <div class="dt-opts" id="dt-opts"></div>
-        <div class="dt-tblock" id="dt-tblock" hidden>
-          <span class="f-label" id="dt-tlab">{t("res.seatedSince")}</span>
-          <div class="dt-clock" id="dt-clock">—</div>
-          <div class="dt-track" id="dt-track"><span class="dt-fill" id="dt-fill"></span></div>
-          <div class="dt-fin" id="dt-fin"></div>
-          <div class="dt-extend" id="dt-extend">
-            <span class="f-label">{t("res.extend")}</span>
-            <div class="dt-extend-btns" id="dt-ext-btns">
-              <button type="button" class="dt-ext" data-ext="15">+15 min</button>
-              <button type="button" class="dt-ext" data-ext="30">+30 min</button>
-              <button type="button" class="dt-ext" data-ext="45">+45 min</button>
-            </div>
-            <div class="dt-ext-confirm" id="dt-ext-confirm" style="display:none">
-              <p class="dt-ext-warn" id="dt-ext-warn"></p>
-              <div class="dt-ext-confirm-btns">
-                <button type="button" class="dt-ext-no" id="dt-ext-cancel">{t("common.cancel")}</button>
-                <button type="button" class="dt-ext-yes" id="dt-ext-go">{t("res.extConfirmGo")}</button>
-              </div>
-            </div>
-          </div>
-          <div class="dt-spend" id="dt-spend" hidden>
-            <span class="f-label">{t("res.bill")}</span>
-            <div class="dt-spend-row">
-              <input type="text" class="nm-in" id="dt-spend-in" inputmode="decimal" autocomplete="off" placeholder="0,00 €" />
-              <button type="button" class="dt-spend-save" id="dt-spend-save">{t("common.save")}</button>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div class="dt-note" id="dt-note"></div>
-      <div class="dt-stats" id="dt-stats"></div>
-    </Modal>
-
     <!-- Modale services du jour: chiusure par service -->
     <Modal id="sv-overlay" title={t("res.services")} width="520px">
       <span class="f-label">{t("home.date")}</span>
@@ -1165,108 +745,11 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       <div id="sv-future"></div>
     </Modal>
 
-    <!-- Modale prenotazione manuale (walk-in / telefono), stile widget -->
-    <Modal id="m-overlay" title={t("res.newReservation")} titleId="m-title" width="920px">
-      <div class="nm-grid">
-          <div class="nm-col">
-            <span class="f-label" id="nm-type-lab">{t("res.type")}</span>
-            <div class="nm-days" id="nm-type-row">
-              <button type="button" class="nm-pill nm-pill-ico is-on" id="nm-walkin"><Fragment set:html={ICONA_WALKIN} />{t("res.walkin")}</button>
-              <button type="button" class="nm-pill nm-pill-ico" id="nm-phone"><svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="m31.9 14.2c-2.8-6.4-7.9-11.5-14.2-14.1-.5-.2-1.1 0-1.3.6-.2.5 0 1.2.6 1.4 5.9 2.5 10.5 7.1 13.1 13 .2.4.5.6.9.6.1 0 .3 0 .4-.1.5-.2.7-.8.5-1.4z"/><path d="m16.4 7.8c3.6 1.5 6.4 4.3 8 7.9.2.4.5.6.9.6.1 0 .3 0 .4-.1.5-.2.7-.8.5-1.4-1.8-4.1-5-7.3-9-9-.5-.2-1.1 0-1.3.6-.3.5 0 1.1.5 1.4z"/><path d="m26.5 20.2c-.6-.6-1.2-.8-1.8-.8s-1.3.3-1.8.8c-.9.9-1.7 1.7-2.6 2.6-.1.1-.3.2-.4.2s-.2 0-.3-.1c-.6-.3-1.2-.6-1.7-.9-2.5-1.6-4.6-3.6-6.4-5.9-.9-1.1-1.7-2.3-2.3-3.7-.3-.2-.2-.4 0-.6.9-.8 1.7-1.7 2.6-2.5 1.2-1.2 1.2-2.6 0-3.8-.7-.7-1.3-1.3-2-2-.8-.8-1.5-1.5-2.2-2.1-.5-.6-1.2-.9-1.8-.9s-1.3.3-1.8.8c-.9.9-1.8 1.8-2.7 2.6-.8.8-1.2 1.8-1.3 2.9-.1 1.8.3 3.5.9 5.2 1.3 3.4 3.2 6.5 5.6 9.3 3.2 3.8 7 6.8 11.4 8.9 2 1 4.1 1.7 6.3 1.8h.4c1.4 0 2.6-.4 3.6-1.5.7-.8 1.6-1.6 2.4-2.4 1.2-1.2 1.2-2.6 0-3.8-1.4-1.3-2.7-2.7-4.1-4.1z"/></svg>{t("ord.phone")}</button>
-            </div>
-            <span class="f-label nm-gap">{t("home.date")}</span>
-            <div class="nm-days">
-              <button type="button" class="nm-pill" id="nm-auj">{t("ord.today")}</button>
-              <button type="button" class="nm-pill" id="nm-dem">{t("res.tomorrow")}</button>
-            </div>
-            <input type="text" id="m-date" class="nm-datein" readonly placeholder={t("res.chooseDate")} />
-            <span class="f-label nm-gap">{t("res.people")}</span>
-            <div class="nm-pers" id="nm-pers"></div>
-            <span class="f-label nm-gap">{t("res.serviceTime")}</span>
-            <div class="nm-stabs" id="nm-stabs"></div>
-            <div class="nm-closed-note" id="nm-closed-note" hidden></div>
-            <div class="nm-slots" id="nm-slots"></div>
-            <span class="f-label nm-gap" id="nm-zone-lab">{t("res.section")}</span>
-            <div class="nm-zones" id="nm-zones"></div>
-            <p class="nm-warn" id="nm-warn" style="display:none"></p>
-            <p class="nm-tables" id="nm-tables" style="display:none"></p>
-          </div>
-          <div class="nm-col">
-            <span class="f-label">{t("ord.client")}</span>
-            <div class="nm-frow nm-ta-anchor">
-              <input type="text" class="nm-in" id="m-fname" maxlength="60" autocomplete="off" placeholder={t("ord.firstName")} />
-              <input type="text" class="nm-in" id="m-lname" maxlength="60" autocomplete="off" placeholder={t("us.lname")} />
-              <div class="nm-ta" id="nm-ta" style="display:none" role="listbox"></div>
-            </div>
-            <div class="nm-frow">
-              <select class="nm-in nm-tel-prefix" id="m-prefix"></select>
-              <input type="text" class="nm-in" id="m-tel" maxlength="30" autocomplete="off" inputmode="tel" placeholder={t("ord.phone")} />
-            </div>
-            <div class="nm-frow">
-              <input type="text" class="nm-in" id="m-email" name="email" maxlength="160" autocomplete="email" inputmode="email" placeholder={t("ord.emailLabel")} />
-            </div>
-            <span class="f-label nm-gap">{t("res.clientLang")}</span>
-            <div class="nm-langs" id="m-lang" data-public={boot.publicLangs.join(",")} data-default={boot.publicLangDefault}></div>
-            <span class="f-label nm-gap">{t("res.options")}</span>
-            <div class="nm-opts">
-              <button type="button" class="nm-opt" id="m-opt-chaise">{t("res.optHighchair")}</button>
-              <button type="button" class="nm-opt" id="m-opt-calme">{t("res.optQuiet")}</button>
-              <button type="button" class="nm-opt" id="m-opt-biz">{t("res.optBusiness")}</button>
-              <button type="button" class="nm-opt" id="m-opt-anniv">{t("res.optBirthday")}</button>
-              <button type="button" class="nm-opt" id="m-opt-event">{t("res.optEvent")}</button>
-            </div>
-            <div class="nm-frow" id="m-soc-row" hidden>
-              <input type="text" class="nm-in" id="m-societe" maxlength="120" autocomplete="off" placeholder={t("res.companyName")} />
-            </div>
-            <div class="nm-frow">
-              <textarea class="nm-in" id="m-notes" maxlength="500" rows="3" placeholder={t("res.notesPh")}></textarea>
-            </div>
-          </div>
-        </div>
-      <Fragment slot="foot">
-        <span class="m-msg" id="m-msg"></span>
-        <button type="button" class="md-btn" id="m-cancel">{t("common.cancel")}</button>
-        <button type="button" class="md-btn md-btn-primary" id="m-save">{t("common.add")}</button>
-      </Fragment>
-    </Modal>
-
     <div class="toast" id="toast"></div>
 
-    <!-- Modale: cosa fare del cestino di una prenotazione (annulla+email vs elimina) -->
-    <Modal id="rm-overlay" title={t("res.delTitle")} width="440px">
-      {/* Due scelte alternative, non un'azione da confermare: restano nel CORPO
-          a tutta larghezza. Nel footer sarebbero «la» azione, e qui non c'e'
-          una risposta giusta fra le due. */}
-      <div id="rm-choices">
-        <p class="rm-hint">{t("res.delHint")}</p>
-        <button type="button" class="rm-choice rm-choice-primary" id="rm-cancel-email">{t("res.delCancelEmail")}</button>
-        <button type="button" class="rm-choice rm-choice-danger" id="rm-delete">{t("res.delSilent")}</button>
-      </div>
-      <div id="rm-reason-box" style="display:none">
-        <p class="rm-hint">{t("res.delReasonHint")}</p>
-        <p class="rm-hint" id="rm-lang-hint" style="display:none"></p>
-        <textarea class="rm-area" id="rm-reason" rows="3" placeholder={t("res.delReasonPh")}></textarea>
-        <button type="button" class="rm-choice rm-choice-primary" id="rm-confirm-cancel">{t("res.delConfirmCancel")}</button>
-        <button type="button" class="rm-choice rm-choice-ghost" id="rm-back">{t("common.cancel")}</button>
-      </div>
-    </Modal>
-
-    <!-- Modale: no-show (storico + notifica facoltativa + blocco cliente) -->
-    <Modal id="ns-overlay" title={t("res.nsTitle")} width="440px">
-      <p class="ns-name" id="ns-name"></p>
-      <div class="ns-hist">
-        <span id="ns-hist-lab"></span>
-        <span class="ns-count" id="ns-count"></span>
-      </div>
-      <label class="ns-blocca">
-        <span>{t("res.nsBlock")}</span>
-        <span class="switch"><input type="checkbox" id="ns-block" /><span class="track"></span></span>
-      </label>
-      <Fragment slot="foot">
-        <button type="button" class="md-btn" id="ns-silent">{t("res.nsSilent")}</button>
-        <button type="button" class="md-btn md-btn-primary" id="ns-notify">{t("res.nsNotify")}</button>
-      </Fragment>
-    </Modal>
+    {/* I modali delle prenotazioni: componenti indipendenti, gli stessi della
+        Sala e del palmare. Nella colonna li apre la pagina di fuori. */}
+    {!colonna && <ModaliPrenotazione lang={lang} />}
 
     {colonna && <div class="rh-tip" id="rh-tip" popover><a id="rh-tip-a"></a></div>}
     <AdminNav current="reservations" />
@@ -1277,118 +760,36 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
     <script>
       import { esc } from "../../lib/esc";
       import { iconaDiResa } from "../../lib/sorgenteRegole";
-      import { ICONA_WALKIN, ICONA_PERSONE, ICONA_TAVOLO } from "../../lib/iconeSala";
       import { supabaseBrowser } from "../../lib/supabaseBrowser";
       import { mostraToast } from "../../lib/admin/toast";
       import { conAttesa } from "../../lib/admin/attesa";
       import { collegaLogout } from "../../lib/admin/logout";
-      import { SERVIZI_WIDGET, nomeServizio, LINGUE_WIDGET } from "../../lib/reservationI18n";
+      import { SERVIZI_WIDGET, nomeServizio } from "../../lib/reservationI18n";
       /* ⚠️ La fase dell'orologio e lo stato da mostrare NON si riscrivono qui:
          la colonna della Accueil disegna le stesse prenotazioni, e quando le
          due copie della regola sono divergute la stessa riga diceva «En cours»
          in questa pagina e «Confirmée» sulla Accueil (07/10/2026). */
-      import {
-        fase as faseDi, holdDi as holdDiLib, holdR as holdRLib, minutiDa,
-        statoMostrato, voceStato, type Fase,
-      } from "../../lib/admin/resaStato";
+      import { minutiDa, statoMostrato } from "../../lib/admin/resaStato";
       import {
         copertiDelGiorno, righeDelGiorno, daConfermare, daFare, fatte,
       } from "../../lib/admin/resaConti";
-      import { serviziDelGiorno, attivoNelGiornoSpeciale } from "../../lib/admin/giornataRegole";
-      import { PREFISSI, separaPrefisso } from "../../lib/prefissi";
-      import { CLIENT } from "../../config/client";
-      import { adminT, ADMIN_LOCALE, type AdminLang } from "../../i18n/adminClient";
+      import { serviziDelGiorno } from "../../lib/admin/giornataRegole";
       import { dentroFasce, minutiDi as minFascia } from "../../lib/fasceChiuse";
 
-      const LANG = (document.documentElement.lang || "fr") as AdminLang;
-      const tr = adminT(LANG);
-      const LOC = ADMIN_LOCALE[LANG] ?? "fr-BE";
-
-      interface Resa {
-        id: string;
-        date: string;
-        heure: string;
-        service_key: string | null;
-        people: number;
-        zone: string | null;
-        first_name: string;
-        last_name: string;
-        phone: string;
-        email: string;
-        lang: string;
-        high_chair: boolean;
-        quiet: boolean;
-        business: boolean;
-        company: string | null;
-        birthday?: boolean;
-        special_event?: boolean;
-        seated_at?: string | null;
-        table_minutes?: number | null;
-        extra_minutes?: number;
-        spent_cents?: number | null;
-        notes: string | null;
-        status: string;
-        source?: string | null;
-        tables?: string[] | null; // id dei tavoli assegnati (plan de salle, #37)
-        recontact?: boolean; // "à recontacter" (fermeture d'une section, #43)
-      }
-
-      // Plan de salle (#37): id tavoli -> "T02 + T03" (nomi da planNomi,
-      // caricati con /api/admin/tables). Vuoto se non assegnati o plan spento.
-      // NB: dichiarato QUI (scope esterno) perché render() è fuori dalla IIFE
-      // del modale; l'assegnazione avviene in caricaPlanMax (closure).
-      let planNomi: Map<string, string> | null = null; // id tavolo -> nome
-      let planZoneTav: Map<string, string> | null = null; // id tavolo -> section
-      function etichettaTavoli(r: Resa): string {
-        if (!Array.isArray(r.tables) || r.tables.length === 0 || !planNomi) return "";
-        const mappa = planNomi; // il narrowing non entra nella callback del map
-        const nomi = r.tables.map((id) => mappa.get(String(id)) ?? "").filter(Boolean);
-        if (nomi.length > 3) return nomi.slice(0, 3).join("+") + " \u2026";
-        return nomi.join("+");
-      }
-      // Section da mostrare sotto il tavolo: quella scelta, o quella del
-      // primo tavolo assegnato (prenotazioni "Indifférent").
-      function sezioneTavoli(r: Resa): string {
-        if (r.zone) return r.zone;
-        if (!Array.isArray(r.tables) || !r.tables.length || !planZoneTav) return "";
-        return planZoneTav.get(String(r.tables[0])) ?? "";
-      }
-
-      // Origine della prenotazione: walk-in, téléphone, sito web, Google
-      const ICO_SRC: Record<string, string> = {
-        walkin: ICONA_WALKIN,
-        phone: '<svg viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="m31.9 14.2c-2.8-6.4-7.9-11.5-14.2-14.1-.5-.2-1.1 0-1.3.6-.2.5 0 1.2.6 1.4 5.9 2.5 10.5 7.1 13.1 13 .2.4.5.6.9.6.1 0 .3 0 .4-.1.5-.2.7-.8.5-1.4z"/><path d="m16.4 7.8c3.6 1.5 6.4 4.3 8 7.9.2.4.5.6.9.6.1 0 .3 0 .4-.1.5-.2.7-.8.5-1.4-1.8-4.1-5-7.3-9-9-.5-.2-1.1 0-1.3.6-.3.5 0 1.1.5 1.4z"/><path d="m26.5 20.2c-.6-.6-1.2-.8-1.8-.8s-1.3.3-1.8.8c-.9.9-1.7 1.7-2.6 2.6-.1.1-.3.2-.4.2s-.2 0-.3-.1c-.6-.3-1.2-.6-1.7-.9-2.5-1.6-4.6-3.6-6.4-5.9-.9-1.1-1.7-2.3-2.3-3.7-.3-.2-.2-.4 0-.6.9-.8 1.7-1.7 2.6-2.5 1.2-1.2 1.2-2.6 0-3.8-.7-.7-1.3-1.3-2-2-.8-.8-1.5-1.5-2.2-2.1-.5-.6-1.2-.9-1.8-.9s-1.3.3-1.8.8c-.9.9-1.8 1.8-2.7 2.6-.8.8-1.2 1.8-1.3 2.9-.1 1.8.3 3.5.9 5.2 1.3 3.4 3.2 6.5 5.6 9.3 3.2 3.8 7 6.8 11.4 8.9 2 1 4.1 1.7 6.3 1.8h.4c1.4 0 2.6-.4 3.6-1.5.7-.8 1.6-1.6 2.4-2.4 1.2-1.2 1.2-2.6 0-3.8-1.4-1.3-2.7-2.7-4.1-4.1z"/></svg>',
-        web: '<svg viewBox="0 0 51 51" fill="currentColor" aria-hidden="true"><g clip-rule="evenodd" fill-rule="evenodd"><path d="m25.75 5.83301c-10.643 0-19.27081 8.62789-19.27081 19.27079 0 10.643 8.62781 19.2709 19.27081 19.2709.863 0 1.5625.6995 1.5625 1.5625 0 .8629-.6995 1.5625-1.5625 1.5625-12.3689 0-22.39581-10.027-22.39581-22.3959 0-12.3688 10.02691-22.39579 22.39581-22.39579s22.3959 10.02699 22.3959 22.39579c0 .863-.6996 1.5625-1.5625 1.5625-.863 0-1.5625-.6995-1.5625-1.5625 0-10.6429-8.6279-19.27079-19.2709-19.27079z"/><path d="m26.8884 3.12887c.6873-.52188 1.6675-.38782 2.1893.29943l-1.2443.94495c1.2443-.94495 1.2447-.94447 1.2451-.94396l.0009.00117.0022.00292.0061.00812.0189.02531c.0154.0209.0367.04981.0633.08663.0532.07362.1279.17889.221.31482.1862.2718.4463.66657.7553 1.17654.6178 1.01943 1.4334 2.50252 2.2467 4.387 1.6256 3.7663 3.253 9.1611 3.253 15.6719 0 .863-.6996 1.5625-1.5625 1.5625-.863 0-1.5625-.6995-1.5625-1.5625 0-5.9891-1.4977-10.9596-2.9971-14.4335-.7492-1.73567-1.4961-3.09144-2.0502-4.00585-.2769-.45695-.5051-.80284-.6607-1.02997-.0778-.11354-.1374-.19731-.1757-.25035l-.0412-.05636-.007-.00947c-.5212-.68721-.3876-1.66765.2994-2.18933z"/><path d="m23.6667 4.37325c-1.2444-.94495-1.2448-.94447-1.2451-.94396l-.0009.00117-.0022.00292-.0061.00812-.0189.02531c-.0155.0209-.0367.04981-.0634.08663-.0532.07362-.1279.17889-.221.31482-.1862.2718-.4462.66657-.7553 1.17654-.6177 1.01943-1.4333 2.50252-2.2467 4.387-1.6256 3.7663-3.2529 9.1611-3.2529 15.6719 0 6.5109 1.6273 11.9057 3.2529 15.6719.8134 1.8845 1.629 3.3676 2.2467 4.387.3091.51.5691.9048.7553 1.1766.0931.1359.1678.2412.221.3148.0267.0368.0479.0657.0634.0866l.0188.0253.0062.0082.0022.0029.0009.0011c.0003.0006.0007.001 1.2451-.9439l-1.2444.9449c.5219.6873 1.5021.8213 2.1893.2995.687-.5217.8212-1.5014.3001-2.1886l-.0077-.0102-.0412-.0564c-.0383-.053-.0979-.1368-.1756-.2503-.1556-.2272-.3839-.5731-.6608-1.03-.5541-.9144-1.301-2.2702-2.0501-4.0058-1.4995-3.474-2.9971-8.4444-2.9971-14.4336 0-5.9891 1.4976-10.9595 2.9971-14.4335.7491-1.73567 1.496-3.09144 2.0501-4.00585.2769-.45695.5052-.80284.6608-1.02997.0777-.11354.1373-.19731.1756-.25035l.0412-.05636.0077-.01027z"/><path d="m4.66593 32.3955c0-.8629.69956-1.5625 1.5625-1.5625h19.52167c.8629 0 1.5625.6996 1.5625 1.5625 0 .863-.6996 1.5625-1.5625 1.5625h-19.52167c-.86294 0-1.5625-.6995-1.5625-1.5625z"/><path d="m4.66593 17.8122c0-.863.69956-1.5625 1.5625-1.5625h39.04327c.863 0 1.5625.6995 1.5625 1.5625 0 .8629-.6995 1.5625-1.5625 1.5625h-39.04327c-.86294 0-1.5625-.6996-1.5625-1.5625z"/><path d="m33.1715 29.308c.883-.6183 2.0049-.5728 2.8994-.0225l11.0788 6.8153c1.0167.6255 1.5204 1.7142 1.4786 2.7338-.0433 1.0556-.7424 2.2758-2.2154 2.4428l-4.5029.5104-2.0198 4.0568c-.6607 1.3271-2.0464 1.5666-3.0532 1.2463-.9724-.3094-1.8232-1.1551-2.0632-2.3244l-2.6151-12.7417c-.2112-1.0287.1298-2.0985 1.0128-2.7168z"/></g></svg>',
-        google: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36" /><path d="M21 12h-9" /></svg>',
-        instagram: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor" stroke="none"/></svg>',
-        // La sessione del QR sul tavolo (`iconaDiResa`): un tavolo, non il globo.
-        tavolo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6.5" width="20" height="3.5" rx="1"/><path d="M5 10v9M19 10v9M5 14.5h14"/></svg>',
-      };
-      const SRC_TITRE: Record<string, string> = {
-        walkin: tr("res.walkin"),
-        phone: tr("res.srcPhone"),
-        web: tr("res.srcWeb"),
-        google: tr("res.srcGoogle"),
-        instagram: tr("res.srcInstagram"),
-        qr: tr("res.srcQr"),
-      };
-      /** Il nome del canale, per il `title` dell'icona: al tavolo «Commande à
-       *  table», non «Depuis le site (QR)». Gia' sicuro per l'HTML. */
-      function titoloSorgente(r: { source?: string | null; phone?: string | null }): string {
-        if (iconaDiResa(r) === "tavolo") return esc(tr("ord.atTable"));
-        return esc((r.source && SRC_TITRE[r.source]) || "");
-      }
-
-      // Icone della riga di testa del modale dettagli: una davanti a ogni
-      // informazione (data, ora, coperti, tavoli, section).
-      const ICO_DT_CAL =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="17" rx="2"/><path d="M16 2.5v4M8 2.5v4M3 10h18"/></svg>';
-      const ICO_DT_ORA =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5.2l3.2 2"/></svg>';
-      const ICO_DT_PERS = ICONA_PERSONE;
-      const ICO_DT_ZONE =
-        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21.5s7-5.6 7-11.1a7 7 0 1 0-14 0c0 5.5 7 11.1 7 11.1z"/><circle cx="12" cy="10.2" r="2.5"/></svg>';
-      const ICO_DT_TAV = ICONA_TAVOLO;
+      /* I dati, le azioni e i modali delle prenotazioni: gli stessi della Sala
+         e del palmare (1/1/2027, roadmap M12). Qui restano la lista, le viste
+         e le chiusure di servizio e di sezione. */
+      import {
+        attivoSpeciale, caricaPiano, dataFr, etichettaTavoli, fase, hhmm, holdR, isoOggi, isoPiuGiorni,
+        LANG, LOC, minutiOra, RAGIONE_FR, resa, riceviGiorno, serveGiorno, serviziInMinuti, sezioneTavoli,
+        STATI_MENU, statoVisuale, tr,
+      } from "../../lib/admin/resa/dati";
+      import type { Chiusura, ChiusuraZona, Fascia, Resa, RispostaGiorno } from "../../lib/admin/resa/tipi";
+      import { ICO_MAIL, ICO_SRC, ICO_TEL, titoloSorgente } from "../../lib/admin/resa/icone";
+      import { cambiaStato, quandoPrenotazioniCambiano } from "../../lib/admin/resa/azioni";
+      import { calendarioPrenotazioni } from "../../lib/admin/resa/calendario";
+      import { chiediAllaPagina } from "../../lib/admin/resa/colonna";
+      import { apriEliminaPrenotazione, apriNoShow, apriNuovaPrenotazione, apriPrenotazione, modificaPrenotazione } from "../../lib/admin/resa/modali";
 
       const ICO_EDIT =
         '<svg class="k-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z" /></svg>';
@@ -1396,10 +797,6 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       const ICO_TRASH =
         '<svg class="k-ico" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6" /><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" /><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" /><line x1="10" y1="11" x2="10" y2="17" /><line x1="14" y1="11" x2="14" y2="17" /></svg>';
 
-      const ICO_TEL =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z" /></svg>';
-      const ICO_MAIL =
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" /><polyline points="22,6 12,13 2,6" /></svg>';
       const ICO_BIZ =
         '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="7" width="20" height="14" rx="2" /><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" /></svg>';
 
@@ -1412,15 +809,6 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       }
 
       // ----- Giorno corrente (fuso Bruxelles) -----
-      let fusoOrario = "Europe/Brussels"; // dai Réglages → Général (config API)
-      function isoOggi(): string {
-        return new Intl.DateTimeFormat("en-CA", { timeZone: fusoOrario }).format(new Date());
-      }
-      function isoPiuGiorni(iso: string, g: number): string {
-        const d = new Date(iso + "T12:00:00");
-        d.setDate(d.getDate() + g);
-        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-      }
       function labelGiorno(iso: string): string {
         const w = window.innerWidth;
         // Mobile (<=640px): data numerica compatta, es. 26/08/2026.
@@ -1465,27 +853,13 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         return a ?? reseVista.find((x) => x.id === id);
       }
       let filtroServ = ""; // "" = tutti i services, altrimenti la key (midi, soir…)
-      function dataFr(iso: string): string {
-        const [y, m, d] = iso.split("-");
-        return `${d}/${m}/${y}`;
-      }
       // Chiusure di servizio del giorno mostrato (pillole + bottone cloche)
-      let chiusureOggi: { service_key: string; reason: string }[] = [];
+      let chiusureOggi: Chiusura[] = [];
       // Fasce orarie chiuse del giorno mostrato (#105): pillole accanto alle chiusure.
-      let fasceOggi: { id: string; service_key: string; from: string; to: string; reason: string }[] = [];
+      let fasceOggi: Fascia[] = [];
       let spOpenOggi = false; // jour spécial "ouvert" del giorno mostrato
       let spServiziOggi: string[] | null = null; // lista servizi del giorno speciale (null = tutti)
-      /** Service attivo in un jour spécial "ouvert", per i servizi che qui
-       *  girano in MINUTI (`nmServizi`). ⚠️ La regola — i token
-       *  «chiave|dalle-alle» — sta in `giornataRegole.ts`, con quella della
-       *  colonna sulla Accueil: era scritta qui e la colonna non la
-       *  conosceva. */
-      function svAttivoSp(sv: { key: string; da: number; a: number }, lista: string[] | null): boolean {
-        const hh = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-        return attivoNelGiornoSpeciale(sv.key, hh(sv.da), hh(sv.a), lista);
-      }
-      let chiusureZoneOggi: { zone: string; reason: string }[] = [];
-      const RAGIONE_FR: Record<string, string> = { full: tr("res.full"), closed: tr("res.closedExcept"), permanent: tr("res.untilReopen") };
+      let chiusureZoneOggi: ChiusuraZona[] = [];
       const RAGIONE_SHORT: Record<string, string> = { full: tr("res.full"), closed: tr("res.closedExceptShort"), permanent: tr("res.untilReopen") };
       function aggiornaChiusureUI() {
         const box = document.getElementById("d-closed") as HTMLElement;
@@ -1516,45 +890,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       // Tavolo SUGGERITO per le demande in attesa (dry-run, non occupa nulla):
       // id prenotazione -> { names, zone }. Vuoto = nessun tavolo libero.
       const suggeriti = new Map<string, { names: string[]; zone: string }>();
-      let holdMinutes = 90;
-      let nmCfg: {
-        slot_minutes: number;
-        services: { key: string; from: string; to: string; hold?: number; slot?: number; days?: number[] }[];
-        zones: string[];
-        capacity?: number;
-        zone_seats?: Record<string, number>;
-        timezone?: string;
-      } = {
-        slot_minutes: 30,
-        services: [],
-        zones: [],
-      };
       let headers: Record<string, string> = {};
-
-      function minutiOra(): number {
-        const [h, m] = new Intl.DateTimeFormat("en-GB", {
-          timeZone: fusoOrario,
-          hour: "2-digit",
-          minute: "2-digit",
-          hour12: false,
-        })
-          .format(new Date())
-          .split(":");
-        return Number(h) * 60 + Number(m);
-      }
-      /** Durée d'occupation della prenotazione: dal suo service (fallback globale). */
-      function holdDi(serviceKey: string | null): number {
-        return holdDiLib(serviceKey, nmCfg.services, holdMinutes);
-      }
-      /** Finestra reale del tavolo per QUESTA prenotazione: durée del service + estensione. */
-      function holdR(x: { service_key: string | null; extra_minutes?: number | null }): number {
-        return holdRLib(x, nmCfg.services, holdMinutes);
-      }
-      /** Fase temporale: future | encours | passe. La regola sta in
-       *  `resaStato.ts`; qui si passa soltanto l'ora della SALA. */
-      function fase(r: Resa): Fase {
-        return faseDi(r, { oggi: isoOggi(), minuti: minutiOra() }, nmCfg.services, holdMinutes);
-      }
 
       const stateEl = document.getElementById("state") as HTMLDivElement;
       const rowsEl = document.getElementById("rows") as HTMLDivElement;
@@ -1656,7 +992,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         const tavLbl = etichettaTavoli(r);
         // Demande pending: tavolo SUGGERITO (anteprima, non ancora attribuito).
         // planNomi null = piano sala spento: niente tavoli né suggerimenti sulle card
-        const sugg = (planNomi && r.status === "pending") ? suggeriti.get(r.id) : undefined;
+        const sugg = (resa.piano.nomi && r.status === "pending") ? suggeriti.get(r.id) : undefined;
         return `
           <div class="res${off}${r.notes && !COLONNA ? "" : " no-note"}" data-id="${r.id}">
             <div class="r-time">
@@ -1695,7 +1031,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         // con override "jour spécial ouvert" (come nel modale).
         const dow = new Date(giorno + "T12:00:00").getDay();
         const servizi = serviziDelGiorno(
-          (nmCfg.services ?? []).filter((sv) => SERVIZI_WIDGET[sv.key]),
+          (resa.cfg.services ?? []).filter((sv) => SERVIZI_WIDGET[sv.key]),
           { dow, speciale: spOpenOggi, serviziSpeciali: spServiziOggi },
         );
         if (servizi.length < 2) {
@@ -1797,31 +1133,14 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             : "");
       }
 
-      // Firma compatta di ciò che è mostrato: serve a capire se un refresh
-      // silenzioso ha portato davvero delle novità. Se la firma non cambia,
-      // non si tocca il DOM (zero lampeggìo).
+      // Firma di ciò che è arrivato: serve a capire se un refresh silenzioso ha
+      // portato davvero delle novità. Se non cambia, non si tocca il DOM (zero
+      // lampeggìo). ⚠️ TUTTA la prenotazione, non un elenco di campi: mancavano
+      // telefono, email, tavoli e opzioni, e una modifica fatta solo li' non
+      // compariva nella lista fino al refresh della pagina (1/1/2027).
       let firmaLista = "";
-      function firmaListaDa(
-        rs: Resa[],
-        cl?: { service_key: string; reason: string }[],
-        zc?: { zone: string; reason: string }[]
-      ): string {
-        return JSON.stringify([
-          rs.map((r) => [
-            r.id,
-            r.status,
-            r.heure,
-            r.people,
-            r.service_key ?? "",
-            r.zone ?? "",
-            r.first_name,
-            r.last_name,
-            r.notes ?? "",
-          ]),
-          (cl ?? []).map((c) => [c.service_key, c.reason]),
-          (zc ?? []).map((z) => [z.zone, z.reason]),
-        ]);
-      }
+      const firmaListaDa = (j: RispostaGiorno): string =>
+        JSON.stringify([j.reservations, j.closures ?? [], j.zone_closures ?? [], j.ranges ?? []]);
 
       // `silenzioso = true` → aggiornamento in background: niente spinner, e si
       // ridisegna SOLO se i dati sono cambiati. Così la lista si aggiorna sul
@@ -1834,17 +1153,8 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           emptyEl.style.display = "none";
         }
         try {
-          let j: {
-            reservations: Resa[];
-            closures?: { service_key: string; reason: string }[];
-            zone_closures?: { zone: string; reason: string }[];
-            ranges?: { id: string; service_key: string; from: string; to: string; reason: string }[];
-            special_open?: boolean;
-            special_services?: string[] | null;
-            hold_minutes?: number;
-            config?: typeof nmCfg;
-            missing?: boolean;
-          };
+          const giornoChiesto = giorno;
+          let j: RispostaGiorno;
           if (datiIniziali) {
             j = datiIniziali; // dati già pronti (SSR): niente fetch
           } else {
@@ -1852,7 +1162,8 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             if (!res.ok) throw new Error();
             j = await res.json();
           }
-          const firma = firmaListaDa(j.reservations, j.closures, j.zone_closures);
+          riceviGiorno(giornoChiesto, j); // i modali partono da questi dati
+          const firma = giornoChiesto + firmaListaDa(j);
           // Refresh silenzioso e niente è cambiato: non toccare il DOM.
           if (silenzioso && firma === firmaLista) return;
           firmaLista = firma;
@@ -1868,11 +1179,6 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           spServiziOggi = (j.special_services ?? null) as string[] | null;
           chiusureZoneOggi = j.zone_closures ?? [];
           aggiornaChiusureUI();
-          if (j.hold_minutes) holdMinutes = j.hold_minutes;
-          if (j.config) {
-            nmCfg = j.config;
-            if (j.config.timezone) fusoOrario = j.config.timezone;
-          }
           renderFiltroServ();
           stateEl.hidden = true;
           if (j.missing) {
@@ -2011,44 +1317,20 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         // Gli stati temporali (En cours / Fini ?) si aggiornano da soli
         setInterval(render, 60_000);
 
-        // ---- Azioni sulle card: stato, no-show, cestino a due tap, edit ----
-        async function cambiaStato(id: string, status: string, reason?: string, notify?: boolean) {
-          try {
-            const res = await fetch("/api/admin/reservations", {
-              method: "PATCH",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ id, status, ...(reason ? { reason } : {}), ...(notify ? { notify: true } : {}) }),
-            });
-            if (!res.ok) throw new Error();
-            await carica();
-          } catch {
-            toast(tr("us.editErr"), "err");
-          }
-        }
-        // Eliminazione DEFINITIVA della prenotazione (riga rimossa, niente email).
-        // Via POST + X-Method-Override (il WAF Hostinger blocca i DELETE mobili).
-        async function eliminaResa(id: string) {
-          try {
-            const res = await fetch("/api/admin/reservations?id=" + encodeURIComponent(id), {
-              method: "POST",
-              headers: { ...headers, "X-Method-Override": "DELETE" },
-            });
-            if (!res.ok) throw new Error();
-            toast(tr("res.resaDeleted"), "ok");
-            await carica();
-          } catch {
-            toast(tr("us.delErr"), "err");
-          }
-        }
+        // Il calendario della pagina: lo stesso del modale.
+        const dp = calendarioPrenotazioni();
+        // I nomi dei tavoli arrivano dopo la prima lista: si ridisegna.
+        void caricaPiano().then(() => { znPrio = resa.piano.priorita; render(); });
+
+        // ---- Dopo ogni cambiamento, da qualunque modale: la lista si rilegge ----
+        // In silenzio sulla vista del giorno (niente lampo); intera quando si
+        // guarda una ricerca, la settimana o il mese, che hanno altri dati.
+        quandoPrenotazioniCambiano(async () => {
+          await carica(!modoRicerca && vista === "jour");
+          if (COLONNA) chiediAllaPagina("cambiata");
+        });
+
         // ---- Menu degli stati (badge cliccabile) ----
-        const STATI_MENU: { st: string; label: string; colore: string }[] = [
-          { st: "pending", label: tr("res.stPending"), colore: "var(--c-accent)" },
-          { st: "confirmed", label: tr("res.stConfirmed"), colore: "#2e9e6b" },
-          { st: "seated", label: tr("res.stSeated"), colore: "#3b82f6" },
-          { st: "done", label: tr("res.stDone"), colore: "var(--c-muted)" },
-          { st: "noshow", label: tr("res.stNoshow"), colore: "var(--c-accent)" },
-          { st: "cancelled", label: tr("res.stCancelled"), colore: "#ed1c24" },
-        ];
         const stMenu = document.createElement("div");
         stMenu.className = "st-menu";
         document.body.appendChild(stMenu);
@@ -2056,14 +1338,6 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         function chiudiStMenu() {
           stMenu.style.display = "none";
           stMenuId = "";
-        }
-        // Stato "visualizzato" = quello derivato dall'orologio (come card e modale):
-        // confermata a orario passato → Finito; confermata all'ora → In corso.
-        function statoVisuale(r: Resa): string {
-          // ⚠️ La regola («fini» → «done», ignoto → parola grezza) sta in
-          // `resaStato.ts`: la colonna della Accueil deve segnare la stessa
-          // voce nel suo menu, e la riscriveva a modo suo.
-          return voceStato(r.status, fase(r));
         }
         function apriStMenu(anchor: HTMLElement, id: string) {
           const r = trovaResa(id);
@@ -2089,7 +1363,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           const r = trovaResa(id);
           // No-show: apre il modale dedicato (storico + notifica + blocco),
           // invece di cambiare stato al volo. Se è già no-show, non riapre.
-          if (st === "noshow" && r?.status !== "noshow") { void apriNs(id); return; }
+          if (st === "noshow" && r && r.status !== "noshow") { apri("noshow", r); return; }
           void cambiaStato(id, st);
         });
         document.addEventListener("click", (e) => {
@@ -2127,7 +1401,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             const u = tratti[tratti.length - 1];
             if (u && m - u[1] === passo) u[1] = m; else tratti.push([m, m]);
           }
-          return tratti.map(([x, y]) => (x === y ? slotHHMM(x) : `${slotHHMM(x)} – ${slotHHMM(y)}`)).join(" · ");
+          return tratti.map(([x, y]) => (x === y ? hhmm(x) : `${hhmm(x)} – ${hhmm(y)}`)).join(" · ");
         }
         const daFasce = (fs: SvFascia[]) => fs.map((f) => ({ da: f.from, a: f.to }));
 
@@ -2139,7 +1413,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           const barra = mie.length
             ? `<div class="sv-fa-barra" role="img" aria-label="${esc(mie.map((f) => `${f.from} – ${f.to}`).join(", "))}" style="grid-template-columns: repeat(${orari.length}, minmax(0, 1fr))">${orari
                 .map((m) => `<span class="${dentroFasce(m, daFasce(mie)) ? "is-chiuso" : ""}"></span>`)
-                .join("")}</div><div class="sv-fa-ore"><span>${slotHHMM(sv.da)}</span><span>${slotHHMM(sv.a)}</span></div>`
+                .join("")}</div><div class="sv-fa-ore"><span>${hhmm(sv.da)}</span><span>${hhmm(sv.a)}</span></div>`
             : "";
           const chips = mie
             .map(
@@ -2153,15 +1427,15 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           let modulo = "";
           if (attivo && svForm && svForm.key === sv.key) {
             const f = svForm;
-            const opDa = orari.filter((m) => m < sv.a).map((m) => `<option value="${m}"${m === f.da ? " selected" : ""}>${slotHHMM(m)}</option>`).join("");
-            const opA = orari.concat(orari.includes(sv.a) ? [] : [sv.a]).filter((m) => m > f.da).map((m) => `<option value="${m}"${m === f.a ? " selected" : ""}>${slotHHMM(m)}</option>`).join("");
+            const opDa = orari.filter((m) => m < sv.a).map((m) => `<option value="${m}"${m === f.da ? " selected" : ""}>${hhmm(m)}</option>`).join("");
+            const opA = orari.concat(orari.includes(sv.a) ? [] : [sv.a]).filter((m) => m > f.da).map((m) => `<option value="${m}"${m === f.a ? " selected" : ""}>${hhmm(m)}</option>`).join("");
             // Cosa resta prenotabile con questa fascia in piu', e chi ha gia'
             // prenotato dentro (solo per il giorno mostrato: le altre date non
             // sono caricate).
-            const tutte = daFasce(mie).concat([{ da: slotHHMM(f.da), a: slotHHMM(f.a) }]);
+            const tutte = daFasce(mie).concat([{ da: hhmm(f.da), a: hhmm(f.a) }]);
             const restano = orari.filter((m) => !dentroFasce(m, tutte));
             const gia = svData === giorno
-              ? rese.filter((r) => (r.status === "confirmed" || r.status === "seated") && r.service_key === sv.key && dentroFasce(minFascia(String(r.heure).slice(0, 5)), [{ da: slotHHMM(f.da), a: slotHHMM(f.a) }]))
+              ? rese.filter((r) => (r.status === "confirmed" || r.status === "seated") && r.service_key === sv.key && dentroFasce(minFascia(String(r.heure).slice(0, 5)), [{ da: hhmm(f.da), a: hhmm(f.a) }]))
               : [];
             modulo = `<div class="sv-fa-form">
                 <div class="sv-fa-tit">${tr("res.rangeTitle")}</div>
@@ -2178,7 +1452,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
                 <div class="sv-fa-info">${restano.length ? `${tr("res.rangeStillOpen")} <b>${svTratti(restano, sv.slot)}</b>` : tr("res.rangeNoneLeft")}${gia.length ? `<br />${tr("res.rangeExisting")} <b>${gia.map((r) => `${String(r.heure).slice(0, 5)} ${esc(String(r.last_name ?? r.first_name ?? ""))}`).join(", ")}</b>` : ""}</div>
                 <div class="sv-fa-btns">
                   <button type="button" class="sv-fa-annulla">${tr("common.cancel")}</button>
-                  <button type="button" class="sv-fa-ok"${restano.length ? "" : " disabled"}>${tr("res.rangeConfirm")} ${slotHHMM(f.da)} – ${slotHHMM(f.a)}</button>
+                  <button type="button" class="sv-fa-ok"${restano.length ? "" : " disabled"}>${tr("res.rangeConfirm")} ${hhmm(f.da)} – ${hhmm(f.a)}</button>
                 </div>
               </div>`;
           }
@@ -2191,7 +1465,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         function svRender() {
           const spOpen = svData === giorno ? spOpenOggi : false;
           const spServ = svData === giorno ? spServiziOggi : null;
-          const servizi = nmServizi().filter((sv) => (spOpen ? svAttivoSp(sv, spServ) : nmServeGiorno(sv, svData)));
+          const servizi = serviziInMinuti().filter((sv) => (spOpen ? attivoSpeciale(sv, spServ) : serveGiorno(sv, svData)));
           if (!servizi.length) {
             svList.innerHTML = `<p class="sv-vuoto">${tr("res.noServiceConfig")}</p>`;
             return;
@@ -2233,7 +1507,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
               return `<div class="sv-row${passato ? " is-past" : ""}">
                   <div class="sv-info">
                     <div class="sv-nom">${esc(sv.label)}</div>
-                    <div class="sv-heures">${slotHHMM(sv.da)} – ${slotHHMM(sv.a)}</div>
+                    <div class="sv-heures">${hhmm(sv.da)} – ${hhmm(sv.a)}</div>
                   </div>
                   ${stato}
                   ${switchHtml}
@@ -2283,7 +1557,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
               ? righe
                   .map(
                     (r) => `<div class="sv-fut-row">
-                        <span class="sv-fut-date">${fmtFr(r.date)}</span>
+                        <span class="sv-fut-date">${dataFr(r.date)}</span>
                         ${r.html}
                       </div>`
                   )
@@ -2298,7 +1572,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           svData = iso;
           svForm = null;
           svDateIn.dataset.iso = iso;
-          svDateIn.value = fmtFr(iso);
+          svDateIn.value = dataFr(iso);
           (document.getElementById("sv-auj") as HTMLButtonElement).classList.toggle("is-on", iso === isoOggi());
           (document.getElementById("sv-dem") as HTMLButtonElement).classList.toggle("is-on", iso === isoPiuGiorni(isoOggi(), 1));
           svList.innerHTML = "";
@@ -2349,7 +1623,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         });
         svDateIn.addEventListener("click", (e) => {
           e.stopPropagation();
-          dpApri(svDateIn);
+          dp.apri(svDateIn);
         });
         svDateIn.addEventListener("change", () => {
           if (svDateIn.dataset.iso) svImpostaData(svDateIn.dataset.iso);
@@ -2447,7 +1721,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             const res = await fetch("/api/admin/service-closures", {
               method: "POST",
               headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ date: svData, service_key: f.key, reason: f.reason, range: { from: slotHHMM(f.da), to: slotHHMM(f.a), pickup: f.pickup } }),
+              body: JSON.stringify({ date: svData, service_key: f.key, reason: f.reason, range: { from: hhmm(f.da), to: hhmm(f.a), pickup: f.pickup } }),
             });
             const j = await res.json();
             if (!res.ok) {
@@ -2475,7 +1749,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             const da = Number((el as HTMLSelectElement).value);
             svForm.da = da;
             if (svForm.a <= da) {
-              const sv = nmServizi().find((s) => s.key === svForm!.key);
+              const sv = serviziInMinuti().find((s) => s.key === svForm!.key);
               svForm.a = Math.min(da + (sv?.slot ?? 30) * 4, sv?.a ?? da + 120);
               if (svForm.a <= da) svForm.a = da + (sv?.slot ?? 30);
             }
@@ -2491,7 +1765,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           const tg = e.target as HTMLElement;
           const add = tg.closest(".sv-fa-add") as HTMLElement | null;
           if (add) {
-            const sv = nmServizi().find((s) => s.key === add.dataset.k);
+            const sv = serviziInMinuti().find((s) => s.key === add.dataset.k);
             if (!sv) return;
             // Proposta di partenza: la prima ora libera, per un'ora (4 passi
             // da 15') o fino alla fine del service.
@@ -2596,7 +1870,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         let znPrio: string[] = []; // priorità di riempimento (1° = si riempie prima)
 
         function znRender() {
-          const zone = nmCfg.zones ?? [];
+          const zone = resa.cfg.zones ?? [];
           if (!zone.length) {
             znList.innerHTML = `<p class="sv-vuoto">${tr("res.noSectionConfig")}</p>`;
             return;
@@ -2607,7 +1881,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             .map((z, i) => {
               const perm = znPerm.includes(z);
               const chiusa = znLista.find((c) => c.zone === z);
-              const posti = nmCfg.zone_seats?.[z] ?? 0;
+              const posti = resa.cfg.zone_seats?.[z] ?? 0;
               const raisons = chiusa && !perm
                 ? `<div class="sv-raisons">
                      <button type="button" class="sv-raison${chiusa.reason === "full" ? " is-on" : ""}" data-z="${esc(z)}" data-r="full">${tr("res.full")}</button>
@@ -2667,7 +1941,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
               ? lista
                   .map(
                     (c) => `<div class="sv-fut-row">
-                        <span class="sv-fut-date">${fmtFr(c.date)}</span>
+                        <span class="sv-fut-date">${dataFr(c.date)}</span>
                         <span class="sv-fut-info"><b>${esc(c.zone)}</b> — ${RAGIONE_FR[c.reason] ?? esc(c.reason)}</span>
                         <button type="button" class="i-btn b-annule" data-date="${c.date}" data-z="${esc(c.zone)}" title="${tr("home.reopenNote")}">${ICO_TRASH}</button>
                       </div>`
@@ -2682,7 +1956,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         function znImpostaData(iso: string) {
           znData = iso;
           znDateIn.dataset.iso = iso;
-          znDateIn.value = fmtFr(iso);
+          znDateIn.value = dataFr(iso);
           (document.getElementById("zn-auj") as HTMLButtonElement).classList.toggle("is-on", iso === isoOggi());
           (document.getElementById("zn-dem") as HTMLButtonElement).classList.toggle("is-on", iso === isoPiuGiorni(isoOggi(), 1));
           znList.innerHTML = "";
@@ -2900,7 +2174,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         });
         znDateIn.addEventListener("click", (e) => {
           e.stopPropagation();
-          dpApri(znDateIn);
+          dp.apri(znDateIn);
         });
         znDateIn.addEventListener("change", () => {
           if (znDateIn.dataset.iso) znImpostaData(znDateIn.dataset.iso);
@@ -3004,397 +2278,23 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           cestinoArmato.innerHTML = ICO_TRASH;
           cestinoArmato = null;
         }
-        // ---- Modale dettagli (click sulla card) con timer live ----
-        const dtOverlay = document.getElementById("dt-overlay") as HTMLDivElement;
-        let dtTimerInt = 0;
-        let dtId = ""; // resa mostrata nel modale (per scartare risposte in ritardo)
-        function chiudiDettagli() {
-          dtOverlay.hidden = true;
-          if (dtTimerInt) {
-            clearInterval(dtTimerInt);
-            dtTimerInt = 0;
-          }
-        }
-        function hhmmDa(min: number): string {
-          return `${String(Math.floor(min / 60) % 24).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-        }
-        function apriDettagli(id: string) {
-          const r = trovaResa(id);
-          if (!r) return;
-          dtId = r.id;
-          (document.getElementById("dt-title") as HTMLElement).textContent =
-            `${r.first_name} ${r.last_name}`.trim() || tr("res.reservation");
-
-          // Badge di stato (stessi colori del menu stati; confirmed passata l'ora = En cours)
-          const stKey = statoVisuale(r);
-          const st = STATI_MENU.find((x) => x.st === stKey) ?? STATI_MENU.find((x) => x.st === r.status);
-          // Il canale di prenotazione (walk-in / telefono / sito) sta a sinistra
-          // della pillola dello stato, come sola icona bianca: la parola era
-          // rumore, l'icona la stessa che gia' sta sulle card. Il nome resta
-          // nel `title`, per chi non la riconosce al volo.
-          const srcIco = r.source ? (ICO_SRC[iconaDiResa(r)] ?? "") : "";
-          const srcHtml = srcIco
-            ? `<span class="dt-src" title="${titoloSorgente(r)}">${srcIco}</span>`
-            : "";
-          const stHtml =
-            srcHtml + (st ? `<span class="dt-badge" style="background:${st.colore}">${st.label}</span>` : "");
-          // ⚠️ La stessa regola della pastiglia (`statoVisuale`), non una
-          // terza copia: qui diceva «non in corso» per un cliente arrivato in
-          // anticipo che la pastiglia accanto dava gia' «En cours».
-          const enCours = stKey === "seated";
-
-          // Riga di testa, su due livelli: sopra QUANDO e per QUANTI, sotto
-          // DOVE. Il servizio non c'e': lo dice gia' l'ora, e ripeterlo rubava
-          // la riga ai tavoli, che sono l'informazione che mancava davvero.
-          type VoceMeta = [string, string, string];
-          const metaQuando: VoceMeta[] = [
-            [ICO_DT_CAL, dataFr(r.date), tr("home.date")],
-            [ICO_DT_ORA, r.heure, tr("res.hour")],
-            [ICO_DT_PERS, `${r.people} ${tr("res.pers")}`, tr("res.people")],
-          ];
-          // Tavolo prima, section dopo: stesso ordine delle card, dove il
-          // tavolo sta in grande e la section piccola sotto.
-          const metaDove: VoceMeta[] = [
-            [ICO_DT_TAV, etichettaTavoli(r), tr("res.tables")],
-            [ICO_DT_ZONE, sezioneTavoli(r), tr("res.section")],
-          ];
-          const metaRiga = (voci: VoceMeta[]): string => {
-            const piene = voci.filter(([, v]) => v);
-            if (!piene.length) return "";
-            return `<div class="dt-mrow">${piene
-              .map(([ico, v, ttl]) => `<span class="dt-m" title="${esc(ttl)}">${ico}<span>${esc(v)}</span></span>`)
-              .join("")}</div>`;
-          };
-          (document.getElementById("dt-meta") as HTMLElement).innerHTML =
-            metaRiga(metaQuando) + metaRiga(metaDove);
-          const contattiDt: string[] = [];
-          if (r.phone)
-            contattiDt.push(`<span class="r-c">${ICO_TEL}<a href="tel:${esc(r.phone).replace(/\s/g, "")}">${esc(r.phone)}</a></span>`);
-          if (r.email)
-            contattiDt.push(`<span class="r-c">${ICO_MAIL}<a href="mailto:${esc(r.email)}">${esc(r.email)}</a></span>`);
-          (document.getElementById("dt-contacts") as HTMLElement).innerHTML = contattiDt.join("");
-          const opz: string[] = [];
-          if (r.high_chair) opz.push(tr("res.optHighchair"));
-          if (r.quiet) opz.push(tr("res.optQuiet"));
-          if (r.business) opz.push(tr("res.optBusiness") + (r.company ? ` (${r.company})` : ""));
-          if (r.birthday) opz.push(tr("res.optBirthday"));
-          if (r.special_event) opz.push(tr("res.optEvent"));
-          (document.getElementById("dt-opts") as HTMLElement).innerHTML = opz
-            .map((o) => `<span class="tag">${esc(o)}</span>`)
-            .join("");
-
-          (document.getElementById("dt-note") as HTMLElement).innerHTML = r.notes
-            ? `<svg class="r-note-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" /></svg><span>${esc(r.notes)}</span>`
-            : "";
-
-          // Timer live (solo En cours). Ancore in ms calcolate UNA volta partendo
-          // dal fuso del ristorante; poi il tick usa solo differenze Date.now().
-          if (dtTimerInt) {
-            clearInterval(dtTimerInt);
-            dtTimerInt = 0;
-          }
-          // Il riquadro resta sempre: dentro ci stanno le informazioni della
-          // prenotazione. A comparire e sparire e' solo la parte cronometro.
-          const timerBox = document.getElementById("dt-tblock") as HTMLDivElement;
-          // Fase 3: reset della conferma estensione a ogni apertura del modale
-          {
-            const eb = document.getElementById("dt-ext-btns") as HTMLElement | null;
-            const ec = document.getElementById("dt-ext-confirm") as HTMLElement | null;
-            if (eb) eb.hidden = false;
-            if (ec) ec.hidden = true;
-          }
-          if (enCours) {
-            const hold = holdR(r);
-            const inizioMin = minutiDa(r.heure);
-            const arrivoMs = r.status === "seated" && r.seated_at ? Date.parse(r.seated_at) : NaN;
-            const startMs = Number.isFinite(arrivoMs)
-              ? arrivoMs
-              : Date.now() - Math.max(0, minutiOra() - inizioMin) * 60000;
-            const fineMs = Date.now() + (inizioMin + hold - minutiOra()) * 60000;
-            (document.getElementById("dt-fin") as HTMLElement).textContent =
-              `${tr("res.endExpected")} ${hhmmDa(inizioMin + hold)} · ${tr("res.duration")} ${hold} min`;
-            const labEc = document.getElementById("dt-tlab") as HTMLElement;
-            labEc.hidden = false;
-            labEc.textContent = tr("res.seatedSince");
-            (document.getElementById("dt-spend") as HTMLElement).hidden = true;
-            (document.getElementById("dt-clock") as HTMLElement).hidden = false;
-            (document.getElementById("dt-track") as HTMLElement).hidden = false;
-            const clockEl = document.getElementById("dt-clock") as HTMLElement;
-            const fillEl = document.getElementById("dt-fill") as HTMLElement;
-            const tick = () => {
-              const sec = Math.max(0, Math.floor((Date.now() - startMs) / 1000));
-              const h = Math.floor(sec / 3600);
-              const m = Math.floor((sec % 3600) / 60);
-              const ss = sec % 60;
-              clockEl.textContent =
-                (h > 0 ? `${h}:${String(m).padStart(2, "0")}` : String(m)) + `:${String(ss).padStart(2, "0")}`;
-              const pct = Math.max(0, Math.min(100, ((Date.now() - startMs) / Math.max(60000, fineMs - startMs)) * 100));
-              fillEl.style.width = `${pct.toFixed(2)}%`;
-            };
-            tick();
-            dtTimerInt = window.setInterval(tick, 1000);
-            timerBox.hidden = false;
-          // ⚠️ `stKey` e' lo stato MOSTRATO (`statoVisuale`): a finestra passata
-          // vale gia' «done», ed e' lo stesso conto della pastiglia. Qui c'era
-          // un `finestraPassata` calcolato a parte — la terza copia della
-          // stessa regola nella stessa pagina.
-          } else if (stKey === "done") {
-            // Fini: stesso blocco, durata REGISTRATA (table_minutes) al posto del live
-            const lab = document.getElementById("dt-tlab") as HTMLElement;
-            const clockEl = document.getElementById("dt-clock") as HTMLElement;
-            const trackEl = document.getElementById("dt-track") as HTMLElement;
-            (document.getElementById("dt-fin") as HTMLElement).textContent = "";
-            const tm =
-              r.table_minutes != null && r.table_minutes > 0
-                ? Math.round(r.table_minutes)
-                : holdR(r); // finestra passata (non ancora chiusa) o dato vecchio: durée nominale
-            lab.style.display = "";
-            lab.textContent = tr("res.tableTime");
-            clockEl.style.display = "";
-            clockEl.textContent = tm < 90 ? `${tm} min` : `${Math.floor(tm / 60)} h ${String(tm % 60).padStart(2, "0")}`;
-            trackEl.hidden = false;
-            (document.getElementById("dt-fill") as HTMLElement).style.width = "100%";
-            (document.getElementById("dt-spend") as HTMLElement).hidden = !(r.status === "done");
-            (document.getElementById("dt-spend-in") as HTMLInputElement).value =
-              r.spent_cents != null ? `${(r.spent_cents / 100).toFixed(2).replace(".", ",")} €` : "";
-            timerBox.hidden = false;
-          } else if (r.status === "confirmed") {
-            // Confirmée non ancora iniziata: stesso blocco, timer fermo a zero
-            const lab = document.getElementById("dt-tlab") as HTMLElement;
-            lab.style.display = "";
-            lab.textContent = tr("res.seatedSince");
-            const clockEl = document.getElementById("dt-clock") as HTMLElement;
-            clockEl.style.display = "";
-            clockEl.textContent = "0:00";
-            (document.getElementById("dt-track") as HTMLElement).hidden = false;
-            (document.getElementById("dt-fill") as HTMLElement).style.width = "0%";
-            const holdC = holdR(r);
-            (document.getElementById("dt-fin") as HTMLElement).textContent =
-              `${tr("res.endExpected")} ${hhmmDa(minutiDa(r.heure) + holdC)} · ${tr("res.duration")} ${holdC} min`;
-            (document.getElementById("dt-spend") as HTMLElement).hidden = true;
-            timerBox.hidden = false;
-          } else {
-            timerBox.hidden = true;
-          }
-          (document.getElementById("dt-tstatus") as HTMLElement).innerHTML = stHtml;
-
-          // Statistiche cliente (async, arrivano dopo l'apertura)
-          const statsBox = document.getElementById("dt-stats") as HTMLDivElement;
-          statsBox.innerHTML = "";
-          if (r.email || r.phone) {
-            const qs = new URLSearchParams({ client_stats: "1" });
-            if (r.email) qs.set("client_email", r.email);
-            if (r.phone) qs.set("client_phone", r.phone);
-            const mioId = r.id;
-            fetch(`/api/admin/reservations?${qs.toString()}`, { headers })
-              .then(async (res) => {
-                if (!res.ok || dtId !== mioId) return;
-                const j = (await res.json()) as {
-                  total: number; visites: number; noshows: number; cancelled: number;
-                  avg_people: number | null; avg_lead_min: number | null;
-                  avg_table_min: number | null; avg_spent_cents: number | null;
-                };
-                if (j.total <= 1 && j.visites <= 1 && !j.noshows && !j.cancelled) {
-                  (document.getElementById("dt-title") as HTMLElement).insertAdjacentHTML(
-                    "beforeend",
-                    `<span class="dt-new">${tr("res.new")}</span>`
-                  );
-                }
-                const fmtMin = (m: number): string =>
-                  m < 90 ? `${Math.max(1, Math.round(m))} min` : `${Math.floor(m / 60)} h ${String(Math.round(m) % 60).padStart(2, "0")}`;
-                const righeSt: string[] = [];
-                const rigaSt = (k: string, v: string) =>
-                  righeSt.push(`<div class="dt-row"><span class="k">${k}</span><span class="v">${v}</span></div>`);
-                rigaSt(tr("nav.reservations"), `<b>${j.total}</b>`);
-                rigaSt(tr("res.cancellations"), `<b>${j.cancelled}</b>`);
-                rigaSt(tr("res.stNoshow"), j.noshows > 0 ? `<b style="color:#ff8a8f">${j.noshows}</b>` : `<b>0</b>`);
-                if (j.avg_table_min != null) rigaSt(tr("res.tableTimeAvg"), `<b>~${fmtMin(j.avg_table_min)}</b>`);
-                if (j.avg_people != null) {
-                  const m = Math.round(j.avg_people * 10) / 10;
-                  rigaSt(tr("res.peopleAvg"), `<b>${String(m).replace(".", ",")}</b>`);
-                }
-                if (j.avg_lead_min != null) {
-                  const min = j.avg_lead_min;
-                  const lbl =
-                    min < 90
-                      ? `${Math.max(1, Math.round(min))} min`
-                      : min < 2880
-                        ? `${Math.round(min / 60)} h`
-                        : `${Math.round(min / 1440)} j`;
-                  rigaSt(tr("res.bookInAdvance"), `<b>~${lbl}</b>`);
-                }
-                if (j.avg_spent_cents != null) {
-                  const eur = (j.avg_spent_cents / 100).toFixed(j.avg_spent_cents % 100 ? 2 : 0).replace(".", ",");
-                  rigaSt(tr("res.spendAvg"), `<b>~${eur} €</b>`);
-                }
-                if (dtId === mioId) statsBox.innerHTML = righeSt.join("");
-              })
-              .catch(() => { /* niente stats: il modale resta utilizzabile */ });
-          }
-
-          dtOverlay.hidden = false;
-        }
-        (document.getElementById("dt-spend-save") as HTMLButtonElement).addEventListener("click", async () => {
-          const r = trovaResa(dtId);
-          if (!r) return;
-          const grezzo = (document.getElementById("dt-spend-in") as HTMLInputElement).value
-            .trim()
-            .replace(/[€\s]/g, "")
-            .replace(",", ".");
-          let cents: number | null = null;
-          if (grezzo !== "") {
-            const n = Number(grezzo);
-            if (!Number.isFinite(n) || n < 0 || n > 100000) {
-              toast(tr("res.invalidAmount"), "err");
-              return;
-            }
-            cents = Math.round(n * 100);
-          }
-          try {
-            const res = await fetch("/api/admin/reservations", {
-              method: "PATCH",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ id: dtId, spent_cents: cents }),
-            });
-            if (!res.ok) throw new Error();
-            r.spent_cents = cents;
-            toast(tr("res.billSaved"));
-          } catch {
-            toast(tr("common.saveErr"), "err");
-          }
-        });
-        // Fase 3 — conflitto d'estensione. Con tavoli assegnati: collisione sullo
-        // STESSO tavolo con una prenotazione che inizia dentro i minuti aggiunti.
-        // Senza tavoli: i coperti della sala (r.zone, o capienza totale se
-        // "Indifférent") superano la capienza in un momento della finestra
-        // aggiunta. Ritorna null o un messaggio già tradotto.
-        function conflittoEstensione(r: Resa, addMin: number): string | null {
-          const ini = minutiDa(r.heure);
-          if (ini < 0 || addMin <= 0) return null;
-          const endCur = ini + holdR(r);
-          const endNew = endCur + addMin;
-          const attive = rese.filter((x) => x.id !== r.id && (x.status === "confirmed" || x.status === "seated"));
-          // MODO TAVOLI
-          if (Array.isArray(r.tables) && r.tables.length) {
-            const miei = new Set(r.tables.map(String));
-            let hit: { min: number; rr: Resa } | null = null;
-            for (const rr of attive) {
-              if (!Array.isArray(rr.tables) || !rr.tables.length) continue;
-              if (!rr.tables.some((tid) => miei.has(String(tid)))) continue;
-              const iniRr = minutiDa(rr.heure);
-              if (iniRr < 0 || iniRr < endCur || iniRr >= endNew) continue;
-              if (!hit || iniRr < hit.min) hit = { min: iniRr, rr };
-            }
-            if (hit) {
-              const nom = `${hit.rr.first_name} ${hit.rr.last_name}`.trim() || tr("res.reservation");
-              return `\u26a0 ${tr("res.extConflictTable")} ${nom} ${tr("home.at")} ${hit.rr.heure} \u2014 ${tr("res.extConflictTableSuf")}.`;
-            }
-            return null;
-          }
-          // MODO CAPIENZA (nessun tavolo)
-          const zona = (r.zone ?? "").trim();
-          const cap = zona ? (nmCfg?.zone_seats?.[zona] ?? 0) : (nmCfg?.capacity ?? 0);
-          if (cap <= 0) return null; // capienza non configurata: niente controllo
-          const inZona = (rr: Resa) => (zona ? (rr.zone ?? "").trim() === zona : true);
-          const momenti = [endCur];
-          for (const rr of attive) {
-            if (!inZona(rr)) continue;
-            const iniRr = minutiDa(rr.heure);
-            if (iniRr > endCur && iniRr < endNew) momenti.push(iniRr);
-          }
-          let worst: { tot: number } | null = null;
-          for (const t of momenti) {
-            let occ = 0;
-            for (const rr of attive) {
-              if (!inZona(rr)) continue;
-              const iniRr = minutiDa(rr.heure);
-              if (iniRr < 0) continue;
-              if (iniRr <= t && iniRr + holdR(rr) > t) occ += rr.people;
-            }
-            const tot = occ + r.people;
-            if (occ > 0 && tot > cap && (!worst || tot > worst.tot)) worst = { tot };
-          }
-          if (worst) return `\u26a0 ${tr("res.extConflictCap")}${zona ? " " + zona : ""} (${worst.tot}/${cap}).`;
-          return null;
-        }
-
-        async function applicaEstensione(id: string, min: number) {
-          document.querySelectorAll<HTMLButtonElement>("#dt-extend button").forEach((x) => (x.disabled = true));
-          try {
-            const res = await fetch("/api/admin/reservations", {
-              method: "PATCH",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({ id, extra_add: min }),
-            });
-            if (!res.ok) throw new Error();
-            toast(tr("res.extended"), "ok");
-            await carica();
-            if (dtId === id) apriDettagli(id);
-          } catch {
-            toast(tr("us.editErr"), "err");
-          } finally {
-            document.querySelectorAll<HTMLButtonElement>("#dt-extend button").forEach((x) => (x.disabled = false));
-          }
-        }
-
-        function chiudiConfermaEst() {
-          const cf = document.getElementById("dt-ext-confirm") as HTMLElement | null;
-          const bt = document.getElementById("dt-ext-btns") as HTMLElement | null;
-          if (cf) cf.style.display = "none";
-          if (bt) bt.style.display = "";
-        }
-
-        (document.getElementById("dt-ext-btns") as HTMLElement | null)?.addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest(".dt-ext") as HTMLElement | null;
-          if (!b || !dtId) return;
-          const min = Number(b.dataset.ext) || 0;
-          if (min <= 0) return;
-          const id = dtId;
-          const r = trovaResa(id);
-          const avviso = r ? conflittoEstensione(r, min) : null;
-          if (avviso) {
-            const warn = document.getElementById("dt-ext-warn") as HTMLElement | null;
-            const go = document.getElementById("dt-ext-go") as HTMLElement | null;
-            const bt = document.getElementById("dt-ext-btns") as HTMLElement | null;
-            const cf = document.getElementById("dt-ext-confirm") as HTMLElement | null;
-            if (warn) warn.textContent = avviso;
-            if (go) go.dataset.min = String(min);
-            if (bt) bt.style.display = "none";
-            if (cf) cf.style.display = "";
-            return;
-          }
-          void applicaEstensione(id, min);
-        });
-
-        (document.getElementById("dt-ext-cancel") as HTMLElement | null)?.addEventListener("click", chiudiConfermaEst);
-        (document.getElementById("dt-ext-go") as HTMLElement | null)?.addEventListener("click", () => {
-          const go = document.getElementById("dt-ext-go") as HTMLElement | null;
-          const min = Number(go?.dataset.min) || 0;
-          const id = dtId;
-          chiudiConfermaEst();
-          if (id && min > 0) void applicaEstensione(id, min);
-        });
-        // Chiusura: le ancore del guscio condiviso (sfondo + ×). Il timer
-        // va fermato, quindi passiamo dalla nostra chiudiDettagli().
-        dtOverlay.querySelectorAll("[data-md-close]").forEach((el) => {
-          el.addEventListener("click", chiudiDettagli);
-        });
-
         // Lo STESSO gestore serve la lista del giorno e quella della
         // settimana: le card sono le stesse, le azioni devono esserlo.
-        // Nella colonna della Sala i modali si aprono SOPRA la Sala: lo dice
-        // un messaggio alla pagina di fuori, che apre questa pagina in modo
-        // «solo modale» (`?solo=1&resa=` / `&modifica=`).
-        const allaSala = (azione: string, id: string) =>
-          window.parent.postMessage({ tipo: "rh-colonna", azione, id }, location.origin);
+        // I modali sono componenti indipendenti. Nella colonna (Sala, palmare)
+        // si aprono SOPRA la pagina di fuori, che li riceve da un messaggio.
+        const MODALE = { dettagli: apriPrenotazione, modifica: modificaPrenotazione, elimina: apriEliminaPrenotazione, noshow: apriNoShow };
+        function apri(quale: keyof typeof MODALE, r: Resa | undefined) {
+          if (!r) return;
+          if (COLONNA) chiediAllaPagina(quale, r);
+          else void MODALE[quale](r);
+        }
         function gestisciClickLista(e: Event) {
           const btn = (e.target as HTMLElement).closest("[data-act]") as HTMLElement | null;
           if (!btn) {
             disarmaCestino();
             const card = (e.target as HTMLElement).closest(".res") as HTMLElement | null;
             if (card?.dataset.id && !(e.target as HTMLElement).closest("a")) {
-              if (COLONNA) allaSala("dettagli", card.dataset.id);
-              else apriDettagli(card.dataset.id);
+              apri("dettagli", trovaResa(card.dataset.id));
             }
             return;
           }
@@ -3409,7 +2309,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           if (act === "delete") {
             e.stopPropagation();
             // Modale a due scelte: annullare (con email al cliente) o eliminare (silenzioso).
-            apriRm(id);
+            apri("elimina", trovaResa(id));
             return;
           }
           disarmaCestino();
@@ -3418,9 +2318,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
             apriStMenu(btn, id);
           }
           if (act === "edit") {
-            if (COLONNA) { allaSala("modifica", id); return; }
-            const r = trovaResa(id);
-            if (r) apriModale(r);
+            apri("modifica", trovaResa(id));
           }
         }
         // Il fumetto del contatto (colonna della Sala): sotto l'icona, sopra
@@ -3454,132 +2352,6 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         document.addEventListener("click", (e) => {
           if (!(e.target as HTMLElement).closest(".b-annule")) disarmaCestino();
         });
-
-        // ---- Modale cestino: Annuler (email cliente) / Supprimer (silenzioso) ----
-        const rmOverlay = document.getElementById("rm-overlay") as HTMLDivElement;
-        let rmId = "";
-        function apriRm(id: string) {
-          rmId = id;
-          const r = trovaResa(id);
-          const already = !!r && (r.status === "cancelled" || r.status === "noshow");
-          const choices = document.getElementById("rm-choices") as HTMLDivElement;
-          const reasonBox = document.getElementById("rm-reason-box") as HTMLDivElement;
-          choices.style.display = "block";
-          reasonBox.style.display = "none";
-          (document.getElementById("rm-cancel-email") as HTMLElement).style.display = already ? "none" : "block";
-          rmOverlay.hidden = false;
-        }
-        function chiudiRm() {
-          rmOverlay.hidden = true;
-          rmId = "";
-        }
-        const rmChoices = document.getElementById("rm-choices") as HTMLDivElement;
-        const rmReasonBox = document.getElementById("rm-reason-box") as HTMLDivElement;
-        const rmReason = document.getElementById("rm-reason") as HTMLTextAreaElement;
-        function rmMostraScelte() { rmChoices.style.display = "block"; rmReasonBox.style.display = "none"; }
-        // Sfondo e × del guscio condiviso: un solo aggancio, [data-md-close].
-        rmOverlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", chiudiRm));
-        // "Annuler et prévenir": mostra il textarea per la ragione (facoltativa).
-        function nomeLingua(code: string): string {
-          const c = (code || "").trim();
-          if (!c) return "";
-          try {
-            const n = new Intl.DisplayNames([LANG], { type: "language" }).of(c);
-            return n ? n.charAt(0).toUpperCase() + n.slice(1) : c.toUpperCase();
-          } catch {
-            return c.toUpperCase();
-          }
-        }
-        (document.getElementById("rm-cancel-email") as HTMLElement).addEventListener("click", () => {
-          rmReason.value = "";
-          const r = trovaResa(rmId);
-          const lh = document.getElementById("rm-lang-hint") as HTMLElement;
-          const nome = r?.lang ? nomeLingua(r.lang) : "";
-          if (nome) { lh.innerHTML = `${esc(tr("res.delReasonLang"))} <span style="display:inline-block;background:color-mix(in srgb, var(--c-accent) 16%, transparent);color:var(--c-accent);padding:3px 11px;border-radius:999px;font-size:0.82rem;font-weight:700;margin-left:4px;">${esc(nome)}</span>`; lh.style.display = "block"; }
-          else { lh.style.display = "none"; }
-          rmChoices.style.display = "none";
-          rmReasonBox.style.display = "block";
-          rmReason.focus();
-        });
-        (document.getElementById("rm-back") as HTMLElement).addEventListener("click", rmMostraScelte);
-        // Il modale resta aperto finche' il server non ha risposto, con la
-        // rotella sul bottone: chiuderlo subito lasciava la lista invariata per
-        // qualche secondo, e sembrava che non fosse successo niente.
-        (document.getElementById("rm-confirm-cancel") as HTMLElement).addEventListener("click", async (ev) => {
-          const id = rmId;
-          const reason = rmReason.value.trim();
-          if (!id) { chiudiRm(); return; }
-          await conAttesa(ev.currentTarget as HTMLElement, () => cambiaStato(id, "cancelled", reason || undefined));
-          chiudiRm();
-        });
-        (document.getElementById("rm-delete") as HTMLElement).addEventListener("click", async (ev) => {
-          const id = rmId;
-          if (!id) { chiudiRm(); return; }
-          await conAttesa(ev.currentTarget as HTMLElement, () => eliminaResa(id));
-          chiudiRm();
-        });
-
-        // ---- Modale No-show: storico cliente + notifica facoltativa + blocco ----
-        const nsOverlay = document.getElementById("ns-overlay") as HTMLDivElement;
-        const nsBlock = document.getElementById("ns-block") as HTMLInputElement;
-        let nsId = "";
-        function chiudiNs() { nsOverlay.hidden = true; nsId = ""; }
-        async function apriNs(id: string) {
-          nsId = id;
-          const r = trovaResa(id);
-          nsBlock.checked = false;
-          (document.getElementById("ns-name") as HTMLElement).textContent =
-            r ? (`${r.first_name} ${r.last_name}`.trim() || tr("res.reservation")) : "";
-          const lab = document.getElementById("ns-hist-lab") as HTMLElement;
-          const cnt = document.getElementById("ns-count") as HTMLElement;
-          lab.textContent = "…"; cnt.textContent = "";
-          nsOverlay.hidden = false;
-          // Storico no-show del cliente (per email/telefono), best-effort.
-          try {
-            const qs = new URLSearchParams({ client_stats: "1" });
-            if (r?.email) qs.set("client_email", r.email);
-            if (r?.phone) qs.set("client_phone", r.phone);
-            const res = await fetch("/api/admin/reservations?" + qs.toString(), { headers });
-            const j = await res.json();
-            const n = Number(j?.noshows ?? 0);
-            if (nsId !== id) return; // modale chiuso/cambiato nel frattempo
-            if (n > 0) { lab.textContent = tr("res.nsPrevLabel"); cnt.textContent = String(n); }
-            else { lab.textContent = tr("res.nsFirst"); cnt.textContent = ""; }
-          } catch {
-            lab.textContent = tr("res.nsFirst"); cnt.textContent = "";
-          }
-        }
-        // Blocca il cliente per le prossime prenotazioni (riusa /api/admin/clients).
-        async function bloccaCliente(r: Resa) {
-          try {
-            await fetch("/api/admin/clients", {
-              method: "PATCH",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({
-                match_email: r.email || "",
-                match_phone: r.phone || "",
-                name: `${r.first_name} ${r.last_name}`.trim() || (r.email || r.phone || "—"),
-                email: r.email || "",
-                phone: r.phone || "",
-                blocked: true,
-              }),
-            });
-            toast(tr("res.nsBlockedOk"), "ok");
-          } catch { /* best-effort: il no-show resta comunque salvato */ }
-        }
-        async function confermaNs(notify: boolean) {
-          const id = nsId;
-          const r = trovaResa(id);
-          const blocca = nsBlock.checked;
-          chiudiNs();
-          if (!id) return;
-          if (blocca && r) await bloccaCliente(r);
-          await cambiaStato(id, "noshow", undefined, notify);
-        }
-        // Sfondo e × del guscio condiviso: un solo aggancio, [data-md-close].
-        nsOverlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", chiudiNs));
-        (document.getElementById("ns-notify") as HTMLElement).addEventListener("click", () => void confermaNs(true));
-        (document.getElementById("ns-silent") as HTMLElement).addEventListener("click", () => void confermaNs(false));
 
         // ---- Viste Semaine (7 jours) / Mois (30 jours, calendrier) ----
         const semEl = document.getElementById("vista-sem") as HTMLDivElement;
@@ -3771,8 +2543,10 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           if (modoRicerca) return; // durante la ricerca il label è un contatore
           e.stopPropagation();
           labelEl.dataset.iso = giorno;
-          dpApri(labelEl as unknown as HTMLInputElement);
+          // `true`: qui si puo' anche tornare indietro, e si vede quanto e' pieno.
+          dp.apri(labelEl as unknown as HTMLInputElement, true);
         });
+        labelEl.addEventListener("change", () => vaiAlGiorno(labelEl.dataset.iso ?? isoOggi()));
 
         // ---- FAB allineati con l'isola dei link (stessa base e altezza) ----
         function posizionaFabs() {
@@ -3866,1199 +2640,32 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
           }, 300);
         });
 
-        // ---- Prenotazione manuale (walk-in / telefono), stile widget ----
-        const mOverlay = document.getElementById("m-overlay") as HTMLDivElement;
-        const mMsg = document.getElementById("m-msg") as HTMLSpanElement;
-        const mSave = document.getElementById("m-save") as HTMLButtonElement;
-        const campo = (id: string) => document.getElementById(id) as HTMLInputElement;
-        function fmtFr(iso: string): string {
-          const [y, m, d] = iso.split("-");
-          return `${d}/${m}/${y}`;
-        }
-        function nmSetData(iso: string) {
-          const el = campo("m-date");
-          el.dataset.iso = iso;
-          el.value = fmtFr(iso);
-          nmRenderGiorni();
-          nmRenderOre();
+        // ---- Nuova prenotazione: il modale parte dal giorno mostrato ----
+        (document.getElementById("fab-add") as HTMLButtonElement | null)?.addEventListener("click", () => void apriNuovaPrenotazione({ giorno }));
+        // Autofill del browser: col modale aperto la ricerca dietro si spegne,
+        // cosi' l'email autocompletata non finisce li'.
+        const mOverlay = document.getElementById("m-overlay");
+        if (mOverlay) {
+          new MutationObserver(() => { dSearch.disabled = !mOverlay.hidden; })
+            .observe(mOverlay, { attributes: true, attributeFilter: ["hidden"] });
         }
 
-        const mPrefix = document.getElementById("m-prefix") as HTMLSelectElement;
-        const PREFISSO_DEFAULT = PREFISSI.find((pf) => pf.code === CLIENT.paese)?.dial ?? PREFISSI[0].dial;
-        mPrefix.innerHTML = PREFISSI.map(
-          (pf) => `<option value="${pf.dial}" title="${pf.nome}">${pf.flag} ${pf.dial}</option>`
-        ).join("");
-        mPrefix.value = PREFISSO_DEFAULT;
-        // Lingua cliente: mostro solo le lingue pubbliche del sito; le altre
-        // dietro un pulsante "+N". Etichetta = sigla (IT, FR...) + bandiera.
-        const mLang = document.getElementById("m-lang") as HTMLDivElement;
-        const mLangPublic = new Set((mLang.dataset.public || "fr").split(",").filter(Boolean));
-        const mLangDefault = LINGUE_WIDGET.some((l) => l.code === (mLang.dataset.default || "")) ? (mLang.dataset.default as string) : "fr";
-        const mLangExtra = LINGUE_WIDGET.filter((l) => !mLangPublic.has(l.code));
-        let mLangCurrent = mLangDefault;
-        let mLangExpanded = false;
-        function mLangBtn(l: { code: string; label: string; flag: string }) {
-          return `<button type="button" class="nm-lang${l.code === mLangCurrent ? " is-on" : ""}" data-lang="${l.code}" title="${l.label}"><span class="nm-lang-flag">${l.flag}</span>${l.code.toUpperCase()}</button>`;
-        }
-        function mLangRender() {
-          const lista = mLangExpanded ? LINGUE_WIDGET : LINGUE_WIDGET.filter((l) => mLangPublic.has(l.code));
-          let html = lista.map(mLangBtn).join("");
-          if (!mLangExpanded && mLangExtra.length) {
-            html += `<button type="button" class="nm-lang nm-lang-more" id="m-lang-more" title="${tr("res.moreLangs")}">+${mLangExtra.length}</button>`;
-          }
-          mLang.innerHTML = html;
-        }
-        function mLangGet(): string { return mLangCurrent; }
-        function mLangSet(code: string) {
-          mLangCurrent = LINGUE_WIDGET.some((l) => l.code === code) ? code : "fr";
-          if (mLangExtra.some((l) => l.code === mLangCurrent)) mLangExpanded = true;
-          mLangRender();
-        }
-        mLangRender();
-        mLang.addEventListener("click", (e) => {
-          if ((e.target as HTMLElement).closest(".nm-lang-more")) { mLangExpanded = true; mLangRender(); return; }
-          const b = (e.target as HTMLElement).closest(".nm-lang") as HTMLElement | null;
-          if (!b || !b.dataset.lang) return;
-          mLangCurrent = b.dataset.lang;
-          mLangRender();
-        });
-        // "+33 6…" o "0033…" digitato nel numero → prefisso in tendina, numero pulito
-        campo("m-tel").addEventListener("input", () => {
-          const tel = campo("m-tel");
-          const sep = separaPrefisso(tel.value);
-          if (!sep) return;
-          mPrefix.value = sep.dial;
-          tel.value = sep.resto;
-        });
-
-        // ---- Typeahead clienti: digitando nome o cognome propone i clienti
-        //      già in DB (tabella clients + prenotazioni passate). Al click
-        //      precompila nome, cognome, telefono ed email. ----
-        const nmTa = document.getElementById("nm-ta") as HTMLDivElement;
-        type TaClient = { name: string; first_name: string; last_name: string; email: string; phone: string; blocked?: boolean };
-        let taItems: TaClient[] = [];
-        let taActive = -1;
-        let taTimer = 0;
-        let taSeq = 0;
-        function taHide() { nmTa.style.display = "none"; taItems = []; taActive = -1; }
-        function taRender() {
-          if (!taItems.length) { taHide(); return; }
-          nmTa.innerHTML = taItems.map((c, i) => {
-            const sub = [c.phone, c.email].filter(Boolean).join(" · ");
-            const blk = c.blocked ? `<span class="nm-ta-block">${esc(tr("cli.blockedShort"))}</span>` : "";
-            return `<button type="button" class="nm-ta-item${i === taActive ? " is-active" : ""}" data-i="${i}"><span class="nm-ta-name">${esc(c.name)} ${blk}</span>${sub ? `<span class="nm-ta-sub">${esc(sub)}</span>` : ""}</button>`;
-          }).join("");
-          nmTa.style.display = "block";
-        }
-        function taPick(c: TaClient) {
-          campo("m-fname").value = c.first_name || "";
-          campo("m-lname").value = c.last_name || "";
-          campo("m-email").value = c.email || "";
-          mPrefix.value = PREFISSO_DEFAULT;
-          campo("m-tel").value = "";
-          if (c.phone) {
-            const sep = separaPrefisso(c.phone);
-            if (sep) { mPrefix.value = sep.dial; campo("m-tel").value = sep.resto; }
-            else { campo("m-tel").value = c.phone; }
-          }
-          taHide();
-        }
-        async function taCerca(term: string) {
-          const seq = ++taSeq;
-          try {
-            const res = await fetch("/api/admin/reservations?client_search=" + encodeURIComponent(term), { headers });
-            if (!res.ok) return;
-            const j = (await res.json()) as { clients?: TaClient[] };
-            if (seq !== taSeq) return; // risposta obsoleta
-            if (mOverlay.hidden) return;
-            taItems = j.clients ?? [];
-            taActive = -1;
-            taRender();
-          } catch { /* rete: nessun suggerimento */ }
-        }
-        function taOnInput() {
-          window.clearTimeout(taTimer);
-          const fn = campo("m-fname").value.trim();
-          const ln = campo("m-lname").value.trim();
-          const term = fn.length >= ln.length ? fn : ln;
-          if (term.length < 2) { taHide(); return; }
-          taTimer = window.setTimeout(() => void taCerca(term), 250);
-        }
-        ["m-fname", "m-lname"].forEach((id) => {
-          campo(id).addEventListener("input", taOnInput);
-          campo(id).addEventListener("keydown", (e) => {
-            if (nmTa.style.display === "none") return;
-            if (e.key === "ArrowDown") { e.preventDefault(); taActive = Math.min(taActive + 1, taItems.length - 1); taRender(); }
-            else if (e.key === "ArrowUp") { e.preventDefault(); taActive = Math.max(taActive - 1, 0); taRender(); }
-            else if (e.key === "Enter") { if (taActive >= 0 && taItems[taActive]) { e.preventDefault(); taPick(taItems[taActive]); } }
-            else if (e.key === "Escape") { taHide(); }
-          });
-        });
-        nmTa.addEventListener("mousedown", (e) => {
-          // mousedown (non click): evita il blur del campo prima della scelta
-          const b = (e.target as HTMLElement).closest(".nm-ta-item") as HTMLElement | null;
-          if (!b) return;
-          e.preventDefault();
-          const i = Number(b.dataset.i);
-          if (taItems[i]) taPick(taItems[i]);
-        });
-        document.addEventListener("click", (e) => {
-          if ((e.target as HTMLElement).closest(".nm-ta-anchor")) return;
-          taHide();
-        });
-
-        let nmTipo: "walkin" | "phone" = "walkin";
-        function nmRenderTipo() {
-          (document.getElementById("nm-walkin") as HTMLButtonElement).classList.toggle("is-on", nmTipo === "walkin");
-          (document.getElementById("nm-phone") as HTMLButtonElement).classList.toggle("is-on", nmTipo === "phone");
-          campo("m-fname").placeholder = tr("ord.firstName");
-          campo("m-lname").placeholder = tr("ord.lastNameReq");
-          campo("m-tel").placeholder = nmTipo === "phone" ? tr("res.phoneReq") : tr("ord.phone");
-        }
-        (document.getElementById("nm-walkin") as HTMLButtonElement).addEventListener("click", () => {
-          nmTipo = "walkin";
-          nmRenderTipo();
-        });
-        (document.getElementById("nm-phone") as HTMLButtonElement).addEventListener("click", () => {
-          nmTipo = "phone";
-          nmRenderTipo();
-        });
-
-        let nmChaise = false;
-        let nmCalme = false;
-        let nmBiz = false;
-        let nmAnniv = false;
-        let nmEvent = false;
-        function nmRenderOpts() {
-          (document.getElementById("m-opt-chaise") as HTMLButtonElement).classList.toggle("is-on", nmChaise);
-          (document.getElementById("m-opt-calme") as HTMLButtonElement).classList.toggle("is-on", nmCalme);
-          (document.getElementById("m-opt-biz") as HTMLButtonElement).classList.toggle("is-on", nmBiz);
-          (document.getElementById("m-opt-anniv") as HTMLButtonElement).classList.toggle("is-on", nmAnniv);
-          (document.getElementById("m-opt-event") as HTMLButtonElement).classList.toggle("is-on", nmEvent);
-          (document.getElementById("m-soc-row") as HTMLDivElement).hidden = !nmBiz;
-        }
-        (document.getElementById("m-opt-chaise") as HTMLButtonElement).addEventListener("click", () => {
-          nmChaise = !nmChaise;
-          nmRenderOpts();
-        });
-        (document.getElementById("m-opt-calme") as HTMLButtonElement).addEventListener("click", () => {
-          nmCalme = !nmCalme;
-          nmRenderOpts();
-        });
-        (document.getElementById("m-opt-biz") as HTMLButtonElement).addEventListener("click", () => {
-          nmBiz = !nmBiz;
-          nmRenderOpts();
-        });
-        (document.getElementById("m-opt-anniv") as HTMLButtonElement).addEventListener("click", () => {
-          nmAnniv = !nmAnniv;
-          nmRenderOpts();
-        });
-        (document.getElementById("m-opt-event") as HTMLButtonElement).addEventListener("click", () => {
-          nmEvent = !nmEvent;
-          nmRenderOpts();
-        });
-
-        let nmServIdx = 0;
-        let nmServKey = ""; // key del service attivo (tab visibili = servizi filtrati)
-        let nmServPref = ""; // key da riselezionare all'apertura (modalità edit)
-        let nmEditId: string | null = null; // id della prenotazione in modifica
-        let nmSrcEditable = true; // il tipo walk-in/téléphone è modificabile
-        let nmEspanso = false; // orari: mostra oltre le prime 3 righe
-        let nmHeure = "";
-        let nmPers = 2;
-
-        // Plan de salle: max persone "insieme" per sezione (tavolo singolo più
-        // grande o catena di liaison più capiente). null = plan mode spento.
-        let planMax: Map<string, number> | null = null;
-        let planTavoli: { id: string; zone: string; name: string; seats: number }[] = [];
-        let planLinks: Record<string, string[][]> = {}; // section -> gruppi di tavoli unibili
-        let planAuto = true;    // reservation_auto_tables ("0" = attribuzione manuale)
-        let planModeOn = false; // reservation_plan_mode
-        let nmTavSel = new Set<string>(); // tavoli scelti a mano nel modale
-        let nmOverride = false;               // staff ha premuto "Cambia" (override in auto)
-        let nmTavProposti: string[] = [];     // id tavoli dell'ultima proposta/anteprima
-        async function caricaPlanMax() {
-          try {
-            const r = await fetch("/api/admin/tables", { headers });
-            if (!r.ok) return;
-            const j = await r.json();
-            const tutti = (j.tables ?? []) as { id: string; name: string; zone: string; seats: number }[];
-            planNomi = new Map(tutti.map((t) => [String(t.id), String(t.name ?? "")]));
-            planZoneTav = new Map(tutti.map((t) => [String(t.id), String(t.zone ?? "")]));
-            planTavoli = tutti.map((t) => ({ id: String(t.id), zone: String(t.zone ?? "").trim(), name: String(t.name ?? ""), seats: Math.floor(Number(t.seats)) || 0 }));
-            planAuto = j.auto_tables !== false;
-            planModeOn = !!j.plan_mode;
-            znPrio = Array.isArray(j.priority) ? (j.priority as unknown[]).map(String) : [];
-            if (!j.plan_mode) {
-              // Piano sala spento: nessun nome tavolo -> le card non mostrano tavoli
-              // (consistente su tutti i viewport). La sezione scelta resta visibile.
-              planMax = null; planNomi = null; planZoneTav = null;
-              try { render(); } catch { /* lista non pronta */ }
-              return;
-            }
-            const tavoli = (j.tables ?? []) as { id: string; zone: string; seats: number }[];
-            const postiId = new Map(tavoli.map((t) => [t.id, Math.floor(Number(t.seats)) || 0]));
-            const m = new Map<string, number>();
-            for (const t of tavoli) {
-              const z = String(t.zone ?? "").trim();
-              if (z) m.set(z, Math.max(m.get(z) ?? 0, Math.floor(Number(t.seats)) || 0));
-            }
-            const legami = (j.links ?? {}) as Record<string, string[][]>;
-            planLinks = legami;
-            for (const [z, gruppi] of Object.entries(legami)) {
-              if (!Array.isArray(gruppi)) continue;
-              for (const g of gruppi) {
-                if (!Array.isArray(g)) continue;
-                const somma = g.reduce((t, id) => t + (postiId.get(String(id)) ?? 0), 0);
-                m.set(z, Math.max(m.get(z) ?? 0, somma));
-              }
-            }
-            planMax = planAuto ? m : null; // manuale: niente avvisi combinazione
-          } catch { planMax = null; }
-          // Nomi arrivati dopo il primo render della lista: etichette tavoli
-          try { render(); } catch { /* lista non ancora pronta */ }
-        }
-        void caricaPlanMax();
-
-        let nmMsgResto = "";
-        function nmAggiornaAvviso() {
-          const el = document.getElementById("nm-warn") as HTMLElement | null;
-          if (!el) return;
-          const msg: string[] = [];
-          if (planMax && planMax.size > 0) {
-            let max = 0;
-            if (nmZone) max = planMax.get(nmZone) ?? 0;
-            else for (const val of planMax.values()) max = Math.max(max, val);
-            if (max > 0 && nmPers > max) {
-              msg.push(`⚠ ${tr("res.noTableCombo")} ${nmPers} ${tr("res.pers")}${nmZone ? ` ${tr("res.inZone")} ${nmZone}` : ""} (max ${max} ${tr("res.together")}) — ${tr("res.canStillSave")}.`);
-            }
-          }
-          if (nmMsgResto) msg.push(nmMsgResto);
-          if (msg.length) {
-            el.innerHTML = msg.map((m) => m.replace(/&/g, "&amp;").replace(/</g, "&lt;")).join("<br />");
-            el.style.display = "";
-          } else {
-            el.style.display = "none";
-          }
-        }
-        let nmZone = "";
-
-        function nmServizi(): { key: string; label: string; da: number; a: number; hold: number; slot: number; days: number[] }[] {
-          const daCfg = (nmCfg.services ?? [])
-            .map((sv) => ({
-              key: sv.key,
-              label: nomeServizio(sv.key, LANG),
-              da: minutiDa(sv.from),
-              a: minutiDa(sv.to),
-              hold: holdDi(sv.key),
-              slot: (() => {
-                const n = Math.floor(Number(sv.slot));
-                return Number.isFinite(n) && n >= 10 && n <= 120 ? n : nmCfg.slot_minutes || 30;
-              })(),
-              days: Array.isArray(sv.days) ? sv.days : [],
-            }))
-            .filter((sv) => sv.da >= 0 && sv.a > sv.da)
-            // L'ordine della giornata: il pranzo a sinistra e scelto per primo.
-            .sort((x, y) => x.da - y.da);
-          return daCfg.length
-            ? daCfg
-            : [
-                { key: "midi", label: "Midi", da: 12 * 60, a: 14 * 60, hold: holdMinutes, slot: nmCfg.slot_minutes || 30, days: [] },
-                { key: "soir", label: "Soir", da: 18 * 60, a: 21 * 60 + 30, hold: holdMinutes, slot: nmCfg.slot_minutes || 30, days: [] },
-              ];
-        }
-        /** Il service è attivo quel giorno della settimana? (days vuoto = tutti). */
-        function nmServeGiorno(sv: { days: number[] }, iso: string): boolean {
-          if (!sv.days || sv.days.length === 0) return true;
-          return sv.days.includes(new Date(iso + "T12:00:00").getDay());
-        }
-        function slotHHMM(min: number): string {
-          return `${String(Math.floor(min / 60)).padStart(2, "0")}:${String(min % 60).padStart(2, "0")}`;
-        }
-
-        function nmRenderGiorni() {
-          const v = campo("m-date").dataset.iso ?? "";
-          (document.getElementById("nm-auj") as HTMLButtonElement).classList.toggle("is-on", v === isoOggi());
-          (document.getElementById("nm-dem") as HTMLButtonElement).classList.toggle("is-on", v === isoPiuGiorni(isoOggi(), 1));
-        }
-
-        function nmRenderOre() {
-          nmAggiornaAvviso();
-          // Oggi: si mostrano solo gli orari non ancora passati (fuso del
-          // ristorante); lo slot in corso resta selezionabile per i walk-in.
-          // Ogni service usa il SUO créneau e la SUA durée d'occupation.
-          const selIso = campo("m-date").dataset.iso ?? "";
-          const oggiSel = selIso === isoOggi() && !nmEditId;
-          const datiGiorno = nmReseDel(selIso);
-          const spOpen = datiGiorno?.spOpen ?? false;
-          const spServ = spOpen ? (datiGiorno?.spServ ?? null) : null;
-          const servizi = nmServizi()
-            // Service attivo quel giorno della settimana (jour spécial ouvert = tutti)
-            .filter((sv) => (spOpen ? svAttivoSp(sv, spServ) : nmServeGiorno(sv, selIso)))
-            .map((sv) => {
-              const soglia = oggiSel ? minutiOra() - sv.slot : -1;
-              const slots: string[] = [];
-              for (let m = sv.da; m <= sv.a; m += sv.slot) if (m >= soglia) slots.push(slotHHMM(m));
-              return { ...sv, slots };
-            })
-            .filter((sv) => sv.slots.length > 0);
-          if (nmServPref) {
-            const i = servizi.findIndex((sv) => sv.key === nmServPref);
-            if (i >= 0) nmServIdx = i;
-            nmServPref = "";
-          }
-          if (nmServIdx >= servizi.length) nmServIdx = 0;
-          const stabs = document.getElementById("nm-stabs") as HTMLDivElement;
-          stabs.hidden = !(servizi.length > 1);
-          const svChiusiGiorno = (datiGiorno?.svCh ?? []).map((c) => c.service_key);
-          const ICO_SV_CHIUSO =
-            '<svg class="nm-tab-closed" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><line x1="5.8" y1="5.8" x2="18.2" y2="18.2" /></svg>';
-          stabs.innerHTML = servizi
-            .map((sv, i) => {
-              const chiuso = svChiusiGiorno.includes(sv.key);
-              return `<button type="button" class="nm-pill${i === nmServIdx ? " is-on" : ""}" data-i="${i}"${chiuso ? ` title="${tr("res.closedPublicDay")}"` : ""}>${esc(sv.label)}${chiuso ? ICO_SV_CHIUSO : ""}</button>`;
-            })
-            .join("");
-          // Con un solo service ma chiuso, i tab restano visibili (per l'icona)
-          if (svChiusiGiorno.some((k) => servizi.some((sv) => sv.key === k))) stabs.hidden = false;
-          // Banner sotto i tab quando il service ATTIVO è chiuso al pubblico
-          const chSv = (datiGiorno?.svCh ?? []).find((c) => c.service_key === (servizi[nmServIdx]?.key ?? ""));
-          const noteEl = document.getElementById("nm-closed-note") as HTMLDivElement;
-          if (chSv) {
-            noteEl.hidden = false;
-            noteEl.textContent = `${tr("res.serviceClosedPublic")} — ${RAGIONE_FR[chSv.reason] ?? chSv.reason}. ${tr("res.widgetNoBookings")}`;
-          } else {
-            noteEl.hidden = true;
-          }
-          const att = servizi[nmServIdx];
-          nmServKey = att?.key ?? "";
-          if (nmHeure && !att?.slots.includes(nmHeure)) nmHeure = "";
-          // Orari pieni: occupazione (prenotazioni che si sovrappongono allo
-          // slot per la durata del tavolo) + persone scelte > capienza sala
-          const reseGiorno = datiGiorno?.rese ?? [];
-          const zoneCh = datiGiorno?.zoneCh ?? [];
-          // Capienza del giorno: senza i coperti delle sections chiuse
-          const capienza =
-            (nmCfg.capacity ?? 0) -
-            zoneCh.reduce((t, c) => t + (nmCfg.zone_seats?.[c.zone] ?? 0), 0);
-          const zonaChiusa = nmZone !== "" && zoneCh.some((c) => c.zone === nmZone);
-          // Con una section scelta vale anche il SUO limite: le prenotazioni
-          // "Indifférent" contano solo sul totale (le piazza il ristoratore)
-          const postiZona = nmZone ? (nmCfg.zone_seats?.[nmZone] ?? 0) : 0;
-          const holdNuovo = att?.hold ?? holdMinutes; // durée del service attivo
-          const occPerZona = (sMin: number): Map<string, number> => {
-            const m = new Map<string, number>();
-            for (const rr of reseGiorno) {
-              if (nmEditId && rr.id === nmEditId) continue;
-              const rMin = minutiDa(rr.heure);
-              const rHold = holdR(rr);
-              if (rMin < sMin + holdNuovo && rMin + rHold > sMin) {
-                const rz = (rr.zone ?? "").trim();
-                if (rz) m.set(rz, (m.get(rz) ?? 0) + rr.people);
-              }
-            }
-            return m;
-          };
-          const slotPieno = (hh: string): boolean => {
-            if (zonaChiusa) return true; // section fermée quel giorno: tutto ✕ (bypass possibile)
-            // Tutte le sections chiuse: nessun coperto disponibile quel giorno
-            if ((nmCfg.capacity ?? 0) > 0 && capienza <= 0) return true;
-            if (capienza <= 0) return false;
-            const sMin = minutiDa(hh);
-            let occTot = 0;
-            let occZona = 0;
-            for (const rr of reseGiorno) {
-              if (nmEditId && rr.id === nmEditId) continue; // in edit non conta sé stessa
-              const rMin = minutiDa(rr.heure);
-              const rHold = holdR(rr); // durée del service della prenotazione
-              if (rMin < sMin + holdNuovo && rMin + rHold > sMin) {
-                occTot += rr.people;
-                if (nmZone && (rr.zone ?? "") === nmZone) occZona += rr.people;
-              }
-            }
-            if (occTot + nmPers > capienza) return true;
-            if (postiZona > 0 && occZona + nmPers > postiZona) return true;
-            if (!nmZone && (nmCfg.zones ?? []).length > 0) {
-              const okz = (nmCfg.zones ?? []).some(
-                (z) => !zoneCh.some((c) => c.zone === z) && (occPerZona(sMin).get(z) ?? 0) + nmPers <= (nmCfg.zone_seats?.[z] ?? 0)
-              );
-              if (!okz) return true;
-            }
-            return false;
-          };
-          const LIMITE = 12; // 3 righe da 4 colonne
-          const tutti = att ? att.slots : [];
-          const visibili = nmEspanso ? tutti : tutti.slice(0, LIMITE);
-          let html = visibili
-            .map((hh) => {
-              const pieno = slotPieno(hh);
-              return `<button type="button" class="nm-slot${pieno ? " nm-slot-full" : ""}${hh === nmHeure ? " is-on" : ""}" data-h="${hh}"${pieno ? ` title="${tr("res.full")}"` : ""}>${hh}</button>`;
-            })
-            .join("");
-          if (tutti.length > LIMITE) {
-            html += `<button type="button" class="nm-more">${nmEspanso ? tr("res.showLess") : tr("res.showAll")}<svg class="nm-more-ico${nmEspanso ? " is-up" : ""}" viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9" /></svg></button>`;
-          }
-          if (!att) html = `<p class="nm-noslot">${tr("res.noHourAvail")}</p>`;
-          (document.getElementById("nm-slots") as HTMLDivElement).innerHTML = html;
-
-          // Posti RESTANTI all'ora scelta: se nessuna section può ospitare
-          // l'intera tavolata → avviso (l'admin può comunque registrare)
-          nmMsgResto = "";
-          if (nmHeure && capienza > 0) {
-            const occ = occPerZona(minutiDa(nmHeure));
-            const zoneAperte = (nmCfg.zones ?? []).filter((z) => !zoneCh.some((c) => c.zone === z));
-            const resto = (z: string) => Math.max(0, (nmCfg.zone_seats?.[z] ?? 0) - (occ.get(z) ?? 0));
-            const ok = nmZone
-              ? zoneAperte.includes(nmZone) && resto(nmZone) >= nmPers
-              : zoneAperte.some((z) => resto(z) >= nmPers);
-            if (!ok && zoneAperte.length > 0) {
-              const dett = zoneAperte.map((z) => `${z} : ${resto(z)}`).join(" · ");
-              nmMsgResto = `⚠ ${tr("res.notEnoughPlaces")} ${nmPers} ${tr("res.pers")} ${tr("home.at")} ${nmHeure}${nmZone ? ` ${tr("res.inZone")} ${nmZone}` : ""} (${tr("res.remaining")} — ${dett}). ${tr("res.canStillSaveCap")}.`;
-            }
-          }
-          nmAggiornaAvviso();
-          void nmAggiornaTavoli();
-        }
-
-        // Plan de salle: quali tavoli riceverebbe la prenotazione (anteprima
-        // live dal server, stesso algoritmo del salvataggio). Contatore per
-        // scartare le risposte arrivate fuori ordine.
-        let nmTavSeq = 0;
-        // Piano sala SPENTO: si prenota per capacità.
-        //  Indifferente  -> Posti liberi totali: X / Y  (Y = tutto il ristorante)
-        //  Sezione scelta -> Posti liberi <sezione>: X / Y  (Y = capacità sezione)
-        function nmRenderCapacita() {
-          const el = document.getElementById("nm-tables") as HTMLElement | null;
-          if (!el) return;
-          el.classList.remove("nm-tables-man");
-          const zones = nmCfg.zones ?? [];
-          const selIso = campo("m-date").dataset.iso ?? "";
-          const dati = nmReseDel(selIso);
-          const hasTime = !!nmHeure && !!selIso;
-          const zoneChiuse = (dati?.zoneCh ?? []).map((c) => c.zone);
-          // occupazione (persone) per sala e totale alla fascia scelta
-          const occ = new Map<string, number>();
-          let occTot = 0;
-          if (hasTime) {
-            const T = minutiDa(nmHeure);
-            const holdNew = holdDi(nmServKey || null);
-            for (const rr of dati?.rese ?? []) {
-              if (nmEditId && rr.id === nmEditId) continue;
-              const rMin = minutiDa(rr.heure);
-              if (rMin < T + holdNew && rMin + holdR(rr) > T) {
-                occTot += rr.people;
-                const rz = (rr.zone ?? "").trim();
-                if (rz) occ.set(rz, (occ.get(rz) ?? 0) + rr.people);
-              }
-            }
-          }
-          let label: string, tot: number, resto: number, chiusa = false;
-          if (nmZone) {
-            label = `${tr("res.freeSeatsW")} ${esc(nmZone)}:`;
-            tot = nmCfg.zone_seats?.[nmZone] ?? 0;
-            chiusa = zoneChiuse.includes(nmZone);
-            resto = chiusa ? 0 : Math.max(0, tot - (occ.get(nmZone) ?? 0));
-          } else {
-            label = `${tr("res.freeSeatsW")} ${tr("res.totalW")}:`;
-            tot = zones.length
-              ? zones.reduce((sm, z) => sm + (nmCfg.zone_seats?.[z] ?? 0), 0)
-              : (nmCfg.capacity ?? 0);
-            resto = Math.max(0, tot - occTot);
-          }
-          if (tot <= 0) { el.style.display = "none"; return; }
-          const cls = chiusa ? " is-closed" : resto >= nmPers ? "" : " is-ko";
-          const val = chiusa ? tr("res.closedF") : `${resto} / ${tot}`;
-          // La FINESTRA del tavolo, accanto al numero. Il conteggio non e' «i
-          // posti liberi adesso» ma «i posti liberi per tutta la durata di
-          // questo tavolo»: senza scriverla, il numero sembra sbagliato ogni
-          // volta che una prenotazione vicina entra o esce dalla finestra.
-          // Serve anche a vedere a colpo d'occhio se la durata d'occupazione
-          // configurata in Réglages e' quella che si crede.
-          let finestra = "";
-          if (hasTime && !chiusa) {
-            const T = minutiDa(nmHeure);
-            const fine = T + holdDi(nmServKey || null);
-            const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
-            finestra = `<span class="nm-cap-win">${nmHeure}–${hhmm(fine)}</span>`;
-          }
-          el.innerHTML = `<span class="nm-tv-lab">${label}</span><span class="nm-cap${cls}">${val}</span>${finestra}`;
-          el.classList.add("nm-tables-man");
-          el.style.display = "";
-        }
-        async function nmAggiornaTavoli() {
-          const el = document.getElementById("nm-tables") as HTMLElement | null;
-          if (!el) return;
-          if (!planModeOn) { nmRenderCapacita(); return; }
-          const date = campo("m-date").dataset.iso ?? "";
-          // L'ORARIO è obbligatorio prima di poter assegnare un tavolo
-          if (!nmHeure || !date) {
-            el.classList.remove("nm-tables-man");
-            el.innerHTML = `<span class="nm-tv-hint">${tr("res.pickTimeForTable")}</span>`;
-            el.style.display = "";
-            return;
-          }
-          // Attribuzione MANUALE (o "Cambia" premuto in auto): chips dei tavoli
-          if (!planAuto || nmOverride) { nmRenderTavoliManuali(); return; }
-          el.classList.remove("nm-tables-man");
-          if (!planMax || planMax.size === 0) { el.style.display = "none"; return; }
-          const seq = ++nmTavSeq;
-          try {
-            const par = new URLSearchParams({ assign: "1", date, heure: nmHeure, people: String(nmPers) });
-            if (nmZone) par.set("zone", nmZone);
-            if (nmServKey) par.set("service", nmServKey);
-            if (nmEditId) par.set("exclude", nmEditId);
-            const r = await fetch(`/api/admin/tables?${par}`, { headers });
-            if (seq !== nmTavSeq) return; // nel frattempo è cambiato qualcosa
-            if (!r.ok) { el.style.display = "none"; return; }
-            const j = await r.json();
-            const p = j.proposal as { names: string[]; zone: string } | null;
-            const cambia = `<button type="button" class="nm-cambia">${tr("res.change")}</button>`;
-            if (p && Array.isArray(p.names) && p.names.length) {
-              const nomi = p.names.map((n) => String(n).replace(/&/g, "&amp;").replace(/</g, "&lt;")).join(" + ");
-              const z = String(p.zone ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
-              // id dei tavoli proposti (per pre-selezionarli nel "Cambia")
-              nmTavProposti = p.names
-                .map((n) => planTavoli.find((t) => t.name === String(n) && (!p.zone || t.zone === String(p.zone)))?.id)
-                .filter(Boolean) as string[];
-              el.innerHTML = `${tr("res.tablesAssigned")} <b>${nomi}</b>${z ? ` \u00b7 ${z}` : ""}${cambia}`;
-              el.style.display = "";
-            } else {
-              nmTavProposti = [];
-              el.innerHTML = `${tr("res.noFreeTable")}${cambia}`;
-              el.style.display = "";
-            }
-          } catch {
-            if (seq === nmTavSeq) el.style.display = "none";
-          }
-        }
-
-        // ---- Attribuzione / cambio MANUALE dei tavoli ----
-        let nmTavApri = false;      // elenco dei tavoli aperto («Cambia» premuto)
-        // Chiave stabile per confrontare insiemi di tavoli (ordine indifferente)
-        const nmKeyIds = (ids: string[]) => [...ids].sort().join(",");
-        // Stato disponibilita per tavolo alla fascia scelta:
-        //  busy    = prenotazione ATTIVA all'ora scelta (non selezionabile, come prima)
-        //  partial = libero all'arrivo ma una prenotazione inizia entro la durata (grigio)
-        //  free    = libero per tutta la durata x+ (verde)
-        type NmStato = "busy" | "partial" | "free";
-        function nmStatoTavoli(): Map<string, NmStato> {
-          const m = new Map<string, NmStato>();
-          const selIso = campo("m-date").dataset.iso ?? "";
-          const dati = nmReseDel(selIso);
-          if (!dati || !nmHeure) return m; // senza orario: nessuna info (neutro)
-          const T = minutiDa(nmHeure);
-          const holdNew = holdDi(nmServKey || null);
-          const perTav = new Map<string, { ini: number; fin: number }[]>();
-          for (const rr of dati.rese) {
-            if (nmEditId && rr.id === nmEditId) continue;
-            if (!Array.isArray(rr.tables)) continue;
-            const ini = minutiDa(rr.heure);
-            const fin = ini + holdR(rr);
-            for (const idT of rr.tables) {
-              const k = String(idT);
-              if (!perTav.has(k)) perTav.set(k, []);
-              perTav.get(k)!.push({ ini, fin });
-            }
-          }
-          for (const t of planTavoli) {
-            const res = perTav.get(t.id) ?? [];
-            if (res.some((r) => r.ini <= T && r.fin > T)) { m.set(t.id, "busy"); continue; }
-            if (res.some((r) => r.ini > T && r.ini < T + holdNew)) { m.set(t.id, "partial"); continue; }
-            m.set(t.id, "free");
-          }
-          return m;
-        }
-        function nmRenderTavoliManuali() {
-          const el = document.getElementById("nm-tables") as HTMLElement | null;
-          if (!el) return;
-          // Solo sezioni ANCORA esistenti (evita zone orfane rinominate) + filtro sezione scelta
-          const sezioni = new Set(nmCfg.zones ?? []);
-          const filtra = sezioni.size > 0;
-          const zoneOk = (z: string) => (nmZone ? z === nmZone : (!filtra || sezioni.has(z)));
-          const visibili = planTavoli.filter((t) => zoneOk(t.zone));
-          // Con "Cambia" le opzioni si mostrano anche prima dell'orario; verde/grigio/occupato
-          // si aggiornano quando l'orario viene scelto.
-          if (!visibili.length || !nmHeure) { el.style.display = "none"; return; }
-
-          const statoTav = nmStatoTavoli();
-          const hasInfo = statoTav.size > 0; // orario scelto
-          const statoDi = (ids: string[]): "busy" | "partial" | "free" | "neutro" => {
-            if (!hasInfo) return "free"; // senza orario: liberi (verde) di default
-            const st = ids.map((id) => statoTav.get(id) ?? "free");
-            return st.includes("busy") ? "busy" : st.includes("partial") ? "partial" : "free";
-          };
-          // deseleziona se contiene un tavolo occupato
-          if ([...nmTavSel].some((id) => statoTav.get(id) === "busy")) nmTavSel = new Set();
-          const selKey = nmKeyIds([...nmTavSel]);
-
-          // Opzioni: tavoli singoli + combinazioni contigue (da planLinks)
-          type Opz = { zone: string; ids: string[]; nomi: string; posti: number; stato: string };
-          const opzioni: Opz[] = [];
-          const visti = new Set<string>();
-          const aggiungi = (z: string, ids: string[]) => {
-            const k = z + "#" + nmKeyIds(ids);
-            if (visti.has(k)) return; visti.add(k);
-            const posti = ids.reduce((t, id) => t + (planTavoli.find((x) => x.id === id)?.seats ?? 0), 0);
-            const nomi = ids.map((id) => esc(planTavoli.find((x) => x.id === id)?.name ?? "")).join("+");
-            opzioni.push({ zone: z, ids, nomi, posti, stato: statoDi(ids) });
-          };
-          for (const t of visibili) aggiungi(t.zone, [t.id]);
-          for (const z of new Set(visibili.map((t) => t.zone))) {
-            for (const g of planLinks[z] ?? []) {
-              const fila = g.filter((id) => visibili.some((t) => t.id === id));
-              for (let da = 0; da < fila.length; da++)
-                for (let a = da + 1; a < fila.length; a++) aggiungi(z, fila.slice(da, a + 1));
-            }
-          }
-          opzioni.sort((x, y) => x.posti - y.posti || x.ids.length - y.ids.length);
-
-          // (23/11/2026, Enzo) Con un tavolo GIA' SCELTO si vede solo quello,
-          // con «Cambia» accanto. «Cambia» apre l'elenco: SOLO tavoli e
-          // combinazioni da persone-2 a persone+2 posti, e basta — niente «+N»
-          // per vedere tutto (per 15 persone quelli da 2, 4, 8 o 10 posti non
-          // servono a niente). Scelto un tavolo, l'elenco si richiude.
-          if (selKey && !nmTavApri) {
-            const nomiSel = [...nmTavSel].map((id) => esc(planTavoli.find((x) => x.id === id)?.name ?? "")).join(" + ");
-            const zSel = planTavoli.find((x) => nmTavSel.has(x.id))?.zone ?? "";
-            const postiSel = [...nmTavSel].reduce((t, id) => t + (planTavoli.find((x) => x.id === id)?.seats ?? 0), 0);
-            el.classList.remove("nm-tables-man");
-            el.innerHTML = `${tr("res.tablesLabel")} <b>${nomiSel}</b> \u00b7 ${postiSel}${zSel ? ` \u00b7 ${esc(zSel)}` : ""}<button type="button" class="nm-cambia nm-cambia-man">${tr("res.change")}</button>`;
-            el.style.display = "";
-            return;
-          }
-          const MIN_POSTI = Math.max(1, nmPers - 2);
-          const MAX_POSTI = nmPers + 2;
-          const mostrate = opzioni
-            .filter((o) => (o.posti >= MIN_POSTI && o.posti <= MAX_POSTI) || nmKeyIds(o.ids) === selKey)
-            // la scelta fatta sempre per prima (e la sua sezione in testa)
-            .sort((x, y) => Number(nmKeyIds(y.ids) === selKey) - Number(nmKeyIds(x.ids) === selKey));
-
-          const perZona = new Map<string, Opz[]>();
-          for (const o of mostrate) { if (!perZona.has(o.zone)) perZona.set(o.zone, []); perZona.get(o.zone)!.push(o); }
-
-          let html = `<span class="nm-tv-lab">${tr("res.tablesLabel")}</span>`;
-          if (!mostrate.length) {
-            html += `<span class="nm-tv-nessuna">${tr("res.tablesNone").replace("{n}", String(nmPers)).replace("{a}", String(MIN_POSTI)).replace("{b}", String(MAX_POSTI))}</span>`;
-          }
-          const multiZ = perZona.size > 1;
-          for (const [z, lista] of perZona) {
-            if (multiZ) html += `<span class="nm-tv-z">${esc(z)}</span>`;
-            html += lista
-              .map((o) => {
-                const on = nmKeyIds(o.ids) === selKey;
-                const busy = o.stato === "busy";
-                const cls = on ? " is-on" : busy ? " is-busy" : o.stato === "free" ? " is-free" : "";
-                return `<button type="button" class="nm-tv${cls}" data-ids="${o.ids.join(",")}"${busy ? ` disabled title="${tr("res.tableTaken")}"` : ""}>${o.nomi} · ${o.posti}${busy ? " ✕" : ""}</button>`;
-              })
-              .join("");
-          }
-          if (planAuto && nmOverride) html += `<button type="button" class="nm-tv-auto">↺ ${tr("res.autoAssign")}</button>`;
-          el.classList.add("nm-tables-man");
-          el.innerHTML = html;
-          el.style.display = "";
-        }
-        (document.getElementById("nm-tables") as HTMLElement).addEventListener("click", (e) => {
-          const tgt = e.target as HTMLElement;
-          // «Cambia» sul tavolo scelto a mano: si apre l'elenco (persone ±2)
-          if (tgt.closest(".nm-cambia-man")) {
-            nmTavApri = true;
-            nmRenderTavoliManuali();
-            return;
-          }
-          // «Cambia» sulla proposta automatica: si passa a mano, elenco aperto
-          if (tgt.closest(".nm-cambia")) {
-            nmOverride = true;
-            nmTavSel = new Set(nmTavProposti);
-            nmTavApri = true;
-            nmRenderTavoliManuali();
-            return;
-          }
-          if (tgt.closest(".nm-tv-auto")) {
-            nmOverride = false;
-            nmTavSel = new Set();
-            void nmAggiornaTavoli();
-            return;
-          }
-          const b = tgt.closest(".nm-tv[data-ids]") as HTMLButtonElement | null;
-          if (!b || b.disabled) return;
-          const ids = (b.dataset.ids ?? "").split(",").filter(Boolean);
-          // Selezione a opzione (tavolo o combinazione): click sull'opzione già scelta = deseleziona.
-          // Scelto un tavolo l'elenco si richiude (resta il tavolo + «Cambia»).
-          nmTavSel = nmKeyIds(ids) === nmKeyIds([...nmTavSel]) ? new Set() : new Set(ids);
-          nmTavApri = nmTavSel.size === 0;
-          nmRenderTavoliManuali();
-        });
-
-        function nmRenderPers() {
-          const box = document.getElementById("nm-pers") as HTMLDivElement;
-          // mobile: fino a 5 (6+); tablet verticale (es. iPad mini 768): fino a 6 (7+); desktop: fino a 8 (9+)
-          const soglia = window.innerWidth <= 640 ? 5 : window.innerWidth <= 834 ? 6 : 8;
-          let html = "";
-          for (let n = 1; n <= soglia; n++) {
-            html += `<button type="button" class="nm-p${nmPers === n ? " is-on" : ""}" data-n="${n}">${n}</button>`;
-          }
-          // Oltre 8: bottone "−", input numero, bottone "+"
-          html +=
-            `<span class="nm-step${nmPers > soglia ? " is-on" : ""}">` +
-            `<button type="button" class="nm-p-meno" id="nm-p-meno" aria-label="${tr("res.removePerson")}">−</button>` +
-            `<input type="number" min="1" max="100" class="nm-p nm-p-libre" id="nm-p-libre" placeholder="${soglia + 1}+" value="${nmPers > soglia ? nmPers : ""}" />` +
-            `<button type="button" class="nm-p-piu" id="nm-p-piu" aria-label="${tr("res.addPerson")}">+</button>` +
-            `</span>`;
-          box.innerHTML = html;
-          (document.getElementById("nm-p-libre") as HTMLInputElement).addEventListener("input", (e) => {
-            const n = Math.floor(Number((e.target as HTMLInputElement).value));
-            if (Number.isFinite(n) && n >= 1) {
-              nmPers = Math.min(n, 100);
-              box.querySelectorAll(".nm-p[data-n]").forEach((el) => el.classList.remove("is-on"));
-              (e.target as HTMLInputElement).closest(".nm-step")?.classList.add("is-on");
-              nmRenderOre();
-            }
-          });
-          (document.getElementById("nm-p-piu") as HTMLButtonElement).addEventListener("click", () => {
-            nmPers = Math.min(nmPers >= soglia + 1 ? nmPers + 1 : soglia + 1, 100);
-            nmRenderPers();
-            nmRenderOre();
-          });
-          (document.getElementById("nm-p-meno") as HTMLButtonElement).addEventListener("click", () => {
-            if (nmPers > 1) nmPers -= 1;
-            nmRenderPers();
-            nmRenderOre();
-          });
-        }
-        // Ricalcolo la soglia persone (5 su mobile, 8 su desktop) al cambio breakpoint
-        let _persMobile = window.innerWidth <= 640;
-        window.addEventListener("resize", () => {
-          const m = window.innerWidth <= 640;
-          if (m !== _persMobile) { _persMobile = m; nmRenderPers(); }
-        });
-
-        function nmRenderZone() {
-          const zone = nmCfg.zones ?? [];
-          const lab = document.getElementById("nm-zone-lab") as HTMLElement;
-          const box = document.getElementById("nm-zones") as HTMLDivElement;
-          if (!zone.length) {
-            lab.style.display = "none";
-            box.style.display = "none";
-            return;
-          }
-          lab.style.display = "";
-          box.style.display = "";
-          box.innerHTML =
-            `<button type="button" class="nm-zone${nmZone === "" ? " is-on" : ""}" data-z="">${tr("res.any")}</button>` +
-            zone
-              .map((z) => `<button type="button" class="nm-zone${nmZone === z ? " is-on" : ""}" data-z="${esc(z)}">${esc(z)}</button>`)
-              .join("");
-        }
-
-        function apriModale(resa?: Resa) {
-          nmEditId = resa?.id ?? null;
-          nmReseCache.clear();
-          nmReseFetching = "";
-          // Pre-scalda i dati di domani (chiusure/occupazione già pronti al click su "Demain")
-          setTimeout(() => nmReseDel(isoPiuGiorni(isoOggi(), 1)), 0);
-          // Il tipo si può cambiare solo per le prenotazioni gestite a mano
-          nmSrcEditable = !resa || !resa.source || resa.source === "walkin" || resa.source === "phone";
-          (document.getElementById("nm-type-lab") as HTMLElement).hidden = !nmSrcEditable;
-          (document.getElementById("nm-type-row") as HTMLElement).hidden = !nmSrcEditable;
-          dpCache.clear();
-          nmHeure = resa ? resa.heure.slice(0, 5) : "";
-          nmServIdx = 0;
-          nmServPref = resa?.service_key ?? "";
-          nmEspanso = false;
-          nmPers = resa?.people ?? 2;
-          nmTavSel = new Set((resa?.tables ?? []).map(String));
-          nmTavApri = false;
-          nmOverride = planAuto && Array.isArray(resa?.tables) && (resa?.tables?.length ?? 0) > 0;
-          nmTipo = resa?.source === "phone" ? "phone" : "walkin";
-          nmRenderTipo();
-          nmChaise = resa?.high_chair ?? false;
-          nmCalme = resa?.quiet ?? false;
-          nmBiz = resa?.business ?? false;
-          nmAnniv = resa?.birthday ?? false;
-          nmEvent = resa?.special_event ?? false;
-          (document.getElementById("m-societe") as HTMLInputElement).value = resa?.company ?? "";
-          nmRenderOpts();
-          nmZone = resa?.zone ?? "";
-          campo("m-fname").value = resa?.first_name ?? "";
-          campo("m-lname").value = resa?.last_name ?? "";
-          campo("m-tel").value = "";
-          mPrefix.value = PREFISSO_DEFAULT;
-          if (resa?.phone) {
-            const sep = separaPrefisso(resa.phone);
-            if (sep) {
-              mPrefix.value = sep.dial;
-              campo("m-tel").value = sep.resto;
-            } else {
-              campo("m-tel").value = resa.phone;
-            }
-          }
-          campo("m-email").value = resa?.email ?? "";
-          mLangSet(LINGUE_WIDGET.some((l) => l.code === resa?.lang) ? (resa?.lang as string) : mLangDefault);
-          (document.getElementById("m-notes") as HTMLTextAreaElement).value = resa?.notes ?? "";
-          mMsg.textContent = "";
-          (document.getElementById("m-title") as HTMLElement).textContent = resa
-            ? tr("res.editReservation")
-            : tr("res.newReservation");
-          mSave.textContent = resa ? tr("common.save") : tr("common.add");
-          nmSetData(resa?.date ?? giorno);
-          nmRenderPers();
-          nmRenderZone();
-          mOverlay.hidden = false;
-          // Autofill del browser: con il modale aperto disabilito la barra di
-          // ricerca dietro, così l'email autocompletata non finisce lì.
-          dSearch.disabled = true;
-          taHide();
-        }
-        // Aperta dalla Sala (`?solo=1`): chiusi i modali, la Sala toglie la
-        // cornice (l'osservatore in fondo allo script).
-        const soloSala = new URLSearchParams(location.search).get("solo") === "1";
-        let soloSalvata = false;
-        function chiudiModale() {
-          dpChiudi();
-          mOverlay.hidden = true;
-          dSearch.disabled = false;
-          taHide();
-        }
-        (document.getElementById("fab-add") as HTMLButtonElement).addEventListener("click", () => apriModale());
-        // Sfondo, × e «Annulla»: un solo aggancio, [data-md-close]. Il bottone
-        // Annulla lo porta gia dal markup, quindi non serve un listener suo.
-        mOverlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", chiudiModale));
-        (document.getElementById("m-cancel") as HTMLButtonElement).addEventListener("click", chiudiModale);
-        document.addEventListener("keydown", (e) => {
-          if (e.key !== "Escape") return;
-          if (dpPanel.style.display !== "none") {
-            dpChiudi();
-            return;
-          }
-          chiudiModale();
-        });
-
-        (document.getElementById("nm-auj") as HTMLButtonElement).addEventListener("click", () => {
-          nmSetData(isoOggi());
-          dpChiudi();
-        });
-        (document.getElementById("nm-dem") as HTMLButtonElement).addEventListener("click", () => {
-          nmSetData(isoPiuGiorni(isoOggi(), 1));
-          dpChiudi();
-        });
-
-        // ---- Datepicker brand, identico al widget ----
-        const MESI = Array.from({ length: 12 }, (_, m) => new Date(2000, m, 1).toLocaleDateString(LOC, { month: "long" }));
-        const DOW = tr("res.dowInitials").split(",");
-        let dpAnno = 0;
-        let dpMese = 0; // 0-11
-        let dpTarget: HTMLInputElement | null = null; // campo data a cui è agganciato
-        let dpLibero = false; // true = salto data (passato consentito)
-        const dpPanel = document.createElement("div");
-        dpPanel.className = "dp-panel";
-        dpPanel.style.display = "none";
-        document.body.appendChild(dpPanel);
-
-        // Disponibilità del mese: giorni chiusi + giorni fully booked
-        // Prenotazioni + sections chiuse del giorno scelto nel modale
-        type NmGiorno = {
-          rese: Resa[];
-          zoneCh: { zone: string; reason: string }[];
-          svCh: { service_key: string; reason: string }[];
-          spOpen: boolean;
-          spServ: string[] | null;
-        };
-        const nmReseCache = new Map<string, NmGiorno>();
-        let nmReseFetching = "";
-        function nmReseDel(iso: string): NmGiorno | null {
-          if (iso === giorno) {
-            return { rese: rese.filter((r) => r.status === "confirmed" || r.status === "seated"), zoneCh: chiusureZoneOggi, svCh: chiusureOggi, spOpen: spOpenOggi, spServ: spServiziOggi };
-          }
-          if (nmReseCache.has(iso)) return nmReseCache.get(iso) ?? null;
-          if (nmReseFetching !== iso) {
-            nmReseFetching = iso;
-            fetch("/api/admin/reservations?date=" + iso, { headers })
-              .then((r) => (r.ok ? r.json() : null))
-              .then((j) => {
-                if (!j) return;
-                nmReseCache.set(iso, {
-                  rese: ((j.reservations ?? []) as Resa[]).filter((x) => x.status === "confirmed" || x.status === "seated"),
-                  zoneCh: (j.zone_closures ?? []) as { zone: string; reason: string }[],
-                  svCh: (j.closures ?? []) as { service_key: string; reason: string }[],
-                  spOpen: Boolean(j.special_open),
-                  spServ: (j.special_services ?? null) as string[] | null,
-                });
-                if (!mOverlay.hidden) nmRenderOre();
-              })
-              .catch(() => { /* senza dati: nessuno sbarrato */ });
-          }
-          return null;
-        }
-
-        const dpCache = new Map<string, { closed: string[]; full: string[]; busy: string[]; taux: Record<string, number> }>();
-        function dpChiave(): string {
-          return `${dpAnno}-${String(dpMese + 1).padStart(2, "0")}`;
-        }
-        async function dpCarica() {
-          const chiave = dpChiave();
-          if (dpCache.has(chiave)) return;
-          try {
-            const res = await fetch(`/api/admin/reservations?month=${chiave}`, { headers });
-            if (!res.ok) return;
-            const j = (await res.json()) as { closed?: string[]; full?: string[]; busy?: string[]; taux?: Record<string, number> };
-            dpCache.set(chiave, { closed: j.closed ?? [], full: j.full ?? [], busy: j.busy ?? [], taux: j.taux ?? {} });
-            // Se il calendario è ancora aperto sullo stesso mese, si aggiorna
-            if (dpPanel.style.display !== "none" && dpChiave() === chiave) dpRender();
-          } catch { /* calendario senza indicazioni */ }
-        }
-
-        function dpRender() {
-          const oggi = isoOggi();
-          const sel = dpTarget?.dataset.iso ?? "";
-          const offset = (new Date(dpAnno, dpMese, 1).getDay() + 6) % 7; // lunedi=0
-          const nGiorni = new Date(dpAnno, dpMese + 1, 0).getDate();
-          const oy = Number(oggi.slice(0, 4));
-          const om = Number(oggi.slice(5, 7)) - 1;
-          const prevOff = !dpLibero && (dpAnno < oy || (dpAnno === oy && dpMese <= om));
-          let celle = "";
-          for (let i = 0; i < offset; i++) celle += '<span class="dp-cell dp-vuota"></span>';
-          for (let g = 1; g <= nGiorni; g++) {
-            const iso = `${dpAnno}-${String(dpMese + 1).padStart(2, "0")}-${String(g).padStart(2, "0")}`;
-            const cls = ["dp-cell"];
-            const info = dpCache.get(dpChiave());
-            const chiuso = (dpLibero || iso >= oggi) && (info?.closed.includes(iso) ?? false);
-            const pieno = (dpLibero || iso >= oggi) && (info?.full.includes(iso) ?? false);
-            const off = iso < oggi || chiuso;
-            const punto = dpLibero && (info?.busy.includes(iso) ?? false);
-            // Colore del pallino: verde ≤30% · oro 31-80% · rosso 81%+
-            const tx = info?.taux?.[iso] ?? 0;
-            const dotCls = tx > 80 ? " dp-dot--alto" : tx > 30 ? " dp-dot--medio" : "";
-            if (off) cls.push("dp-off");
-            if (pieno) cls.push("dp-full");
-            if (iso === oggi) cls.push("dp-today");
-            if (iso === sel) cls.push("dp-sel");
-            const hint = chiuso ? ` title="${tr("home.tagClosed")}"` : pieno ? ` title="${tr("res.full")}"` : "";
-            celle += `<button type="button" class="${cls.join(" ")}" data-iso="${iso}" ${off && !dpLibero ? "disabled" : ""}${hint}>${g}${punto ? `<span class="dp-dot${dotCls}"></span>` : ""}</button>`;
-          }
-          dpPanel.innerHTML = `
-            <div class="dp-head">
-              <button type="button" class="dp-nav" data-nav="-1" ${prevOff ? "disabled" : ""}>‹</button>
-              <span class="dp-title">${MESI[dpMese]} ${dpAnno}</span>
-              <button type="button" class="dp-nav" data-nav="1">›</button>
-            </div>
-            <div class="dp-dow">${DOW.map((g) => `<span>${g}</span>`).join("")}</div>
-            <div class="dp-grid">${celle}</div>`;
-        }
-        function dpApri(target: HTMLInputElement) {
-          dpTarget = target;
-          dpLibero = (target as unknown as HTMLElement) === labelEl;
-          const base = target.dataset.iso || isoOggi();
-          dpAnno = Number(base.slice(0, 4));
-          dpMese = Number(base.slice(5, 7)) - 1;
-          dpRender();
-          void dpCarica();
-          dpPanel.style.display = "block";
-          const r = target.getBoundingClientRect();
-          const pw = dpPanel.offsetWidth || 308;
-          dpPanel.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - pw - 8))}px`;
-          dpPanel.style.top = `${Math.min(r.bottom + 6, window.innerHeight - dpPanel.offsetHeight - 8)}px`;
-        }
-        function dpChiudi() {
-          dpPanel.style.display = "none";
-        }
-        dpPanel.addEventListener("click", (e) => {
-          e.stopPropagation();
-          const t = e.target as HTMLElement;
-          if (t.classList.contains("dp-nav")) {
-            dpMese += Number(t.dataset.nav);
-            if (dpMese < 0) { dpMese = 11; dpAnno--; }
-            if (dpMese > 11) { dpMese = 0; dpAnno++; }
-            dpRender();
-            void dpCarica();
-            return;
-          }
-          if (t.classList.contains("dp-cell") && t.dataset.iso && dpTarget) {
-            if ((dpTarget as unknown as HTMLElement) === labelEl) {
-              giorno = t.dataset.iso;
-              dSearch.value = "";
-              if (vista !== "jour") vaiVista("jour");
-              void carica();
-            } else if (dpTarget === campo("m-date")) {
-              nmSetData(t.dataset.iso);
-            } else {
-              dpTarget.dataset.iso = t.dataset.iso;
-              dpTarget.value = fmtFr(t.dataset.iso);
-              dpTarget.dispatchEvent(new Event("change"));
-            }
-            dpChiudi();
-          }
-        });
-        campo("m-date").addEventListener("click", (e) => {
-          e.stopPropagation();
-          dpApri(campo("m-date"));
-        });
-        document.addEventListener("click", (e) => {
-          if (dpPanel.style.display !== "none" && !dpPanel.contains(e.target as Node)) dpChiudi();
-        });
-
-        (document.getElementById("nm-stabs") as HTMLDivElement).addEventListener("click", (e) => {
-          const t = (e.target as HTMLElement).closest(".nm-pill") as HTMLElement | null;
-          if (!t) return;
-          nmServIdx = Number(t.dataset.i);
-          nmHeure = "";
-          nmEspanso = false;
-          nmRenderOre();
-        });
-        (document.getElementById("nm-slots") as HTMLDivElement).addEventListener("click", (e) => {
-          if ((e.target as HTMLElement).closest(".nm-more")) {
-            nmEspanso = !nmEspanso;
-            nmRenderOre();
-            return;
-          }
-          const t = (e.target as HTMLElement).closest(".nm-slot") as HTMLElement | null;
-          if (!t) return;
-          nmHeure = t.dataset.h ?? "";
-          nmRenderOre();
-        });
-        (document.getElementById("nm-pers") as HTMLDivElement).addEventListener("click", (e) => {
-          const t = (e.target as HTMLElement).closest(".nm-p[data-n]") as HTMLElement | null;
-          if (!t) return;
-          nmPers = Number(t.dataset.n);
-          nmRenderPers();
-          nmRenderOre();
-        });
-        (document.getElementById("nm-zones") as HTMLDivElement).addEventListener("click", (e) => {
-          const t = (e.target as HTMLElement).closest(".nm-zone") as HTMLElement | null;
-          if (!t) return;
-          nmZone = t.dataset.z ?? "";
-          nmRenderZone();
-          nmRenderOre(); // il pieno dipende anche dalla section scelta
-        });
-
-        mSave.addEventListener("click", async () => {
-          mMsg.textContent = "";
-          if (!nmHeure) {
-            mMsg.textContent = tr("res.chooseHour");
-            return;
-          }
-          // Basta il nome: il cognome e' facoltativo (23/11/2026). Una vecchia
-          // prenotazione col solo cognome resta valida, la regola del server e' la stessa.
-          if (!campo("m-fname").value.trim() && !campo("m-lname").value.trim()) {
-            mMsg.textContent = tr("res.nameRequired");
-            campo("m-fname").focus();
-            return;
-          }
-          if (nmTipo === "phone" && !campo("m-tel").value.trim()) {
-            mMsg.textContent = tr("res.phoneRequired");
-            campo("m-tel").focus();
-            return;
-          }
-          mSave.disabled = true;
-          try {
-            const corpo: Record<string, unknown> = {
-              date: campo("m-date").dataset.iso ?? "",
-              heure: nmHeure,
-              service_key: nmServKey,
-              people: nmPers,
-              zone: nmZone,
-              first_name: campo("m-fname").value.trim(),
-              last_name: campo("m-lname").value.trim(),
-              phone: (() => {
-                const grezzo = campo("m-tel").value.trim();
-                if (!grezzo) return "";
-                return grezzo.startsWith("+") ? grezzo : `${mPrefix.value} ${grezzo.replace(/^0/, "")}`;
-              })(),
-              email: campo("m-email").value,
-              lang: mLangGet(),
-              notes: (document.getElementById("m-notes") as HTMLTextAreaElement).value,
-              high_chair: nmChaise,
-              quiet: nmCalme,
-              business: nmBiz,
-              company: nmBiz ? (document.getElementById("m-societe") as HTMLInputElement).value.trim() : "",
-              birthday: nmAnniv,
-              special_event: nmEvent,
-            };
-            if (nmSrcEditable) corpo.source = nmTipo === "phone" ? "phone" : "walkin";
-            if (planModeOn && (!planAuto || nmOverride)) corpo.tables = [...nmTavSel];
-            if (nmEditId) corpo.id = nmEditId;
-            const res = await fetch("/api/admin/reservations", {
-              method: nmEditId ? "PATCH" : "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify(corpo),
-            });
-            const j = await res.json();
-            if (!res.ok) {
-              mMsg.textContent = j.error ?? tr("res.saveError");
-              return;
-            }
-            soloSalvata = true;
-            chiudiModale();
-            nmReseCache.clear();
-            nmReseFetching = "";
-            toast(nmEditId ? tr("res.resaModified") : tr("res.resaSaved"), "ok");
-            await carica();
-          } catch {
-            mMsg.textContent = tr("common.netErr");
-          } finally {
-            mSave.disabled = false;
-          }
-        });
         // ---- Arrivo da un'altra pagina su UNA prenotazione ----
         // La Accueil manda qui con `?resa=<id>`: si apre la sua scheda, cosi'
         // chi ha cliccato quel nome non deve ritrovarlo in un elenco di venti.
-        //
-        // ⚠️ STA IN FONDO, e non accanto al primo `carica()`. `apriDettagli`
-        // legge `dtOverlay` e compagnia, che sono `const` dichiarate piu'
-        // sotto: chiamata prima, non da' un errore di compilazione ma un
-        // ReferenceError a pagina aperta — e con un `try` intorno non lo dice
-        // nemmeno. Qui tutto esiste gia'.
         //
         // L'indirizzo si ripulisce subito: ricaricare la pagina, o tornarci col
         // tasto indietro, non deve riaprire un modale appena chiuso.
         {
           let chiesta = "";
           try { chiesta = new URLSearchParams(window.location.search).get("resa") ?? ""; } catch { chiesta = ""; }
-          if (chiesta && trovaResa(chiesta)) {
-            apriDettagli(chiesta);
+          const daAprire = chiesta ? trovaResa(chiesta) : undefined;
+          if (daAprire) {
+            void apriPrenotazione(daAprire);
             const u = new URL(window.location.href);
             u.searchParams.delete("resa");
             window.history.replaceState({}, "", u.toString());
           }
-        }
-        // Dalla colonna della Sala (`?modifica=<id>`, 31/12/2026): il modale di
-        // modifica gia' aperto.
-        {
-          const daModificare = new URLSearchParams(window.location.search).get("modifica") ?? "";
-          const r = daModificare ? trovaResa(daModificare) : undefined;
-          if (r) {
-            const u = new URL(window.location.href);
-            u.searchParams.delete("modifica");
-            window.history.replaceState({}, "", u.toString());
-            apriModale(r);
-          }
-        }
-        // Dal «+» della Sala (`?nouvelle=1`, 31/12/2026): il modale «Nouvelle
-        // réservation» gia' aperto. QUI e non accanto a `fab-add`: lassu'
-        // `nmReseCache` (e il resto del modale) non esiste ancora.
-        if (new URLSearchParams(window.location.search).get("nouvelle") === "1") {
-          const u = new URL(window.location.href);
-          u.searchParams.delete("nouvelle");
-          window.history.replaceState({}, "", u.toString());
-          apriModale();
-        }
-        /* MODO «SOLO MODALE» (`?solo=1`): quando l'ultimo modale si chiude, la
-           Sala toglie la cornice. Si guarda il guscio di TUTTI i modali (dai
-           dettagli si passa alla modifica senza chiudere niente). Se nessun
-           modale si e' aperto (prenotazione sparita nel frattempo) si chiude
-           lo stesso, dopo un attimo: una cornice vuota bloccherebbe la Sala. */
-        if (soloSala) {
-          const gusci = [...document.querySelectorAll<HTMLElement>(".md-overlay")];
-          let visto = false;
-          const avvisa = () => window.parent.postMessage({ tipo: "rh-resa-solo", salvata: soloSalvata }, location.origin);
-          const controlla = () => window.setTimeout(() => {
-            const aperti = gusci.some((g) => !g.hidden);
-            if (aperti) visto = true;
-            else if (visto) { visto = false; avvisa(); }
-          }, 80);
-          const oss = new MutationObserver(controlla);
-          gusci.forEach((g) => oss.observe(g, { attributes: true, attributeFilter: ["hidden"] }));
-          controlla();
-          window.setTimeout(() => { if (!visto && !gusci.some((g) => !g.hidden)) avvisa(); }, 1500);
         }
 
       })();

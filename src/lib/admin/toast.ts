@@ -73,3 +73,19 @@ export function mostraToast(el: HTMLElement | null, msg: string, opzioni: Opzion
   window.clearTimeout(orologi.get(el));
   orologi.set(el, window.setTimeout(() => el.classList.remove("is-on"), durata));
 }
+
+/**
+ * Lo stesso messaggio per un MODALE INDIPENDENTE (1/1/2027), che non sa su
+ * quale pagina si trova: usa il toast della pagina (`#toast`), e se la pagina
+ * non ce l'ha — la Sala, il palmare — lo crea.
+ */
+export function avvisa(msg: string, opzioni: OpzioniToast = {}): void {
+  let el = document.getElementById("toast");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "toast";
+    el.classList.add("toast");
+    document.body.appendChild(el);
+  }
+  mostraToast(el, msg, opzioni);
+}

@@ -22,10 +22,12 @@
  *   suo stato (reset dei campi, blocco dello scroll, ...).
  */
 import { adminLang } from "../../lib/admin/adminLang";
-import { adminT } from "../../i18n/admin";
+import { adminT, type AdminLang } from "../../i18n/admin";
 
 interface Props {
   id: string;
+  /** La lingua della pagina (il palmare ha la sua). Senza, quella dell'admin. */
+  lang?: AdminLang;
   title?: string;
   titleId?: string;
   /** Larghezza massima della scatola (default 600px). */
@@ -35,7 +37,7 @@ interface Props {
 }
 
 const { id, title, titleId, width, boxClass } = Astro.props;
-const lang = await adminLang();
+const lang = Astro.props.lang ?? (await adminLang());
 const t = adminT(lang);
 const conFoot = Astro.slots.has("foot");
 ---

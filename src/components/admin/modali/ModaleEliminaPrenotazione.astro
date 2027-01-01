@@ -1,0 +1,32 @@
+---
+/**
+ * IL MODALE DEL CESTINO — annullare avvisando il cliente, o eliminare in
+ * silenzio. Lo apre `apriEliminaPrenotazione()` (`lib/admin/resa/elimina.ts`).
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/resa.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="rm-overlay" title={t("res.delTitle")} width="440px">
+  {/* Due scelte alternative, non un'azione da confermare: restano nel CORPO
+      a tutta larghezza. Nel footer sarebbero «la» azione, e qui non c'e'
+      una risposta giusta fra le due. */}
+  <div id="rm-choices">
+    <p class="rm-hint">{t("res.delHint")}</p>
+    <button type="button" class="rm-choice rm-choice-primary" id="rm-cancel-email">{t("res.delCancelEmail")}</button>
+    <button type="button" class="rm-choice rm-choice-danger" id="rm-delete">{t("res.delSilent")}</button>
+  </div>
+  <div id="rm-reason-box" hidden>
+    <p class="rm-hint">{t("res.delReasonHint")}</p>
+    <p class="rm-hint" id="rm-lang-hint" hidden></p>
+    <textarea class="rm-area" id="rm-reason" rows="3" placeholder={t("res.delReasonPh")}></textarea>
+    <button type="button" class="rm-choice rm-choice-primary" id="rm-confirm-cancel">{t("res.delConfirmCancel")}</button>
+    <button type="button" class="rm-choice rm-choice-ghost" id="rm-back">{t("common.cancel")}</button>
+  </div>
+</Modal>

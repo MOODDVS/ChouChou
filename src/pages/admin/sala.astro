@@ -21,6 +21,7 @@
 import AdminHead from "../../components/admin/AdminHead.astro";
 import AdminHeader from "../../components/admin/AdminHeader.astro";
 import AdminFooter from "../../components/admin/AdminFooter.astro";
+import ModaliPrenotazione from "../../components/admin/modali/ModaliPrenotazione.astro";
 import AdminNav from "../../components/admin/AdminNav.astro";
 import { adminLang } from "../../lib/admin/adminLang";
 import { adminT } from "../../i18n/admin";
@@ -232,12 +233,15 @@ try {
       </div>
       <AdminFooter />
     </div>
+    {/* I modali delle prenotazioni: componenti indipendenti (M12). */}
+    <ModaliPrenotazione lang={lang} />
     <AdminNav />
 
     <script>
       import { supabaseBrowser } from "../../lib/supabaseBrowser";
       import { collegaLogout } from "../../lib/admin/logout";
-      import { collegaModaliPrenotazione } from "../../lib/admin/modaliPrenotazione";
+      import { collegaColonna } from "../../lib/admin/resa/colonna";
+      import { apriNuovaPrenotazione, preparaPrenotazioni, quandoPrenotazioniCambiano } from "../../lib/admin/resa/modali";
       import { rileggiCornice } from "../../lib/admin/rileggiCornice";
 
       /* ⚠️ `#app` nasce nascosto (base.css) e si mostra solo con una sessione,
@@ -416,9 +420,7 @@ try {
       });
 
       /* IL «+»: il menu sopra il bottone; si chiude toccando fuori o con Esc.
-         Prenotazione: il modale della pagina Prenotazioni, aperto QUI sopra
-         la sala (la pagina in una cornice trasparente, `?solo=1`, che mostra
-         solo il modale). Asporto: la carta del palmare nel riepilogo, come la
+         Prenotazione: il modale, qui sopra la sala. Asporto: la carta del palmare nel riepilogo, come la
          scheda di un tavolo. */
       const colResa = document.getElementById("sa-resa") as HTMLIFrameElement | null;
       const colOrdini = document.getElementById("sa-ordini") as HTMLIFrameElement | null;
@@ -430,14 +432,12 @@ try {
       const rileggiColonna = () => {
         [colResa, colOrdini, colQr, colAsporto].forEach((f) => rileggiCornice(f, () => aggiornaConti()));
       };
-      /* I modali delle prenotazioni sopra la Sala (nuova dal «+», dettagli e
-         modifica dalle card di «Résa.»): `lib/admin/modaliPrenotazione.ts`.
-         Chiusi, colonna e mappa si rileggono. */
-      const apriSolo = collegaModaliPrenotazione({
-        colonna: () => colResa?.contentWindow,
-        titolo: document.querySelector<HTMLElement>('[data-piu="resa"]')?.textContent?.trim() ?? "",
-        chiusi: () => { rileggiColonna(); rileggiMappa(); },
-      });
+      /* I modali delle prenotazioni: nuova dal «+», gli altri dalle card di
+         «Résa.» (che li chiede con un messaggio). Dopo ogni cambiamento,
+         colonna e mappa si rileggono sul posto. */
+      void preparaPrenotazioni();
+      quandoPrenotazioniCambiano(() => { rileggiColonna(); rileggiMappa(); });
+      collegaColonna({ colonna: () => colResa?.contentWindow, cambiata: () => { rileggiMappa(); aggiornaConti(); } });
       /* Le cornici di Comm. e QR sono le pagine del palmare: senza la loro
          testa e la loro barra, e la card apre la scheda del tavolo QUI. I
          conti nei tab li dicono le pagine stesse. */
@@ -504,7 +504,7 @@ try {
       document.addEventListener("keydown", (e) => { if (e.key === "Escape") menuPiu(false); });
       piuMenu?.querySelectorAll<HTMLButtonElement>("[data-piu]").forEach((b) => b.addEventListener("click", () => {
         menuPiu(false);
-        if (b.dataset.piu === "resa") { apriSolo("nouvelle=1"); return; }
+        if (b.dataset.piu === "resa") { void apriNuovaPrenotazione(); return; }
         if (!scheda) return;
         apriCassetto(true);
         scelto = "";

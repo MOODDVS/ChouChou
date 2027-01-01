@@ -7,16 +7,16 @@
  * Prenotazioni in modo colonna (`/admin/reservations?colonna=1`) in una
  * cornice sotto la pillola del cameriere. Toccando una card si aprono i
  * dettagli, con la matita la modifica; «+ Réservation» apre il modale di una
- * prenotazione nuova — gli stessi modali, sopra questa pagina
- * (`lib/admin/modaliPrenotazione.ts`). Chiusi, la lista si rilegge.
+ * prenotazione nuova — gli stessi modali, componenti indipendenti
+ * (`components/admin/modali`). Dopo ogni cambiamento la lista si rilegge.
  *
- * ⚠️ Il palmare apre la pagina Prenotazioni SOLO in questi due modi, e
- * chiama solo le API che servono (`palmareApreLaPagina`,
+ * ⚠️ Il palmare apre la pagina Prenotazioni SOLO come colonna, e chiama solo le API che servono (`palmareApreLaPagina`,
  * `API_PALMARE_PRENOTAZIONI` in permessiRegole).
  */
 import PalmareHead from "../../../components/admin/PalmareHead.astro";
 import PalmareTesta from "../../../components/admin/PalmareTesta.astro";
 import PalmareNav from "../../../components/admin/PalmareNav.astro";
+import ModaliPrenotazione from "../../../components/admin/modali/ModaliPrenotazione.astro";
 import { CLIENT } from "../../../config/client";
 import { linguaPalmare } from "../../../lib/admin/linguaPalmare";
 import { adminT } from "../../../i18n/admin";
@@ -43,16 +43,18 @@ const cameriere = await cameriereDellaPillola(staff, CLIENT.nome);
   <body>
     <PalmareTesta lang={lang} cameriere={cameriere} />
 
-    <iframe class="pr-lista" id="pr-lista" src="/admin/reservations?colonna=1" title={t("nav.reservations")}></iframe>
+    <iframe class="pr-lista" id="pr-lista" src="/admin/reservations?colonna=1&palmare=1" title={t("nav.reservations")}></iframe>
 
     <div class="pal-sfuma" aria-hidden="true"></div>
     <button type="button" class="pal-nuovo" id="pr-nuova">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{t("res.reservation")}
     </button>
     <PalmareNav lang={lang} attiva="resa" />
+    <ModaliPrenotazione lang={lang} />
 
     <script>
-      import { collegaModaliPrenotazione } from "../../../lib/admin/modaliPrenotazione";
+      import { collegaColonna } from "../../../lib/admin/resa/colonna";
+      import { apriNuovaPrenotazione, preparaPrenotazioni, quandoPrenotazioniCambiano } from "../../../lib/admin/resa/modali";
       import { rileggiCornice } from "../../../lib/admin/rileggiCornice";
 
       const lista = document.getElementById("pr-lista") as HTMLIFrameElement | null;
@@ -72,12 +74,10 @@ const cameriere = await cameriereDellaPillola(staff, CLIENT.nome);
       lista?.addEventListener("load", prepara);
       if (lista?.contentDocument?.readyState === "complete") prepara();
 
-      const apri = collegaModaliPrenotazione({
-        colonna: () => lista?.contentWindow,
-        titolo: document.getElementById("pr-nuova")?.textContent?.trim() ?? "",
-        chiusi: () => rileggiCornice(lista),
-      });
-      document.getElementById("pr-nuova")?.addEventListener("click", () => apri("nouvelle=1"));
+      void preparaPrenotazioni();
+      quandoPrenotazioniCambiano(() => rileggiCornice(lista));
+      collegaColonna({ colonna: () => lista?.contentWindow });
+      document.getElementById("pr-nuova")?.addEventListener("click", () => void apriNuovaPrenotazione());
     </script>
   </body>
 </html>
