@@ -62,9 +62,11 @@ test("il «+» della sala: prenotazione o asporto (31/12/2026)", () => {
   assert.match(sala, /class="st-menu sa-piu-menu"/, "il menu e' lo .st-menu condiviso");
   assert.match(sala, /data-piu="resa"[\s\S]*?\{t\("res\.reservation"\)\}/);
   assert.match(sala, /data-piu="asporto"[\s\S]*?\{t\("sal\.nav\.takeaway"\)\}/);
-  assert.match(sala, /cornice\.src = `\/admin\/reservations\?solo=1&\$\{richiesta\}`/, "il modale si apre sopra la sala");
+  assert.match(readFileSync("src/lib/admin/modaliPrenotazione.ts", "utf8"), /cornice\.src = `\/admin\/reservations\?solo=1&\$\{richiesta\}`/, "il modale si apre sopra la pagina");
   assert.match(sala, /apriSolo\("nouvelle=1"\)/);
-  assert.match(sala, /m\?\.tipo === "rh-resa-solo" && e\.source === cornice\?\.contentWindow/);
+  const modali = readFileSync("src/lib/admin/modaliPrenotazione.ts", "utf8");
+  assert.match(modali, /m\?\.tipo === "rh-resa-solo" && e\.source === cornice\?\.contentWindow/);
+  assert.match(sala, /collegaModaliPrenotazione\(\{\s*colonna: \(\) => colResa\?\.contentWindow/);
   assert.match(resa, /window\.parent\.postMessage\(\{ tipo: "rh-resa-solo", salvata: soloSalvata \}, location\.origin\)/);
   assert.match(resa, /gusci\.forEach\(\(g\) => oss\.observe\(g, \{ attributes: true, attributeFilter: \["hidden"\] \}\)\)/, "si chiude quando l'ultimo modale si chiude");
   assert.match(resa, /html\.rh-solo #app/);
@@ -92,9 +94,10 @@ test("la colonna «telefono» della sala: Résa., Comm., QR (31/12/2026)", () =>
   assert.match(sala, /\{t\("sal\.navb\.takeaway"\)\}<span class="n" data-conta="asporto">/);
   assert.match(sala, /\{t\("nav\.s\.reservations"\)\}/, "le parole corte dell'isola");
   assert.match(sala, /\{t\("nav\.s\.orders"\)\}/);
-  assert.match(sala, /m\?\.tipo === "rh-colonna" && e\.source === colResa\?\.contentWindow/);
-  assert.match(sala, /apriSolo\(`resa=\$\{encodeURIComponent/);
-  assert.match(sala, /apriSolo\(`modifica=\$\{encodeURIComponent/);
+  const modali = readFileSync("src/lib/admin/modaliPrenotazione.ts", "utf8");
+  assert.match(modali, /m\?\.tipo === "rh-colonna" && e\.source === opz\.colonna\(\)/);
+  assert.match(modali, /apri\(`resa=\$\{encodeURIComponent/);
+  assert.match(modali, /apri\(`modifica=\$\{encodeURIComponent/);
   assert.doesNotMatch(sala, /class="sa-arr"/, "la vecchia lista «Arriving» non c'e' piu'");
   assert.match(resa, /colonna && "rh-colonna"/);
   assert.match(resa, /if \(COLONNA\) allaSala\("dettagli", card\.dataset\.id\)/);
@@ -104,4 +107,21 @@ test("la colonna «telefono» della sala: Résa., Comm., QR (31/12/2026)", () =>
   assert.ok(resa.indexOf('get("modifica")') > resa.indexOf("const nmReseCache"), "?modifica= apre il modale solo dopo che esiste");
   assert.match(ord, /if \(soloQr\) ordini = ordini\.filter\(\(o\) => o\.qr\);/);
   assert.match(lib, /qr: ordini\.some\(\(o\) => !o\.taken_by_id && !String\(o\.taken_by_name \?\? ""\)\.trim\(\)\)/);
+});
+
+test("il palmare ha «Résa.» dopo Salle, coi modali della Sala (1/1/2027)", () => {
+  const nav = readFileSync("src/components/admin/PalmareNav.astro", "utf8");
+  const iS = nav.indexOf('{ k: "salle"'), iR = nav.indexOf('{ k: "resa"'), iO = nav.indexOf('{ k: "orders"');
+  assert.ok(iS > -1 && iS < iR && iR < iO, "Résa. non sta fra Salle e Commandes");
+  assert.match(nav, /href: "\/admin\/salle\/reservations"/);
+  const pg = readFileSync("src/pages/admin/salle/reservations.astro", "utf8");
+  assert.match(pg, /src="\/admin\/reservations\?colonna=1"/);
+  assert.match(pg, /collegaModaliPrenotazione\(/);
+  assert.match(pg, /apri\("nouvelle=1"\)/);
+  assert.match(pg, /<PalmareNav lang=\{lang\} attiva="resa" \/>/);
+  // Il «+» e' una classe del palmare, la stessa di Asporto.
+  const asp = readFileSync("src/pages/admin/salle/asporto.astro", "utf8");
+  assert.match(asp, /class="pal-nuovo"/);
+  assert.match(pg, /class="pal-nuovo"/);
+  assert.match(readFileSync("src/components/admin/PalmareHead.astro", "utf8"), /\.pal-nuovo \{/);
 });

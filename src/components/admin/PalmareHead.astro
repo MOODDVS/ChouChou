@@ -42,6 +42,20 @@ const nonce = Astro.locals.cspNonce;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
 
+  /* ---------- IL «+» DEL PALMARE (1/1/2027) ----------
+     In basso sopra la navigazione, sotto il pollice: «+ À emporter» in
+     Asporto, «+ Réservation» in Résa. La sfumatura sotto copre la lista che
+     scorre. Prima era solo di Asporto (`.ta-nuovo`). */
+  .pal-sfuma { position: fixed; left: 0; right: 0; bottom: 0; z-index: 18; height: calc(var(--sal-nav-bottom) + var(--sal-nav-h) + 76px); background: linear-gradient(transparent, var(--c-bg) 40%); pointer-events: none; }
+  .pal-nuovo {
+    position: fixed; z-index: 19; left: 50%; transform: translateX(-50%);
+    bottom: calc(var(--sal-nav-bottom) + var(--sal-nav-h) + 14px);
+    height: 52px; padding: 0 1.6rem; border-radius: 999px; display: inline-flex; align-items: center; gap: 0.5rem;
+    background: var(--c-accent); color: var(--c-bg); font-weight: 800; font-size: 1rem; text-decoration: none; white-space: nowrap;
+    border: none; font-family: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .pal-nuovo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; }
+
   /* ---------- IL BOTTONE DEL PALMARE (Enzo, 30/11/2026) ----------
      Una classe sola per i bottoni dentro le schede (riepilogo dell'ordine,
      quanti siete, persone, pagamento…): fondo PIENO a meta' fra la scheda e

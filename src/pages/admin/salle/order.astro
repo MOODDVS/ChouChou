@@ -137,6 +137,8 @@ const ancora = (i: number) => `cat-${i}`;
         padding: max(0.75rem, env(safe-area-inset-top)) 0 0.3rem;
         background: linear-gradient(var(--c-bg) 80%, transparent);
       }
+      /* L'isola del tavolo sta a sinistra, come nella scheda (1/1/2027). */
+      .od-testa > .tb-isola-box { align-self: stretch; padding: 0 1rem; box-sizing: border-box; }
       /* La freccia sta IN BASSO, sotto il pollice, come nella scheda del tavolo. */
       .od-indietro {
         width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;

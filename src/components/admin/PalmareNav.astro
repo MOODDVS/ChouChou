@@ -5,7 +5,7 @@
  */
 import { adminT, type AdminLang } from "../../i18n/admin";
 
-interface Props { lang: AdminLang; attiva: "salle" | "orders" | "asporto" }
+interface Props { lang: AdminLang; attiva: "salle" | "resa" | "orders" | "asporto" }
 const { lang, attiva } = Astro.props;
 const t = adminT(lang);
 
@@ -15,6 +15,10 @@ const t = adminT(lang);
 const VOCI = [
   { k: "salle", label: t("sal.navb.salle"), nome: t("sal.nav.salle"), href: "/admin/salle",
     ico: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>' },
+  // Le prenotazioni di oggi (Enzo, 1/1/2027): come la colonna «Résa.» della
+  // Sala, coi suoi modali. Stessa icona e stessa parola corta.
+  { k: "resa", label: t("nav.s.reservations"), nome: t("nav.reservations"), href: "/admin/salle/reservations",
+    ico: '<rect x="3" y="4" width="18" height="17" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/><polyline points="9 15 11 17 15 13"/>' },
   { k: "orders", label: t("sal.navb.orders"), nome: t("sal.nav.orders"), href: "/admin/salle/orders",
     ico: '<path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/>' },
   // L'asporto (Enzo, 28/11/2026): gli ordini da portare via di oggi e «+».

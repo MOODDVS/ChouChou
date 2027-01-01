@@ -29,6 +29,7 @@ import {
   PAGINE_PALMARE,
   API_PALMARE,
   palmarePuoChiamare,
+  palmareApreLaPagina,
   arrivoDi,
 } from "../src/lib/admin/permessiRegole.ts";
 
@@ -514,6 +515,25 @@ test("il palmare non chiama nessuna API che non sia nella sua lista", () => {
   assert.equal(palmarePuoChiamare(""), false, "fuori da /api/admin e' negato lo stesso");
 });
 
+test("il palmare e le prenotazioni di oggi (1/1/2027): la colonna e i modali, niente di piu'", () => {
+  assert.equal(palmarePuoChiamare("reservations", "GET"), true);
+  assert.equal(palmarePuoChiamare("reservations", "PATCH"), true);
+  assert.equal(palmarePuoChiamare("reservations", "DELETE"), true);
+  assert.equal(palmarePuoChiamare("tables", "PUT"), true);
+  assert.equal(palmarePuoChiamare("service-closures", "GET"), true);
+  assert.equal(palmarePuoChiamare("service-closures", "POST"), false, "chiudere un servizio non e' del palmare");
+  assert.equal(palmarePuoChiamare("zone-closures", "POST"), false);
+  assert.equal(puoChiamareApi("reservations", PALMARE, "POST"), true);
+  assert.equal(puoChiamareApi("settings", PALMARE, "GET"), false);
+  const q = (s) => new URLSearchParams(s);
+  assert.equal(palmareApreLaPagina("reservations", q("colonna=1")), true);
+  assert.equal(palmareApreLaPagina("reservations", q("solo=1&resa=x")), true);
+  assert.equal(palmareApreLaPagina("reservations", q("")), false, "la pagina intera resta chiusa");
+  assert.equal(palmareApreLaPagina("stats", q("colonna=1")), false);
+  const mw = readFileSync("src/middleware.ts", "utf8");
+  assert.match(mw, /ctx\.ruolo === "palmare" && palmareApreLaPagina\(chiave, context\.url\.searchParams\)/);
+});
+
 test("il palmare negato va alla sua sala, gli altri alla home", () => {
   assert.equal(arrivoDi("palmare"), "/admin/salle");
   for (const r of ["super", "admin", "user"]) assert.equal(arrivoDi(r), "/admin");
@@ -531,7 +551,7 @@ test("il ruolo palmare e' conosciuto prima di essere scritto", () => {
   const auth = readFileSync("src/lib/admin/adminAuth.ts", "utf8");
   assert.match(auth, /u\.role === "palmare"\) return true/, "staffAutorizzato rifiuta il palmare");
   // La porta che tiene anche quando il middleware non legge le claims.
-  assert.match(auth, /if \(ePalmare\(user\)\) return palmarePuoChiamare\(chiave\)/, "verificaStaff non ferma il palmare");
+  assert.match(auth, /if \(ePalmare\(user\)\) return palmarePuoChiamare\(chiave, metodo\)/, "verificaStaff non ferma il palmare");
   assert.match(auth, /if \(ePalmare\(user\)\) return null;/, "verificaTokenLocale rende i dati al palmare");
   const users = readFileSync("src/pages/api/admin/users.ts", "utf8");
   assert.match(users, /const RUOLI = \["super", "admin", "user", "palmare"\]/);

@@ -1,0 +1,82 @@
+---
+/**
+ * RÉSA. — le prenotazioni di oggi nel palmare (/admin/salle/reservations,
+ * Enzo 1/1/2027): «deve funzionare come quello nella pagina sala».
+ *
+ * La stessa lista della colonna «Résa.» della Sala del banco: la pagina
+ * Prenotazioni in modo colonna (`/admin/reservations?colonna=1`) in una
+ * cornice sotto la pillola del cameriere. Toccando una card si aprono i
+ * dettagli, con la matita la modifica; «+ Réservation» apre il modale di una
+ * prenotazione nuova — gli stessi modali, sopra questa pagina
+ * (`lib/admin/modaliPrenotazione.ts`). Chiusi, la lista si rilegge.
+ *
+ * ⚠️ Il palmare apre la pagina Prenotazioni SOLO in questi due modi, e
+ * chiama solo le API che servono (`palmareApreLaPagina`,
+ * `API_PALMARE_PRENOTAZIONI` in permessiRegole).
+ */
+import PalmareHead from "../../../components/admin/PalmareHead.astro";
+import PalmareTesta from "../../../components/admin/PalmareTesta.astro";
+import PalmareNav from "../../../components/admin/PalmareNav.astro";
+import { CLIENT } from "../../../config/client";
+import { linguaPalmare } from "../../../lib/admin/linguaPalmare";
+import { adminT } from "../../../i18n/admin";
+import { claimsDaToken } from "../../../lib/admin/adminAuth";
+import { cameriereDellaPillola } from "../../../lib/admin/cameriereCorrente";
+
+export const prerender = false;
+
+const lang = await linguaPalmare(Astro.request);
+const t = adminT(lang);
+const staff = await claimsDaToken(Astro.cookies.get("mdd_at")?.value ?? "");
+const cameriere = await cameriereDellaPillola(staff, CLIENT.nome);
+---
+
+<html lang={lang}>
+  <head>
+    <PalmareHead titolo={t("nav.reservations")} />
+    <style is:global>
+      body { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
+      .pr-lista { flex: 1; min-height: 0; width: 100%; border: 0; display: block; background: var(--c-bg); visibility: hidden; }
+      .pr-lista.is-pronta { visibility: visible; }
+    </style>
+  </head>
+  <body>
+    <PalmareTesta lang={lang} cameriere={cameriere} />
+
+    <iframe class="pr-lista" id="pr-lista" src="/admin/reservations?colonna=1" title={t("nav.reservations")}></iframe>
+
+    <div class="pal-sfuma" aria-hidden="true"></div>
+    <button type="button" class="pal-nuovo" id="pr-nuova">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>{t("res.reservation")}
+    </button>
+    <PalmareNav lang={lang} attiva="resa" />
+
+    <script>
+      import { collegaModaliPrenotazione } from "../../../lib/admin/modaliPrenotazione";
+
+      const lista = document.getElementById("pr-lista") as HTMLIFrameElement | null;
+      /* Nel palmare la lista sta sul fondo della pagina (nella Sala sta sul
+         fondo della colonna) e lascia in fondo il posto al «+» e alla barra.
+         Invisibile finche' non e' pronta: niente lampo della pagina intera. */
+      const prepara = () => {
+        const d = lista?.contentDocument;
+        if (!d?.head || d.getElementById("pr-stile")) return;
+        const st = d.createElement("style");
+        st.id = "pr-stile";
+        st.textContent = "html.rh-colonna, html.rh-colonna body { background: var(--c-bg) !important; }"
+          + " html.rh-colonna main { padding: 0.4rem 1rem calc(var(--sal-nav-h, 50px) + 150px) !important; }";
+        d.head.appendChild(st);
+        lista?.classList.add("is-pronta");
+      };
+      lista?.addEventListener("load", prepara);
+      if (lista?.contentDocument?.readyState === "complete") prepara();
+
+      const apri = collegaModaliPrenotazione({
+        colonna: () => lista?.contentWindow,
+        titolo: document.getElementById("pr-nuova")?.textContent?.trim() ?? "",
+        chiusi: () => { try { lista?.contentWindow?.location.reload(); } catch { /* mai */ } },
+      });
+      document.getElementById("pr-nuova")?.addEventListener("click", () => apri("nouvelle=1"));
+    </script>
+  </body>
+</html>

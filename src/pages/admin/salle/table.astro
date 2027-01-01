@@ -127,6 +127,8 @@ const personeIsola = personeAdesso;
     <PalmareHead titolo={titolo} />
     <style is:global>
       :root { --tb-azioni-h: 110px; }
+      /* Con Walk-in in basso la barra e' piu' alta: la lista lascia il posto. */
+      body.tb-con-walkin { --tb-azioni-h: 180px; }
       body { min-height: 100vh; min-height: 100dvh; }
 
       /* ---------- la testa: un'ISOLA ferma, come la pillola del cameriere
@@ -134,7 +136,7 @@ const personeIsola = personeAdesso;
          fondo, stessa ombra. Dentro: la freccia tonda, il tavolo, la sala. */
       .tb-testa {
         position: sticky; top: 0; z-index: 20;
-        display: flex; justify-content: center;
+        display: flex; justify-content: flex-start;
         padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0.75rem;
         background: linear-gradient(var(--c-bg) 70%, transparent);
       }
@@ -245,7 +247,7 @@ const personeIsola = personeAdesso;
          distacco, la riga come nella lista e i tavoli nella pillola corallo. */
 
       /* ---------- TAVOLO LIBERO: Walk-in e le prenotazioni di oggi (31/12/2026) ---------- */
-      .tb-walkin { justify-content: flex-start; min-height: 64px; }
+      .tb-walkin { justify-content: flex-start; min-height: 56px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
       .tb-walkin[aria-expanded="true"] { border-color: var(--c-accent); }
       .tb-walkin-ico, .tb-walkin-ico svg { width: 26px; height: 26px; color: var(--c-accent); display: inline-flex; flex: none; }
       .tb-walkin .tb-prop-nomi { font-size: 1.05rem; }
@@ -258,10 +260,18 @@ const personeIsola = personeAdesso;
       .tb-resa-box[hidden] { display: none; }
       .tb-lista-righe { list-style: none; margin: 0; padding: 0; }
       .tb-lista-righe li + li { border-top: 1px solid var(--c-line); }
-      .tb-lista-riga { display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 0.8rem 0; border: 0; background: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-      .tb-lista-riga .tb-resa-sx { width: 4.6rem; min-width: 0; }
-      .tb-lista-nome { display: flex; align-items: center; min-width: 0; font-weight: 800; font-size: 1rem; }
-      .tb-lista-testo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .tb-lista-riga { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.6rem 0; border: 0; background: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      /* Leggera (1/1/2027, Enzo: «tutto in grassetto troppo forte»): il nome
+         intero, anche su due righe, prima di tutto. */
+      .tb-lista-riga .tb-resa-sx { width: 3.7rem; min-width: 0; }
+      .tb-lista-riga .tb-resa-ora { font-weight: 600; font-size: 0.9rem; }
+      .tb-lista-riga .tb-pers { font-size: 0.8rem; font-weight: 600; }
+      .tb-lista-riga .tb-pers svg { width: 13px; height: 13px; }
+      .tb-lista-riga .tb-pill { height: 28px; min-width: 40px; padding: 0 0.55rem; font-size: 0.8rem; font-weight: 700; }
+      .tb-lista-riga .tb-prop-posti { font-size: 0.78rem; }
+      .tb-lista-riga .tb-prop-tag { font-size: 0.62rem; white-space: nowrap; }
+      .tb-lista-nome { display: flex; align-items: center; min-width: 0; font-weight: 600; font-size: 0.92rem; }
+      .tb-lista-testo { white-space: normal; overflow-wrap: anywhere; }
       .tb-resa-sx { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 52px; flex: none; }
       .tb-resa-ora { font-weight: 800; font-variant-numeric: tabular-nums; }
       .tb-resa-chi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -527,7 +537,7 @@ const personeIsola = personeAdesso;
       .tb-errore:empty { display: none; }
     </style>
   </head>
-  <body>
+  <body class:list={[libero && datiInst && "tb-con-walkin"]}>
     <header class="tb-testa">
       {/* L'isola e' la stessa dell'ordine: `components/admin/IsolaTavolo`. */}
       <IsolaTavolo scheda={s} lang={lang} cliccabile={cliccabile}>
@@ -742,13 +752,6 @@ const personeIsola = personeAdesso;
                   <p class="tb-sotto">{t("sal.tb.freeHint")}</p>
                 </section>
               )}
-              {datiInst && (
-                <button type="button" class="tb-prop tb-walkin" id="tb-walkin" aria-expanded="false" aria-controls="tb-inst">
-                  <span class="tb-walkin-ico" set:html={ICONA_WALKIN} />
-                  <span class="tb-resa-chi"><span class="tb-prop-nomi">{t("sal.sr.walkin")}</span><span class="tb-prop-posti">{t("sal.sr.walkinHint")}</span></span>
-                  <svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
-                </button>
-              )}
               {/* Prima la prossima prenotazione di QUESTO tavolo (se c'e'), poi
                   tutte quelle di oggi (31/12/2026, Enzo). */}
               {datiInst && s.prossima && (
@@ -833,12 +836,21 @@ const personeIsola = personeAdesso;
             </a>
           );
           if (libero && datiInst) {
+            // Walk-in galleggia sopra la freccia e «Installer» (1/1/2027, Enzo):
+            // sotto il pollice, come le altre azioni.
             return (
-              <div class="tb-riga">
-                {freccia}
-                <button type="button" class="tb-btn is-primo" id="tb-installa" disabled>{t("sal.seat.btn")}</button>
-                <button type="button" class="tb-btn is-primo" id="tb-installa-resa" hidden disabled>{t("sal.seat.btn")}</button>
-              </div>
+              <Fragment>
+                <button type="button" class="tb-prop tb-walkin" id="tb-walkin" aria-expanded="false" aria-controls="tb-inst">
+                  <span class="tb-walkin-ico" set:html={ICONA_WALKIN} />
+                  <span class="tb-resa-chi"><span class="tb-prop-nomi">{t("sal.sr.walkin")}</span><span class="tb-prop-posti">{t("sal.sr.walkinHint")}</span></span>
+                  <svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+                </button>
+                <div class="tb-riga">
+                  {freccia}
+                  <button type="button" class="tb-btn is-primo" id="tb-installa" disabled>{t("sal.seat.btn")}</button>
+                  <button type="button" class="tb-btn is-primo" id="tb-installa-resa" hidden disabled>{t("sal.seat.btn")}</button>
+                </div>
+              </Fragment>
             );
           }
           if (conto?.stato === "pending") {
