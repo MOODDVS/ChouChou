@@ -18,7 +18,6 @@ const leggi = (f) => readFileSync(f, "utf8");
 const DA_CONVERTIRE = {
   "src/pages/admin/agenda.astro": 1,
   "src/pages/admin/assets.astro": 1,
-  "src/pages/admin/clients.astro": 2,
   "src/pages/admin/index.astro": 3,
   "src/pages/admin/marketing.astro": 11,
   "src/pages/admin/menu.astro": 6,
@@ -116,6 +115,35 @@ test("i cinque modali degli ordini: componente + funzione, e una visibilita' sol
   const pag = leggi("src/pages/admin/orders.astro");
   assert.match(pag, /<ModaliOrdine lang=\{lang\}/);
   assert.match(pag, /quandoOrdiniCambiano\(/);
+});
+
+test("i due modali di un cliente: componente + funzione, e si aprono ovunque", () => {
+  const coppie = [
+    ["ModaleSchedaCliente", "ca-overlay", "scheda", ["apriSchedaCliente"]],
+    ["ModaleCliente", "cl-overlay", "modifica", ["apriNuovoCliente", "modificaCliente"]],
+  ];
+  const tutti = leggi("src/components/admin/modali/ModaliCliente.astro");
+  for (const [comp, id, modulo, funzioni] of coppie) {
+    const markup = leggi(`src/components/admin/modali/${comp}.astro`);
+    const codice = leggi(`src/lib/admin/clienti/${modulo}.ts`);
+    assert.match(markup, new RegExp(`<Modal lang=\\{lang\\} id="${id}"`), comp);
+    assert.match(markup, /styles\/clienti\.css/, `${comp} porta con se' il suo CSS`);
+    assert.match(tutti, new RegExp(`<${comp} lang=\\{lang\\} />`));
+    assert.match(codice, new RegExp(`getElementById\\("${id}"\\)`));
+    assert.match(codice, /collegaChiusura\(/, modulo);
+    assert.match(codice, /mostraModale\(/, modulo);
+    for (const f of funzioni) assert.match(codice, new RegExp(`export (async )?function ${f}\\(`));
+    for (const [, c] of codice.matchAll(/getElementById\("((?:ca|cl)-[\w-]+)"\)/g)) {
+      assert.ok(markup.includes(`id="${c}"`) || markup.includes(`titleId="${c}"`), `${modulo}.ts cerca #${c}, che ${comp} non ha`);
+    }
+    assert.doesNotMatch(codice, /style\.display/, modulo);
+    assert.doesNotMatch(markup, /display:\s*none/, comp);
+  }
+  // «Libreria» apre ImagePicker: senza, il bottone non farebbe niente.
+  assert.match(tutti, /\{libreria && <ImagePicker \/>\}/);
+  const pag = leggi("src/pages/admin/clients.astro");
+  assert.match(pag, /<ModaliCliente lang=\{lang\}/);
+  assert.match(pag, /quandoClientiCambiano\(/);
 });
 
 test("la lista si accorge di OGNI modifica, non solo di alcuni campi", () => {

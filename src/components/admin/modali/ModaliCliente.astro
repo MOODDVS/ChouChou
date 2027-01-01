@@ -1,0 +1,23 @@
+---
+/**
+ * TUTTI I MODALI DI UN CLIENTE, in un tag solo (1/1/2027, roadmap M12): la
+ * scheda con lo storico, e nuovo / modifica.
+ *
+ * Una pagina che li vuole mette questo tag in fondo al `<body>` e chiama le
+ * funzioni di `lib/admin/clienti/modali.ts`. Nient'altro.
+ *
+ * `libreria={false}` nelle pagine che hanno gia' il loro `<ImagePicker />`:
+ * due copie avrebbero gli stessi id.
+ */
+import ImagePicker from "../ImagePicker.astro";
+import ModaleCliente from "./ModaleCliente.astro";
+import ModaleSchedaCliente from "./ModaleSchedaCliente.astro";
+import type { AdminLang } from "../../../i18n/admin";
+
+interface Props { lang?: AdminLang; libreria?: boolean }
+const { lang, libreria = true } = Astro.props;
+---
+
+<ModaleSchedaCliente lang={lang} />
+<ModaleCliente lang={lang} />
+{libreria && <ImagePicker />}
