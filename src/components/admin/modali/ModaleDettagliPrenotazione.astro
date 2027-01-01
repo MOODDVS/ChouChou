@@ -1,0 +1,55 @@
+---
+/**
+ * IL MODALE «PRENOTAZIONE» — i dettagli. Lo apre `apriPrenotazione()`
+ * (`lib/admin/resa/dettagli.ts`); non sa su quale pagina si trova.
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/resa.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="dt-overlay" title={t("res.reservation")} titleId="dt-title" width="560px">
+  <div class="dt-contacts" id="dt-contacts"></div>
+  <div class="dt-timer" id="dt-timer">
+    <div class="dt-headline">
+      <span class="dt-meta" id="dt-meta"></span>
+      <span id="dt-tstatus"></span>
+    </div>
+    <div class="dt-opts" id="dt-opts"></div>
+    <div class="dt-tblock" id="dt-tblock" hidden>
+      <span class="f-label" id="dt-tlab">{t("res.seatedSince")}</span>
+      <div class="dt-clock" id="dt-clock">—</div>
+      <div class="dt-track" id="dt-track"><span class="dt-fill" id="dt-fill"></span></div>
+      <div class="dt-fin" id="dt-fin"></div>
+      <div class="dt-extend" id="dt-extend">
+        <span class="f-label">{t("res.extend")}</span>
+        <div class="dt-extend-btns" id="dt-ext-btns">
+          <button type="button" class="dt-ext" data-ext="15">+15 min</button>
+          <button type="button" class="dt-ext" data-ext="30">+30 min</button>
+          <button type="button" class="dt-ext" data-ext="45">+45 min</button>
+        </div>
+        <div class="dt-ext-confirm" id="dt-ext-confirm" hidden>
+          <p class="dt-ext-warn" id="dt-ext-warn"></p>
+          <div class="dt-ext-confirm-btns">
+            <button type="button" class="dt-ext-no" id="dt-ext-cancel">{t("common.cancel")}</button>
+            <button type="button" class="dt-ext-yes" id="dt-ext-go">{t("res.extConfirmGo")}</button>
+          </div>
+        </div>
+      </div>
+      <div class="dt-spend" id="dt-spend" hidden>
+        <span class="f-label">{t("res.bill")}</span>
+        <div class="dt-spend-row">
+          <input type="text" class="nm-in" id="dt-spend-in" inputmode="decimal" autocomplete="off" placeholder="0,00 €" />
+          <button type="button" class="dt-spend-save" id="dt-spend-save">{t("common.save")}</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="dt-note" id="dt-note"></div>
+  <div class="dt-stats" id="dt-stats"></div>
+</Modal>

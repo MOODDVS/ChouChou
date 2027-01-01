@@ -78,7 +78,9 @@ test("la sessione del QR sul tavolo porta il tavolo, il volantino QR il sito", (
   assert.equal(iconaDiResa({ source: "qr", phone: "+32 470 00 00 00" }), "web");
   assert.equal(iconaDiResa({ source: "web", phone: "" }), "web");
   assert.equal(iconaDiResa({ source: "walkin", phone: "" }), "walkin");
-  const pag = readFileSync(new URL("../src/pages/admin/reservations.astro", import.meta.url), "utf8");
-  assert.match(pag, /\btavolo: '<svg/, "manca il disegno del tavolo in ICO_SRC");
+  const leggi = (f) => readFileSync(new URL("../src/" + f, import.meta.url), "utf8");
+  // Le icone stanno in un file solo, per la lista e per i modali (1/1/2027).
+  const pag = leggi("pages/admin/reservations.astro") + leggi("lib/admin/resa/dettagli.ts");
+  assert.match(leggi("lib/admin/resa/icone.ts"), /\btavolo: '<svg/, "manca il disegno del tavolo in ICO_SRC");
   assert.doesNotMatch(pag, /ICO_SRC\[iconaDiSorgente\(/, "una riga sceglie ancora l'icona dalla sola sorgente");
 });

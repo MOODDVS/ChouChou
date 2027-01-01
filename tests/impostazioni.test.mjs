@@ -336,7 +336,6 @@ const CALENDARIO_COPIATO = [
   "src/pages/admin/index.astro",
   "src/pages/admin/menu.astro",
   "src/pages/admin/orders.astro",
-  "src/pages/admin/reservations.astro",
   "src/pages/admin/settings.astro",
   "src/components/admin/SpecialDaysForm.astro",
 ];

@@ -527,7 +527,7 @@ test("il palmare e le prenotazioni di oggi (1/1/2027): la colonna e i modali, ni
   assert.equal(puoChiamareApi("settings", PALMARE, "GET"), false);
   const q = (s) => new URLSearchParams(s);
   assert.equal(palmareApreLaPagina("reservations", q("colonna=1")), true);
-  assert.equal(palmareApreLaPagina("reservations", q("solo=1&resa=x")), true);
+  assert.equal(palmareApreLaPagina("reservations", q("solo=1&resa=x")), false, "i modali non sono piu' una pagina (1/1/2027)");
   assert.equal(palmareApreLaPagina("reservations", q("")), false, "la pagina intera resta chiusa");
   assert.equal(palmareApreLaPagina("stats", q("colonna=1")), false);
   const mw = readFileSync("src/middleware.ts", "utf8");

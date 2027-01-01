@@ -1,0 +1,30 @@
+---
+/**
+ * IL MODALE NO-SHOW — storico del cliente, notifica e blocco facoltativi. Lo
+ * apre `apriNoShow()` (`lib/admin/resa/noShow.ts`).
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/resa.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="ns-overlay" title={t("res.nsTitle")} width="440px">
+  <p class="ns-name" id="ns-name"></p>
+  <div class="ns-hist">
+    <span id="ns-hist-lab"></span>
+    <span class="ns-count" id="ns-count"></span>
+  </div>
+  <label class="ns-blocca">
+    <span>{t("res.nsBlock")}</span>
+    <span class="switch"><input type="checkbox" id="ns-block" /><span class="track"></span></span>
+  </label>
+  <Fragment slot="foot">
+    <button type="button" class="md-btn" id="ns-silent">{t("res.nsSilent")}</button>
+    <button type="button" class="md-btn md-btn-primary" id="ns-notify">{t("res.nsNotify")}</button>
+  </Fragment>
+</Modal>

@@ -57,29 +57,19 @@ test("il riepilogo ha una larghezza sola e si entra su «Toutes» (31/12/2026)",
 
 test("il «+» della sala: prenotazione o asporto (31/12/2026)", () => {
   const sala = readFileSync("src/pages/admin/sala.astro", "utf8");
-  const resa = readFileSync("src/pages/admin/reservations.astro", "utf8");
   assert.match(sala, /class="fab-pill sa-piu"/, "il bottone e' il .fab-pill di tutte le pagine");
   assert.match(sala, /class="st-menu sa-piu-menu"/, "il menu e' lo .st-menu condiviso");
   assert.match(sala, /data-piu="resa"[\s\S]*?\{t\("res\.reservation"\)\}/);
   assert.match(sala, /data-piu="asporto"[\s\S]*?\{t\("sal\.nav\.takeaway"\)\}/);
-  assert.match(readFileSync("src/lib/admin/modaliPrenotazione.ts", "utf8"), /cornice\.src = `\/admin\/reservations\?solo=1&\$\{richiesta\}`/, "il modale si apre sopra la pagina");
-  assert.match(sala, /apriSolo\("nouvelle=1"\)/);
-  const modali = readFileSync("src/lib/admin/modaliPrenotazione.ts", "utf8");
-  assert.match(modali, /m\?\.tipo === "rh-resa-solo" && e\.source === cornice\?\.contentWindow/);
-  assert.match(sala, /collegaModaliPrenotazione\(\{\s*colonna: \(\) => colResa\?\.contentWindow/);
-  assert.match(resa, /window\.parent\.postMessage\(\{ tipo: "rh-resa-solo", salvata: soloSalvata \}, location\.origin\)/);
-  assert.match(resa, /gusci\.forEach\(\(g\) => oss\.observe\(g, \{ attributes: true, attributeFilter: \["hidden"\] \}\)\)/, "si chiude quando l'ultimo modale si chiude");
-  assert.match(resa, /html\.rh-solo #app/);
+  assert.match(sala, /<ModaliPrenotazione lang=\{lang\} \/>/, "il modale e' un componente della pagina, non una cornice");
+  assert.match(sala, /void apriNuovaPrenotazione\(\)/);
+  assert.match(sala, /quandoPrenotazioniCambiano\(\(\) => \{ rileggiColonna\(\); rileggiMappa\(\); \}\)/);
   const mw = readFileSync("src/middleware.ts", "utf8");
   assert.match(mw, /\|\| path === "\/admin\/reservations";/, "la pagina Prenotazioni si mette in cornice dallo stesso sito");
   const nav = readFileSync("src/components/admin/AdminNav.astro", "utf8");
   assert.equal((nav.match(/if \(window\.self !== window\.top\) return;/g) ?? []).length, 2, "in cornice niente notifiche doppie");
   assert.match(sala, /scheda\.src = "\/admin\/salle\/order\?asporto=1"/);
   assert.match(sala, /=== "\/admin\/salle\/asporto"\) \{ chiudi\(\); return; \}/, "l'asporto finito richiude il riepilogo");
-  // In fondo allo script, dove il modale esiste gia' tutto (nmReseCache).
-  const iNuova = resa.indexOf('get("nouvelle") === "1"');
-  assert.ok(iNuova > resa.indexOf("const nmReseCache"), "?nouvelle=1 apre il modale solo dopo che esiste");
-  assert.match(resa.slice(iNuova, iNuova + 400), /apriModale\(\);/);
 });
 
 test("la colonna «telefono» della sala: Résa., Comm., QR (31/12/2026)", () => {
@@ -94,17 +84,15 @@ test("la colonna «telefono» della sala: Résa., Comm., QR (31/12/2026)", () =>
   assert.match(sala, /\{t\("sal\.navb\.takeaway"\)\}<span class="n" data-conta="asporto">/);
   assert.match(sala, /\{t\("nav\.s\.reservations"\)\}/, "le parole corte dell'isola");
   assert.match(sala, /\{t\("nav\.s\.orders"\)\}/);
-  const modali = readFileSync("src/lib/admin/modaliPrenotazione.ts", "utf8");
-  assert.match(modali, /m\?\.tipo === "rh-colonna" && e\.source === opz\.colonna\(\)/);
-  assert.match(modali, /apri\(`resa=\$\{encodeURIComponent/);
-  assert.match(modali, /apri\(`modifica=\$\{encodeURIComponent/);
+  const ponte = readFileSync("src/lib/admin/resa/colonna.ts", "utf8");
+  assert.match(ponte, /e\.origin !== location\.origin \|\| e\.source !== opz\.colonna\(\)/, "si ascolta solo la lista, dallo stesso sito");
+  assert.match(sala, /collegaColonna\(\{ colonna: \(\) => colResa\?\.contentWindow/);
   assert.doesNotMatch(sala, /class="sa-arr"/, "la vecchia lista «Arriving» non c'e' piu'");
   assert.match(resa, /colonna && "rh-colonna"/);
-  assert.match(resa, /if \(COLONNA\) allaSala\("dettagli", card\.dataset\.id\)/);
-  assert.match(resa, /if \(COLONNA\) \{ allaSala\("modifica", id\); return; \}/);
+  assert.match(resa, /if \(COLONNA\) chiediAllaPagina\(quale, r\);/, "dalla colonna i modali si aprono sopra la pagina di fuori");
+  for (const a of ["dettagli", "modifica", "elimina", "noshow"]) assert.match(resa, new RegExp(`apri\\("${a}", `), a);
   assert.match(resa, /data-act="contatto"/);
   assert.match(resa, /import "\.\.\/\.\.\/styles\/tooltip\.css";/);
-  assert.ok(resa.indexOf('get("modifica")') > resa.indexOf("const nmReseCache"), "?modifica= apre il modale solo dopo che esiste");
   assert.match(ord, /if \(soloQr\) ordini = ordini\.filter\(\(o\) => o\.qr\);/);
   assert.match(lib, /qr: ordini\.some\(\(o\) => !o\.taken_by_id && !String\(o\.taken_by_name \?\? ""\)\.trim\(\)\)/);
 });
@@ -115,9 +103,10 @@ test("il palmare ha «Résa.» dopo Salle, coi modali della Sala (1/1/2027)", ()
   assert.ok(iS > -1 && iS < iR && iR < iO, "Résa. non sta fra Salle e Commandes");
   assert.match(nav, /href: "\/admin\/salle\/reservations"/);
   const pg = readFileSync("src/pages/admin/salle/reservations.astro", "utf8");
-  assert.match(pg, /src="\/admin\/reservations\?colonna=1"/);
-  assert.match(pg, /collegaModaliPrenotazione\(/);
-  assert.match(pg, /apri\("nouvelle=1"\)/);
+  assert.match(pg, /src="\/admin\/reservations\?colonna=1&palmare=1"/);
+  assert.match(pg, /collegaColonna\(/);
+  assert.match(pg, /void apriNuovaPrenotazione\(\)/);
+  assert.match(pg, /<ModaliPrenotazione lang=\{lang\} \/>/);
   assert.match(pg, /<PalmareNav lang=\{lang\} attiva="resa" \/>/);
   // Il «+» e' una classe del palmare, la stessa di Asporto.
   const asp = readFileSync("src/pages/admin/salle/asporto.astro", "utf8");
@@ -145,9 +134,6 @@ test("la Sala non ricarica le cornici: le rilegge sul posto, niente lampi (1/1/2
 });
 
 test("niente lampi bianchi: le cornici si mostrano solo quando hanno qualcosa da mostrare (1/1/2027)", () => {
-  const modali = readFileSync("src/lib/admin/modaliPrenotazione.ts", "utf8");
-  assert.match(modali, /background:transparent;visibility:hidden"/, "la cornice del modale nasce visibile: Safari la dipinge di bianco");
-  assert.match(modali, /querySelector\("\.md-overlay:not\(\[hidden\]\)"\)/);
   const sala = readFileSync("src/pages/admin/sala.astro", "utf8");
   assert.match(sala, /contentWindow\?\.addEventListener\("pagehide", nascondiScheda\)/, "la scheda che cambia pagina da sola non si nasconde");
 });

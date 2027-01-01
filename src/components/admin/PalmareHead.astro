@@ -10,9 +10,12 @@
  */
 import AdminHead from "./AdminHead.astro";
 import { CLIENT } from "../../config/client";
+import { linguaPalmare } from "../../lib/admin/linguaPalmare";
 
 interface Props { titolo: string }
 const { titolo } = Astro.props;
+// Gli script della pagina parlano la lingua del cameriere, come il markup.
+const lang = await linguaPalmare(Astro.request);
 // La CSP dell'admin esegue solo gli script col nonce della richiesta
 // (middleware.ts): anche quello dello zoom qui sotto deve portarlo.
 const nonce = Astro.locals.cspNonce;
@@ -134,4 +137,4 @@ const banco = Astro.url.searchParams.get("banco") === "1";
     document.addEventListener("touchmove", function (e) { if (e.touches && e.touches.length > 1) e.preventDefault(); }, { passive: false });
   })();
 </script>
-<AdminHead />
+<AdminHead lang={lang} />

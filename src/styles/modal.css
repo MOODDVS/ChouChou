@@ -22,6 +22,9 @@
    pagina deve deviare lo fa col suo <style> scoped, che vince.
    ============================================================ */
 .md-overlay { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; padding: 1.5rem; }
+/* Il fuoco arriva qui all'apertura (`mostraModale`): serve a Esc e a chi usa
+   la tastiera, non e' un campo da bordare. */
+.md-box:focus { outline: none; }
 .md-back { position: absolute; inset: 0; background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px); }
 
 .md-box {

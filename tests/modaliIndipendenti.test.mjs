@@ -1,0 +1,92 @@
+/**
+ * I MODALI SONO ELEMENTI INDIPENDENTI (Enzo, 1/1/2027, roadmap M12):
+ * «da ora in poi i modali saranno elementi indipendenti sempre».
+ *
+ * Un modale e' un componente col guscio piu' una funzione che lo apre
+ * (`lib/admin/modale.ts` spiega la regola). Scritto dentro una pagina, lo
+ * puo' aprire solo quella: la seconda che lo vuole deve metterla in una
+ * cornice, com'e' successo alla Sala con «Nouvelle réservation».
+ */
+import assert from "node:assert/strict";
+import { test } from "vitest";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+
+const leggi = (f) => readFileSync(f, "utf8");
+
+/** Modali ancora scritti DENTRO una pagina. Qui si toglie, non si aggiunge. */
+const DA_CONVERTIRE = {
+  "src/pages/admin/agenda.astro": 1,
+  "src/pages/admin/assets.astro": 1,
+  "src/pages/admin/clients.astro": 2,
+  "src/pages/admin/index.astro": 3,
+  "src/pages/admin/marketing.astro": 11,
+  "src/pages/admin/menu.astro": 6,
+  "src/pages/admin/orders.astro": 4,
+  "src/pages/admin/print.astro": 1,
+  "src/pages/admin/reservations.astro": 2, // servizi e sezioni del giorno
+  "src/pages/admin/settings.astro": 5,
+  "src/pages/admin/super.astro": 11,
+};
+
+function pagine(dir = "src/pages/admin", out = []) {
+  for (const n of readdirSync(dir)) {
+    const p = join(dir, n);
+    if (statSync(p).isDirectory()) pagine(p, out);
+    else if (p.endsWith(".astro")) out.push(p);
+  }
+  return out;
+}
+
+test("nessun modale nuovo dentro una pagina", () => {
+  const trovati = {};
+  for (const f of pagine()) {
+    const n = (leggi(f).match(/<Modal[\s>]/g) ?? []).length;
+    if (n) trovati[f] = n;
+  }
+  assert.deepEqual(trovati, DA_CONVERTIRE,
+    "i modali dentro le pagine sono cambiati. In PIU': il modale va in components/admin/modali, con la sua funzione in lib/admin. In MENO: aggiornare l'elenco.");
+});
+
+test("i quattro modali delle prenotazioni: componente + funzione, e nessuna pagina in mezzo", () => {
+  const coppie = [
+    ["ModalePrenotazione", "m-overlay", "modifica", ["apriNuovaPrenotazione", "modificaPrenotazione"]],
+    ["ModaleDettagliPrenotazione", "dt-overlay", "dettagli", ["apriPrenotazione"]],
+    ["ModaleEliminaPrenotazione", "rm-overlay", "elimina", ["apriEliminaPrenotazione"]],
+    ["ModaleNoShow", "ns-overlay", "noShow", ["apriNoShow"]],
+  ];
+  const tutti = leggi("src/components/admin/modali/ModaliPrenotazione.astro");
+  for (const [comp, id, modulo, funzioni] of coppie) {
+    const markup = leggi(`src/components/admin/modali/${comp}.astro`);
+    const codice = leggi(`src/lib/admin/resa/${modulo}.ts`);
+    assert.match(markup, new RegExp(`<Modal lang=\\{lang\\} id="${id}"`), comp);
+    assert.match(markup, /styles\/resa\.css/, `${comp} porta con se' il suo CSS`);
+    assert.match(tutti, new RegExp(`<${comp} lang=\\{lang\\} />`));
+    assert.match(codice, new RegExp(`getElementById\\("${id}"\\)`));
+    assert.match(codice, /collegaChiusura\(/, `${modulo} si chiude come tutti gli altri`);
+    assert.match(codice, /mostraModale\(/, `${modulo} si apre come tutti gli altri (col fuoco: dalla Sala, senza, Esc non arriva)`);
+    for (const f of funzioni) assert.match(codice, new RegExp(`export (async )?function ${f}\\(`));
+    // Ogni id che il modulo cerca esiste nel suo componente (o lo crea lui).
+    const cercati = new Set([...codice.matchAll(/(?:getElementById|campo)\("([\w-]+)"\)/g)].map((m) => m[1]));
+    for (const c of cercati) {
+      assert.ok(markup.includes(`id="${c}"`) || markup.includes(`titleId="${c}"`) || codice.includes(`id="${c}"`), `${modulo}.ts cerca #${c}, che ${comp} non ha`);
+    }
+    // Una visibilita' sola: `hidden`. Mescolata con style.display, la conferma
+    // del prolungamento non compariva piu' dopo la prima apertura.
+    if (modulo !== "modifica") assert.doesNotMatch(codice, /style\.display/, modulo);
+  }
+});
+
+test("chi usa i modali delle prenotazioni li mette e si iscrive ai cambiamenti", () => {
+  for (const f of ["src/pages/admin/reservations.astro", "src/pages/admin/sala.astro", "src/pages/admin/salle/reservations.astro"]) {
+    const t = leggi(f);
+    assert.match(t, /<ModaliPrenotazione lang=\{lang\} \/>/, f);
+    assert.match(t, /quandoPrenotazioniCambiano\(/, f);
+    assert.doesNotMatch(t, /solo=1/, `${f} apre ancora un modale in una cornice`);
+  }
+});
+
+test("la lista si accorge di OGNI modifica, non solo di alcuni campi", () => {
+  const t = leggi("src/pages/admin/reservations.astro");
+  assert.match(t, /JSON\.stringify\(\[j\.reservations, /);
+});

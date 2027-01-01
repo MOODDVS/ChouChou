@@ -86,11 +86,11 @@ export function palmarePuoChiamare(chiave: string, metodo = "GET"): boolean {
 
 /**
  * La pagina Prenotazioni per il palmare: SOLO in modo colonna (la lista di
- * oggi, `?colonna=1`) o «solo modale» (`?solo=1`). La pagina intera (altri
- * giorni, settimana, mese) resta chiusa.
+ * oggi, `?colonna=1`). La pagina intera (altri giorni, settimana, mese) resta
+ * chiusa.
  */
 export function palmareApreLaPagina(chiave: string, parametri: URLSearchParams): boolean {
-  return chiave === "reservations" && (parametri.get("colonna") === "1" || parametri.get("solo") === "1");
+  return chiave === "reservations" && parametri.get("colonna") === "1";
 }
 
 /**
