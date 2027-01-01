@@ -128,7 +128,7 @@ const dettagli = JSON.stringify(Object.fromEntries(ordini.map((o) => [o.id, {
 
     <main class="ta" id="ta-lista">
       {creato && <p class="ta-ok" role="status">{t("sal.ta.created")}</p>}
-      <p class="ta-tit"><span>{t("sal.ta.title")}</span><span>{aperti}</span></p>
+      <p class="ta-tit"><span>{t("sal.ta.title")}</span><span id="ta-conta">{aperti}</span></p>
       {ordini.map((o) => (
         <button type="button" class:list={["ta-card", { "is-ritirato": o.stato.fase === "ritirato" }]} data-id={o.id}>
           <span class="ta-sx">

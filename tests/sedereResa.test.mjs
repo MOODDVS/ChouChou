@@ -44,8 +44,12 @@ test("la scheda, l'API e le parole sono collegate", () => {
   assert.match(pagina, /id="tb-rese"/);
   assert.match(pagina, /\{!datiInst && \(\s*<section class="tb-card">\s*<span class="tb-stato is-libero">/, "«Libre» resta solo senza i dati della sala");
   assert.match(pagina, /azione: "prenotazione", reservation: resa\.id, tables: scelta\.ids/);
-  assert.match(pagina, /class="tb-titolo tb-tit-linea">\{t\("sal\.sr\.next"\)\}/);
-  assert.match(pagina, /<span class="tb-pill is-corallo">\{s\.prossimaTavoli \|\| s\.tavolo\.name\}<\/span>/);
+  const pross = readFileSync("src/components/admin/ProssimaTavolo.astro", "utf8");
+  assert.match(pross, /class="tb-titolo pt-linea">\{t\("sal\.sr\.next"\)\}/);
+  assert.match(pross, /<span class="tb-pill is-corallo">\{tavoli\}<\/span>/);
+  assert.ok(pagina.indexOf("{datiInst && s.prossima && (") < pagina.indexOf('id="tb-rese"'), "sul tavolo libero la prossima prenotazione sta sopra la lista");
+  assert.match(pagina, /\{s\.prossima && !\(libero && datiInst\) && \(/, "e non si ripete in fondo");
+  assert.match(pagina, /<ul class="tb-lista-righe">/, "una lista, non card dentro la card");
   assert.match(api, /body\.azione === "prenotazione"[\s\S]*?siediPrenotazione\(ambito, body\.reservation, body\.tables\)/);
   assert.match(lib, /\.eq\("id", resaId\)\.in\("status", \["pending", "confirmed"\]\)/, "si siede solo una prenotazione ancora da sedere");
   for (const l of ADMIN_LANG_CODES) {

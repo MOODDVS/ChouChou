@@ -1,0 +1,29 @@
+---
+/**
+ * LA PROSSIMA PRENOTAZIONE DI UN TAVOLO (31/12/2026) — nella scheda del tavolo
+ * del palmare: titolo, linea di distacco, la riga come nella lista delle
+ * prenotazioni e i tavoli nella pillola corallo. Sul tavolo libero sta sopra
+ * la lista di oggi, su quello occupato in fondo.
+ */
+import { adminT, type AdminLang } from "../../i18n/admin";
+import { ICONA_PERSONE } from "../../lib/iconeSala";
+import type { PrenotazioneDelGiorno } from "../../lib/admin/schedaTavoloRegole";
+
+interface Props { prossima: PrenotazioneDelGiorno; tavoli: string; lang: AdminLang }
+const { prossima, tavoli, lang } = Astro.props;
+const t = adminT(lang);
+---
+
+<section class="tb-card">
+  <p class="tb-titolo pt-linea">{t("sal.sr.next")}</p>
+  <div class="tb-riga pt-riga">
+    <span class="tb-resa-ora">{prossima.heure}</span>
+    <span class="tb-resa-chi"><span class="tb-prop-nomi">{prossima.nome || "—"}{prossima.persone > 0 && <span class="tb-pers"><span set:html={ICONA_PERSONE} />{prossima.persone}</span>}</span></span>
+    <span class="tb-pill is-corallo">{tavoli}</span>
+  </div>
+</section>
+
+<style>
+  .pt-linea { padding-bottom: 0.7rem; border-bottom: 1px solid var(--c-line); }
+  .pt-riga { align-items: center; gap: 0.8rem; }
+</style>

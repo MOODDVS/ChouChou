@@ -45,7 +45,7 @@ const VOCI = [
   /* L'altezza della pillola di navigazione: da qui le pagine sanno quanto
      spazio lasciare in fondo. */
   :root {
-    --sal-nav-h: 58px;
+    --sal-nav-h: 50px; /* 58 → 50 (1/1/2027, Enzo: icone e parole piu' piccole) */
     /* Distanza dal fondo dello schermo (31/10/2026, piu' in basso): dentro
        la zona sicura dell'iPhone, 8px piu' giu' del suo inizio — la barretta
        di Home sta tutta in fondo. Senza zona sicura (computer, Android),
@@ -79,13 +79,13 @@ const VOCI = [
         display: flex; flex: 0 1 auto; flex-direction: column; align-items: center; gap: 0.18rem;
         /* Cinque voci dal 28/11/2026 (l'asporto): piu' strette, e si stringono
            ancora se serve, cosi' la pillola sta in un telefono da 360px. */
-        min-width: 50px; padding: 0.42rem 0.42rem; border-radius: 999px; border: none;
+        min-width: 44px; padding: 0.36rem 0.4rem; border-radius: 999px; border: none;
         background: transparent; color: var(--c-nmuted, var(--c-hmuted, var(--c-muted)));
         font-family: var(--font-body, system-ui, sans-serif);
-        font-size: 0.56rem; letter-spacing: 0.03em; text-transform: uppercase;
+        font-size: 0.5rem; letter-spacing: 0.03em; text-transform: uppercase;
         cursor: pointer; transition: background 0.2s, color 0.2s;
       }
-      .sal-voce svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .sal-voce svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
       .sal-voce[aria-current="page"] {
         background: var(--c-nactive, var(--c-hactive, var(--c-accent)));
         color: var(--c-nactive-text, var(--c-hactive-text, var(--c-bg)));

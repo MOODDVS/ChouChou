@@ -1,0 +1,90 @@
+---
+/**
+ * IL MODALE «CHOISIR L'ÉCRAN» (31/12/2026, Enzo) — dal bottone nell'header
+ * (`#sc-btn`). Tre schermate: Admin, Salle (la sala del banco), Terminal
+ * (la sala del palmare); quella in uso ha il bordo corallo. In fondo
+ * l'interruttore del tutto-schermo (era il bottone dell'header). Le regole:
+ * `lib/admin/schermiRegole.ts`; chi lo vede lo decide l'header.
+ */
+import Modal from "./Modal.astro";
+import { adminLang } from "../../lib/admin/adminLang";
+import { adminT } from "../../i18n/admin";
+import { SCHERMI, schermoDi } from "../../lib/admin/schermiRegole";
+
+const t = adminT(await adminLang());
+const qui = schermoDi(Astro.url.pathname);
+const ICONE: Record<string, string> = {
+  admin: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="3" width="20" height="13" rx="2" /><path d="M8 21h8M12 16v5" /></svg>',
+  sala: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="2" width="18" height="20" rx="2.5" /><path d="M11 18h2" /></svg>',
+  palmare: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5" /><path d="M11 18h2" /></svg>',
+};
+---
+
+<Modal id="sc-overlay" title={t("sc.title")} width="640px">
+  <div class="sc-scelte">
+    {SCHERMI.map((s) => (
+      <a class:list={["sc-scelta", s.k === qui && "is-attuale"]} href={s.href} aria-current={s.k === qui ? "page" : undefined}>
+        <span class="sc-ico" set:html={ICONE[s.k]} />
+        <b>{t(`sc.${s.k}`)}</b>
+        <small>{t(`sc.${s.k}Hint`)}</small>
+        {s.k === qui && <span class="sc-qui">{t("sc.current")}</span>}
+      </a>
+    ))}
+  </div>
+  <div class="sc-fs" id="sc-fs" hidden>
+    <span><b>{t("hdr.fullscreen")}</b><small>{t("sc.fsHint")}</small></span>
+    <label class="switch"><input type="checkbox" id="sc-fs-in" aria-label={t("hdr.fullscreen")} /><span class="track"></span></label>
+  </div>
+</Modal>
+
+<style>
+  .sc-scelte { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.75rem; padding-top: 0.6rem; }
+  .sc-scelta {
+    position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.45rem; text-align: center;
+    padding: 1.3rem 0.9rem 1.1rem; border-radius: 16px; border: 1px solid var(--c-line);
+    background: var(--c-input, var(--c-bg)); color: var(--c-text); text-decoration: none;
+    transition: border-color 0.15s;
+  }
+  .sc-scelta:hover { border-color: var(--c-accent); }
+  .sc-scelta.is-attuale { border: 2px solid var(--c-accent); }
+  .sc-ico :global(svg) { width: 42px; height: 42px; display: block; fill: none; stroke: var(--c-accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .sc-scelta b { font-family: var(--font-title); font-size: 1.1rem; letter-spacing: 0.04em; }
+  .sc-scelta small { color: var(--c-muted); font-size: 0.78rem; line-height: 1.4; }
+  .sc-qui {
+    position: absolute; top: -10px; left: 50%; transform: translateX(-50%);
+    background: var(--c-accent); color: var(--c-bg); font-size: 0.66rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.06em; padding: 0.15rem 0.6rem; border-radius: 999px; white-space: nowrap;
+  }
+  .sc-fs { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--c-line); }
+  .sc-fs[hidden] { display: none; }
+  .sc-fs > span { display: flex; flex-direction: column; gap: 2px; }
+  .sc-fs small { color: var(--c-muted); font-size: 0.78rem; }
+  /* Telefono: le tre scelte una sotto l'altra. */
+  @media (max-width: 560px) {
+    .sc-scelte { grid-template-columns: 1fr; gap: 1rem; }
+    .sc-scelta { flex-direction: row; text-align: left; flex-wrap: wrap; column-gap: 0.9rem; padding: 1rem; }
+    .sc-scelta small { flex-basis: 100%; }
+  }
+</style>
+
+<script>
+  import { schermoInteroDisponibile, schermoInteroAttivo, cambiaSchermoIntero, quandoCambiaSchermoIntero } from "../../lib/admin/schermoIntero";
+
+  const btn = document.getElementById("sc-btn") as HTMLButtonElement | null;
+  const modale = document.getElementById("sc-overlay");
+  const fsRiga = document.getElementById("sc-fs");
+  const fsIn = document.getElementById("sc-fs-in") as HTMLInputElement | null;
+  if (btn && modale) {
+    const apri = (si: boolean) => { modale.hidden = !si; btn.setAttribute("aria-expanded", String(si)); if (!si) btn.blur(); };
+    btn.addEventListener("click", () => apri(true));
+    modale.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", () => apri(false)));
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modale.hidden) apri(false); });
+    if (fsRiga && fsIn && schermoInteroDisponibile()) {
+      fsRiga.hidden = false;
+      const segna = () => { fsIn.checked = schermoInteroAttivo(); };
+      segna();
+      quandoCambiaSchermoIntero(segna);
+      fsIn.addEventListener("change", () => { void cambiaSchermoIntero(); });
+    }
+  }
+</script>

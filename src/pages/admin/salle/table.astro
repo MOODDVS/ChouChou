@@ -43,6 +43,7 @@ import type { ResaDaSedere } from "../../../lib/salaInstallaRegole";
 import { letturaSala, cronometro } from "../../../lib/admin/letturaSala";
 import IsolaTavolo from "../../../components/admin/IsolaTavolo.astro";
 import PillolaConto from "../../../components/admin/PillolaConto.astro";
+import ProssimaTavolo from "../../../components/admin/ProssimaTavolo.astro";
 import { ICONA_WALKIN, ICONA_PERSONE, ICONA_TAVOLO, ICONA_MATITA, ICONA_STAMPA, ICONA_NOTA, ICONA_CESTINO, ICONA_MONETE, ICONA_CARTA, ICONA_QR } from "../../../lib/iconeSala";
 
 export const prerender = false;
@@ -242,8 +243,6 @@ const personeIsola = personeAdesso;
       .tb-nota-ico svg { width: 14px; height: 14px; display: block; }
       /* La prossima prenotazione del tavolo (31/12/2026): titolo, linea di
          distacco, la riga come nella lista e i tavoli nella pillola corallo. */
-      .tb-tit-linea { padding-bottom: 0.7rem; border-bottom: 1px solid var(--c-line); }
-      .tb-pross { align-items: center; gap: 0.8rem; }
 
       /* ---------- TAVOLO LIBERO: Walk-in e le prenotazioni di oggi (31/12/2026) ---------- */
       .tb-walkin { justify-content: flex-start; min-height: 64px; }
@@ -252,7 +251,17 @@ const personeIsola = personeAdesso;
       .tb-walkin .tb-prop-nomi { font-size: 1.05rem; }
       .tb-chev { width: 20px; height: 20px; flex: none; margin-left: auto; fill: none; stroke: var(--c-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
       .tb-walkin[aria-expanded="true"] .tb-chev { transform: rotate(90deg); stroke: var(--c-accent); }
-      .tb-resa-riga { justify-content: flex-start; }
+      /* La lista delle prenotazioni: righe separate da una linea, l'ora in
+         una colonna di larghezza fissa (con o senza «+25 min»). */
+      /* La prenotazione scelta: le sue due card, con lo stesso spazio delle altre. */
+      .tb-resa-box { display: flex; flex-direction: column; gap: 0.75rem; }
+      .tb-resa-box[hidden] { display: none; }
+      .tb-lista-righe { list-style: none; margin: 0; padding: 0; }
+      .tb-lista-righe li + li { border-top: 1px solid var(--c-line); }
+      .tb-lista-riga { display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 0.8rem 0; border: 0; background: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      .tb-lista-riga .tb-resa-sx { width: 4.6rem; min-width: 0; }
+      .tb-lista-nome { display: flex; align-items: center; min-width: 0; font-weight: 800; font-size: 1rem; }
+      .tb-lista-testo { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .tb-resa-sx { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 52px; flex: none; }
       .tb-resa-ora { font-weight: 800; font-variant-numeric: tabular-nums; }
       .tb-resa-chi { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -740,19 +749,25 @@ const personeIsola = personeAdesso;
                   <svg class="tb-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
                 </button>
               )}
+              {/* Prima la prossima prenotazione di QUESTO tavolo (se c'e'), poi
+                  tutte quelle di oggi (31/12/2026, Enzo). */}
+              {datiInst && s.prossima && (
+                <ProssimaTavolo prossima={s.prossima} tavoli={s.prossimaTavoli || s.tavolo.name} lang={lang} />
+              )}
+              {/* Una LISTA, non card dentro la card (31/12/2026, Enzo). */}
               {datiInst && (
                 <section class="tb-card" id="tb-rese">
                   <p class="tb-titolo">{t("sal.sr.today")}</p>
                   {daSedere.length === 0 ? <p class="tb-nessuna">{t("sal.sr.empty")}</p> : (
-                    <div class="tb-proposte">
+                    <ul class="tb-lista-righe">
                       {daSedere.map((r) => (
-                        <button type="button" class="tb-prop tb-resa-riga" data-resa={r.id}>
+                        <li><button type="button" class="tb-lista-riga" data-resa={r.id}>
                           <span class="tb-resa-sx">
                             <span class="tb-resa-ora">{r.ora}</span>
                             {r.ritardo > 0 && <span class="tb-prop-tag is-stretto">{t("sal.sr.late").replace("{n}", String(r.ritardo))}</span>}
                           </span>
                           <span class="tb-resa-chi">
-                            <span class="tb-prop-nomi">{r.nome || "—"}<span class="tb-pers"><span set:html={ICONA_PERSONE} />{r.persone}</span></span>
+                            <span class="tb-lista-nome"><span class="tb-lista-testo">{r.nome || "—"}</span><span class="tb-pers"><span set:html={ICONA_PERSONE} />{r.persone}</span></span>
                             {(r.stato === "pending" || r.nota || r.etichette.length > 0) && (
                               <span class="tb-prop-posti">{[r.stato === "pending" ? t("sala.toConfirm") : "", r.nota || r.etichette.join(" · ")].filter(Boolean).join(" · ")}</span>
                             )}
@@ -760,9 +775,9 @@ const personeIsola = personeAdesso;
                           {r.nomiTavoli
                             ? <span class:list={["tb-pill", r.tavoli.includes(tavoloQui) && "is-corallo"]}>{r.nomiTavoli}</span>
                             : <span class="tb-pill is-senza">{t("sala.noTable")}</span>}
-                        </button>
+                        </button></li>
                       ))}
-                    </div>
+                    </ul>
                   )}
                 </section>
               )}
@@ -786,15 +801,8 @@ const personeIsola = personeAdesso;
             </Fragment>
           )}
 
-          {s.prossima && (
-            <section class="tb-card">
-              <p class="tb-titolo tb-tit-linea">{t("sal.sr.next")}</p>
-              <div class="tb-riga tb-pross">
-                <span class="tb-resa-ora">{s.prossima.heure}</span>
-                <span class="tb-resa-chi"><span class="tb-prop-nomi">{s.prossima.nome || "—"}{s.prossima.persone > 0 && <span class="tb-pers"><span set:html={ICONA_PERSONE} />{s.prossima.persone}</span>}</span></span>
-                <span class="tb-pill is-corallo">{s.prossimaTavoli || s.tavolo.name}</span>
-              </div>
-            </section>
+          {s.prossima && !(libero && datiInst) && (
+            <ProssimaTavolo prossima={s.prossima} tavoli={s.prossimaTavoli || s.tavolo.name} lang={lang} />
           )}
         </Fragment>
       )}

@@ -88,6 +88,8 @@ test("la colonna «telefono» della sala: Résa., Comm., QR (31/12/2026)", () =>
   assert.match(sala, /src="\/admin\/reservations\?colonna=1"/);
   assert.match(sala, /src="\/admin\/salle\/orders\?banco=1"/);
   assert.match(sala, /src="\/admin\/salle\/orders\?banco=1&qr=1"/);
+  assert.match(sala, /src="\/admin\/salle\/asporto\?banco=1"/, "il quarto tab: l'asporto del palmare");
+  assert.match(sala, /\{t\("sal\.navb\.takeaway"\)\}<span class="n" data-conta="asporto">/);
   assert.match(sala, /\{t\("nav\.s\.reservations"\)\}/, "le parole corte dell'isola");
   assert.match(sala, /\{t\("nav\.s\.orders"\)\}/);
   assert.match(sala, /m\?\.tipo === "rh-colonna" && e\.source === colResa\?\.contentWindow/);
