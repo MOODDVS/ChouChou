@@ -1,0 +1,55 @@
+---
+/**
+ * NUOVO / MODIFICA CLIENTE — dati e foto. Lo aprono `apriNuovoCliente()` e
+ * `modificaCliente()` (`lib/admin/clienti/modifica.ts`).
+ *
+ * ⚠️ «Libreria» apre `ImagePicker`: lo mette `ModaliCliente`.
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/clienti.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="cl-overlay" title={t("cli.editClient")} titleId="cl-title" width="520px">
+  <div class="f-field">
+    <span class="f-label">{t("menu.photoOpt")}</span>
+    <div class="cl-photo-row">
+      <span class="c-avatar cl-avatar" id="cl-avatar">?</span>
+      <button type="button" class="btn" id="cl-upload">{t("cli.uploadPhoto")}</button>
+      <button type="button" class="btn" id="cl-photo-lib">{t("menu.library")}</button>
+      <button type="button" class="btn btn-danger" id="cl-photo-rm" hidden>{t("ord.remove")}</button>
+      <input type="file" id="cl-file" accept="image/*" hidden />
+      <span class="cl-upl-state" id="cl-upl-state"></span>
+    </div>
+  </div>
+  <div class="cl-names">
+    <div class="f-field"><span class="f-label">{t("ord.firstName")}</span><input type="text" id="cl-fname" maxlength="60" autocomplete="off" /></div>
+    <div class="f-field"><span class="f-label">{t("ord.lastNameReq")}</span><input type="text" id="cl-lname" maxlength="60" autocomplete="off" /></div>
+  </div>
+  <div class="f-field"><span class="f-label">{t("ord.emailLabel")}</span><input type="email" id="cl-email" autocomplete="off" /></div>
+  <div class="f-field"><span class="f-label">{t("ord.phone")}</span>
+    <span class="f-tel">
+      <select id="cl-prefix" aria-label={t("cli.dialCode")}></select>
+      <input type="tel" id="cl-phone" autocomplete="off" placeholder="455 12 34 56" />
+    </span>
+  </div>
+  <div class="f-field"><span class="f-label">{t("cli.langCol")}</span><div class="cl-langs" id="cl-langs"></div><input type="hidden" id="cl-lang" /></div>
+  <div class="cl-row2">
+    <div><span class="f-label">{t("tab.marketing.news")}</span><p class="cl-hint" id="cl-news-state"></p></div>
+    <button type="button" class="switch" role="switch" aria-checked="false" id="cl-news-btn"><span class="track"></span></button>
+  </div>
+  <div class="cl-row2" id="cl-block-row">
+    <div><span class="f-label">{t("nav.reservations")}</span><p class="cl-hint" id="cl-block-state"></p></div>
+    <button type="button" class="switch" role="switch" aria-checked="false" id="cl-block-btn"><span class="track"></span></button>
+  </div>
+  <Fragment slot="foot">
+    <p class="cl-err" id="cl-err"></p>
+    <button type="button" class="md-btn" data-md-close>{t("common.cancel")}</button>
+    <button type="button" class="md-btn md-btn-primary" id="cl-save">{t("common.save")}</button>
+  </Fragment>
+</Modal>

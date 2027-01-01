@@ -1,0 +1,33 @@
+---
+/**
+ * LA SCHEDA DI UN CLIENTE — contatti, newsletter e prenotazioni si'/no, cifre,
+ * storico di prenotazioni e ordini. La apre `apriSchedaCliente()`
+ * (`lib/admin/clienti/scheda.ts`).
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/clienti.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="ca-overlay" title={t("ord.client")} titleId="ca-name" width="1080px">
+  <div class="ca-cols">
+    <div class="ca-left">
+      <p class="ca-contacts" id="ca-contacts"></p>
+      <div class="ca-flags" id="ca-flags"></div>
+      <div class="ca-stats" id="ca-stats"></div>
+    </div>
+    <div class="ca-right">
+      <div class="ca-tabs" id="ca-tabs">
+        <button type="button" class="ca-tab is-on" data-tab="reservation">{t("nav.reservations")} <span class="ca-tab-n" id="ca-n-resa">0</span></button>
+        <button type="button" class="ca-tab" data-tab="order">{t("nav.orders")} <span class="ca-tab-n" id="ca-n-ord">0</span></button>
+      </div>
+      <div class="ca-state" id="ca-state">{t("sup.loading")}</div>
+      <div id="ca-list"></div>
+    </div>
+  </div>
+</Modal>

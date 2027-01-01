@@ -1,0 +1,154 @@
+/* ============================================================
+   I MODALI DI UN CLIENTE (1/1/2027, roadmap M12)
+   ------------------------------------------------------------
+   Scheda (`.ca-*`, `.st-*`) e nuovo / modifica (`.cl-*`). Stavano
+   dentro la pagina Clienti. Li importano i componenti di
+   `components/admin/modali/`; la pagina solo per `.c-avatar`.
+   ============================================================ */
+
+/* L'avatar tondo: foto o iniziali. Nella lista e nel modale. */
+.c-avatar {
+  position: relative;
+  width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: color-mix(in srgb, var(--c-accent) 16%, transparent); color: var(--c-accent);
+  border: 1px solid color-mix(in srgb, var(--c-accent) 45%, transparent);
+  font-size: 0.76rem; font-weight: 800; letter-spacing: 0.02em;
+  margin-right: 0.65rem; user-select: none;
+}
+.c-avatar img { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 50%; }
+
+/* ---------- la scheda: storico e cifre ---------- */
+/* Modale attività cliente: largo, due colonne che scrollano da sole.
+   Il corpo del guscio non scrolla (`overflow:hidden`), altrimenti le due
+   colonne scorrerebbero insieme invece che ognuna per conto suo. */
+#ca-overlay .md-body { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+#ca-name { display: flex; align-items: center; gap: 0.65rem; flex-wrap: wrap; }
+.ca-cols { display: flex; gap: 1.5rem; min-height: 0; flex: 1 1 auto; overflow: hidden; }
+.ca-left { flex: 0 0 44%; max-width: 44%; overflow-y: auto; padding-right: 0.4rem; }
+.ca-right { flex: 1 1 auto; min-width: 0; overflow-y: auto; border-left: 1px solid var(--c-line); padding-left: 1.5rem; }
+.ca-tabs { display: flex; gap: 0.5rem; margin-bottom: 0.9rem; position: sticky; top: 0; background: var(--c-bg); padding-bottom: 0.2rem; z-index: 2; }
+.ca-tab { background: var(--c-input); border: 1px solid var(--c-line); color: var(--c-muted); font-family: var(--font-body); font-weight: 700; font-size: 0.82rem; padding: 0.45rem 1rem; border-radius: 999px; cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem; transition: background 0.15s, color 0.15s, border-color 0.15s; }
+.ca-tab.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); }
+.ca-tab-n { font-size: 0.7rem; background: rgba(255,255,255,0.12); border-radius: 999px; padding: 0.05rem 0.45rem; min-width: 1.2rem; text-align: center; }
+.ca-tab.is-on .ca-tab-n { background: rgba(0,0,0,0.18); }
+.ca-left::-webkit-scrollbar, .ca-right::-webkit-scrollbar { width: 8px; }
+.ca-left::-webkit-scrollbar-thumb, .ca-right::-webkit-scrollbar-thumb { background: var(--c-line); border-radius: 8px; }
+/* Altezza fissa finche' le colonne sono due: senza, il modale si
+   affloscia sul contenuto e le due liste perdono la loro barra. */
+@media (min-width: 761px) { #ca-overlay .md-box { height: 88vh; max-height: 88vh; } }
+/* 760/761 e' la deroga gia' in uso per i modali a due colonne. */
+@media (max-width: 760px) {
+  .ca-cols { flex-direction: column; overflow-y: auto; gap: 1.1rem; }
+  .ca-left, .ca-right { flex: none; max-width: none; width: 100%; overflow: visible; border-left: none; padding-left: 0; padding-right: 0; }
+  .ca-right { border-top: 1px solid var(--c-line); padding-top: 1rem; }
+}
+.ca-contacts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.3rem; margin: -0.1rem 0 1.35rem; font-size: 0.9rem; }
+.ca-contacts:empty { display: none; }
+.ca-contacts .r-c { display: inline-flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.ca-contacts .r-c svg { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: var(--c-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ca-contacts a { color: var(--c-text); text-decoration: none; border-bottom: 1px solid transparent; transition: border-color 0.15s, color 0.15s; }
+.ca-contacts a:hover { color: var(--c-accent); border-bottom-color: var(--c-accent); }
+.ca-state { color: var(--c-muted); font-style: italic; padding: 0.6rem 0; }
+.ca-row {
+  display: flex; align-items: center; gap: 0.9rem; flex-wrap: nowrap;
+  padding: 0.7rem 0; border-bottom: 1px solid var(--c-line);
+}
+.ca-row:last-child { border-bottom: none; }
+.ca-ico { display: inline-flex; flex-shrink: 0; }
+.ca-ico svg { width: 15px; height: 15px; fill: none; stroke: var(--c-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.ca-when { font-weight: 700; font-size: 0.9rem; min-width: 128px; flex-shrink: 0; white-space: nowrap; }
+.ca-label { flex: 1 1 auto; color: var(--c-muted); font-size: 0.88rem; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ca-amount { font-family: var(--font-title); color: var(--c-accent); font-size: 1.05rem; letter-spacing: 0.03em; flex-shrink: 0; white-space: nowrap; }
+.ca-status { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; border-radius: 999px; padding: 0.2rem 0.7rem; border: 1px solid var(--c-line); color: var(--c-muted); flex-shrink: 0; white-space: nowrap; }
+/* Lo spazio dal nome lo da' il `gap` di #ca-name: qui niente margine,
+   o si sommerebbero. */
+.ca-new { display: inline-block; font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.08em; vertical-align: middle; background: var(--c-accent); color: var(--c-bg); border-radius: 999px; padding: 0.15rem 0.55rem; font-weight: 700; }
+.ca-stats { display: flex; flex-direction: column; gap: 0.9rem; margin: 0 0 1.4rem; }
+.ca-stats:empty { display: none; }
+.ca-flags { margin-top: 0.1rem; }
+.st-sec { background: var(--c-card); border: 1px solid var(--c-line); border-radius: 14px; padding: 0.8rem 1.1rem 0.9rem; }
+.st-sec-h { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem; }
+.st-sec-h svg { width: 16px; height: 16px; flex-shrink: 0; fill: none; stroke: var(--c-accent); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.st-sec-h .t { font-family: var(--font-title); font-weight: 700; font-size: 0.8rem; letter-spacing: 0.09em; text-transform: uppercase; color: var(--c-text); }
+.st-sec-h .cnt { margin-left: auto; font-family: var(--font-title); font-weight: 700; font-size: 1.18rem; letter-spacing: 0.03em; color: var(--c-accent); line-height: 1; }
+.st-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 0.34rem 0; border-bottom: 1px solid color-mix(in srgb, var(--c-line) 55%, transparent); }
+.st-row:last-child { border-bottom: none; padding-bottom: 0; }
+.st-row .k { color: var(--c-muted); font-size: 0.85rem; }
+.st-row .v { font-family: var(--font-title); font-weight: 700; font-size: 1.02rem; letter-spacing: 0.02em; color: var(--c-text); }
+.st-row.hl .v { color: var(--c-accent); font-size: 1.14rem; }
+/* I 5 piatti piu' ordinati, in fondo alla sezione ORDINI. Stessa forma
+   dei preferiti nel modale «Nuovo ordine», ma qui sono da leggere e
+   basta: niente hover, niente click. La riga sopra tiene gia' la sua
+   linea (non e' piu' l'ultimo figlio), quindi qui nessun bordo. */
+.st-fav { margin-top: 0.7rem; }
+.st-fav-lab { display: block; font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-muted); }
+.st-fav-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.45rem; }
+.st-fav-chip {
+  display: inline-flex; align-items: baseline; gap: 0.4rem; min-width: 0;
+  background: var(--c-bg); border: 1px solid var(--c-line); border-radius: 999px;
+  padding: 0.3rem 0.75rem; font-size: 0.82rem; color: var(--c-text);
+}
+.st-fav-n { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-fav-q { color: var(--c-accent); font-size: 0.75rem; font-weight: 700; flex-shrink: 0; }
+.ca-status.ko { border-color: var(--c-ko); color: var(--c-ko-chiaro); }
+.ca-status.ns { border-color: var(--c-accent); color: var(--c-accent); }
+
+/* ---------- nuovo / modifica ---------- */
+/* Riga foto: la stessa forma degli altri modali (anteprima + pastiglie
+   neutre «Carica una foto» / «Libreria»). L'anteprima resta il CERCHIO
+   dell'avatar, non il quadrato smussato: per una persona il ritratto e'
+   tondo dappertutto nell'app, dalla lista alle card. */
+.cl-photo-row { display: flex; align-items: center; gap: 0.8rem; flex-wrap: wrap; }
+.cl-avatar { width: 64px; height: 64px; font-size: 1.25rem; margin-right: 0; }
+.cl-row2 {
+  display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+  border-top: 1px solid var(--c-line); padding: 0.85rem 0; margin-top: 0.3rem;
+}
+/* ⚠️ Il testo cede, l'interruttore no: sul telefono «Bloquées — le widget
+   refusera…» su una riga sola lo spingeva fuori dal modale, e un cliente
+   bloccato non si poteva piu' sbloccare. */
+.cl-row2 > div { min-width: 0; }
+.cl-row2 > .switch { flex: none; }
+.cl-hint { color: var(--c-muted); font-size: 0.82rem; margin: 0.2rem 0 0; }
+/* Permesso/negato sono uno STATO, e su questa pagina gli stati sono
+   pillole (vedi .ca-status nella colonna accanto). Stessa forma, verde
+   quando e' concesso e rosso quando non lo e'. Il testo semplice resta
+   solo per il caso neutro — cliente senza email, dove non c'e' niente
+   da concedere o negare. */
+.cl-hint.ok, .cl-hint.warn {
+  /* `block` + `fit-content`, non `inline-block`: la pillola deve restare
+     sulla riga sotto l'etichetta (com'era da `<p>`) e larga quanto il suo
+     testo. Con `inline-block` si incollava di fianco a NEWSLETTER. */
+  display: block; width: fit-content; max-width: 100%;
+  font-size: 0.68rem; text-transform: uppercase;
+  letter-spacing: 0.06em; font-weight: 700; line-height: 1.35;
+  border: 1px solid currentColor; border-radius: 14px;
+  padding: 0.25rem 0.75rem; margin-top: 0.45rem;
+}
+.cl-hint.warn { color: var(--c-ko-chiaro); border-color: var(--c-ko); }
+.cl-hint.ok { color: #63c495; border-color: var(--c-ok); }
+.cl-upl-state { color: var(--c-muted); font-size: 0.78rem; margin: 0; }
+.cl-upl-state:empty { display: none; }
+/* L'errore vive nel footer del guscio, spinto a sinistra dai bottoni.
+   Vuoto non deve occupare spazio, o il footer resta alto per niente. */
+.cl-err { color: var(--c-ko-chiaro); font-size: 0.85rem; margin: 0; margin-right: auto; align-self: center; }
+.cl-err:empty { display: none; }
+.cl-names { display: flex; gap: 0.8rem; }
+.cl-names .f-field { flex: 1; min-width: 0; }
+/* La lingua del cliente: pillole. */
+.cl-langs { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+.cl-lang-pill {
+  background: var(--c-card); border: 1px solid var(--c-line); color: var(--c-text);
+  font-family: var(--font-body); font-size: 0.9rem; padding: 0.5rem 0.9rem; border-radius: 999px;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.cl-lang-pill:hover { border-color: var(--c-accent); }
+.cl-lang-pill.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
+.cl-lang-piu {
+  background: transparent; border: 1px dashed var(--c-line); color: var(--c-muted);
+  font-family: var(--font-body); font-size: 0.85rem; padding: 0.5rem 0.9rem; border-radius: 999px;
+  cursor: pointer; display: inline-flex; align-items: center; gap: 0.3rem;
+}
+.cl-lang-piu:hover { color: var(--c-text); border-color: var(--c-text); }
