@@ -302,7 +302,7 @@ export async function verificaStaff(request: Request): Promise<StaffUser | null>
  * negato anche li'.
  */
 async function puoChiamare(user: StaffUser, chiave: string, metodo: string): Promise<boolean> {
-  if (ePalmare(user)) return palmarePuoChiamare(chiave);
+  if (ePalmare(user)) return palmarePuoChiamare(chiave, metodo);
   if (!chiave) return true;
   // Import al momento: `permessi.ts` importa questo file.
   const { contestoDiStaff } = await import("./permessi");

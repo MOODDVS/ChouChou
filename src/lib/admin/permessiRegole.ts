@@ -60,9 +60,37 @@ export const PAGINE_PALMARE = ["salle"];
  */
 export const API_PALMARE: string[] = ["salle-seat", "salle-tab", "salle-order", "salle-asporto"];
 
+/**
+ * LE PRENOTAZIONI DI OGGI nel palmare (1/1/2027, Enzo: «tutto come nella
+ * Sala»): la voce «Résa.» apre la pagina Prenotazioni in modo colonna, e i
+ * suoi modali sopra. Per questo il palmare chiama queste API, coi metodi che
+ * quella pagina usa — come chi ha la pagina Réservations (`API_ANCHE`), ma
+ * le chiusure di servizio e di sala solo in lettura. Niente altro.
+ */
+export const API_PALMARE_PRENOTAZIONI: Record<string, string[]> = {
+  "reservations": ["GET", "POST", "PATCH", "DELETE"],
+  "clients": ["GET", "PATCH"],
+  "tables": ["GET", "PUT"],
+  "service-closures": ["GET"],
+  "zone-closures": ["GET"],
+  "zone-closure-impact": ["GET"],
+};
+
 /** Puo' il palmare chiamare questa API? `chiave` = `chiaveApi(percorso)`. */
-export function palmarePuoChiamare(chiave: string): boolean {
-  return API_PALMARE.includes(String(chiave || ""));
+export function palmarePuoChiamare(chiave: string, metodo = "GET"): boolean {
+  const k = String(chiave || "");
+  if (API_PALMARE.includes(k)) return true;
+  const m = String(metodo || "GET").toUpperCase();
+  return (API_PALMARE_PRENOTAZIONI[k] ?? []).includes(m === "HEAD" ? "GET" : m);
+}
+
+/**
+ * La pagina Prenotazioni per il palmare: SOLO in modo colonna (la lista di
+ * oggi, `?colonna=1`) o «solo modale» (`?solo=1`). La pagina intera (altri
+ * giorni, settimana, mese) resta chiusa.
+ */
+export function palmareApreLaPagina(chiave: string, parametri: URLSearchParams): boolean {
+  return chiave === "reservations" && (parametri.get("colonna") === "1" || parametri.get("solo") === "1");
 }
 
 /**
@@ -401,7 +429,7 @@ export function puoChiamareApi(
   metodo = "",
 ): boolean {
   if (!chiave) return true;
-  if (ctx.ruolo === "palmare") return palmarePuoChiamare(chiave);
+  if (ctx.ruolo === "palmare") return palmarePuoChiamare(chiave, metodo || "GET");
   const pagina = API_PAGINA[chiave];
   // Una chiave con caratteri che nessuna API ha (`%`, spazi…) non e' «nuova»:
   // e' un percorso manipolato. Chiusa.

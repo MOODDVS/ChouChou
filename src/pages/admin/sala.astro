@@ -130,9 +130,6 @@ try {
       .sa-piu .fab-plus { margin: 0; font-size: 2rem; transition: transform 0.15s; }
       .sa-piu[aria-expanded="true"] .fab-plus { transform: rotate(45deg); }
       .sa-piu-menu { border-radius: 16px; min-width: 260px; padding: 0.5rem; }
-      /* La cornice del modale «Nouvelle réservation»: tutto lo schermo,
-         trasparente (il velo scuro e' quello del modale). La crea lo script. */
-      :global(.sa-modale) { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; z-index: 600; background: transparent; }
       .sa-piu-menu.is-open { display: block; }
       .sa-piu-menu button { border-radius: 10px; font-size: 1.1rem; padding: 0.95rem 1rem; gap: 0.8rem; }
       .sa-piu-menu svg { width: 24px; height: 24px; flex: none; fill: none; stroke: var(--c-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
@@ -235,6 +232,7 @@ try {
     <script>
       import { supabaseBrowser } from "../../lib/supabaseBrowser";
       import { collegaLogout } from "../../lib/admin/logout";
+      import { collegaModaliPrenotazione } from "../../lib/admin/modaliPrenotazione";
 
       /* ⚠️ `#app` nasce nascosto (base.css) e si mostra solo con una sessione,
          come in ogni pagina dell'admin: senza, la pagina restava vuota. */
@@ -406,18 +404,6 @@ try {
          la sala (la pagina in una cornice trasparente, `?solo=1`, che mostra
          solo il modale). Asporto: la carta del palmare nel riepilogo, come la
          scheda di un tavolo. */
-      let cornice: HTMLIFrameElement | null = null;
-      /* I modali delle prenotazioni sopra la Sala: la pagina Prenotazioni in
-         modo «solo modale» — nuova (`nouvelle=1`, dal «+»), dettagli
-         (`resa=<id>`) o modifica (`modifica=<id>`), dalle card della colonna. */
-      const apriSolo = (richiesta: string) => {
-        if (cornice) return;
-        cornice = document.createElement("iframe");
-        cornice.className = "sa-modale";
-        cornice.title = document.querySelector<HTMLElement>('[data-piu="resa"]')?.textContent?.trim() ?? "";
-        cornice.src = `/admin/reservations?solo=1&${richiesta}`;
-        document.body.appendChild(cornice);
-      };
       const colResa = document.getElementById("sa-resa") as HTMLIFrameElement | null;
       const colOrdini = document.getElementById("sa-ordini") as HTMLIFrameElement | null;
       const colQr = document.getElementById("sa-qr") as HTMLIFrameElement | null;
@@ -427,22 +413,13 @@ try {
       const rileggiColonna = () => {
         [colResa, colOrdini, colQr, colAsporto].forEach((f) => { try { f?.contentWindow?.location.reload(); } catch { /* mai */ } });
       };
-      window.addEventListener("message", (e) => {
-        if (e.origin !== location.origin) return;
-        const m = e.data as { tipo?: string; azione?: string; id?: string } | null;
-        // Chiusi i modali: via la cornice; colonna e mappa si rileggono.
-        if (m?.tipo === "rh-resa-solo" && e.source === cornice?.contentWindow) {
-          cornice?.remove();
-          cornice = null;
-          rileggiColonna();
-          mappa?.contentWindow?.location.reload();
-          return;
-        }
-        // Una card della colonna «Résa.»: i dettagli, o la matita.
-        if (m?.tipo === "rh-colonna" && e.source === colResa?.contentWindow && /^[0-9a-f-]{36}$/i.test(String(m.id ?? ""))) {
-          if (m.azione === "dettagli") apriSolo(`resa=${encodeURIComponent(String(m.id))}`);
-          if (m.azione === "modifica") apriSolo(`modifica=${encodeURIComponent(String(m.id))}`);
-        }
+      /* I modali delle prenotazioni sopra la Sala (nuova dal «+», dettagli e
+         modifica dalle card di «Résa.»): `lib/admin/modaliPrenotazione.ts`.
+         Chiusi, colonna e mappa si rileggono. */
+      const apriSolo = collegaModaliPrenotazione({
+        colonna: () => colResa?.contentWindow,
+        titolo: document.querySelector<HTMLElement>('[data-piu="resa"]')?.textContent?.trim() ?? "",
+        chiusi: () => { rileggiColonna(); mappa?.contentWindow?.location.reload(); },
       });
       /* Le cornici di Comm. e QR sono le pagine del palmare: senza la loro
          testa e la loro barra, e la card apre la scheda del tavolo QUI. I

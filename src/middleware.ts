@@ -2,7 +2,7 @@ import { defineMiddleware, sequence } from "astro:middleware";
 import { colpisci, ipClient, corpoTroppoGrande, corpoAPezzi, leggiConTetto, CORPO_PUBBLICO_MAX } from "./lib/rateLimit";
 import { sessioneRiconosciuta } from "./lib/admin/adminAuth";
 import { contestoDaToken } from "./lib/admin/permessi";
-import { chiavePagina, puoVederePagina, chiaveApi, puoChiamareApi, arrivoDi } from "./lib/admin/permessiRegole";
+import { chiavePagina, puoVederePagina, chiaveApi, puoChiamareApi, arrivoDi, palmareApreLaPagina } from "./lib/admin/permessiRegole";
 import { adminLangSubito } from "./lib/admin/adminLang";
 import { adminT } from "./i18n/admin";
 import { segretoUguale } from "./lib/cronAuth";
@@ -304,7 +304,9 @@ const authGuardAdmin = defineMiddleware(async (context, next) => {
     if (chiave) {
       const ctx = await contestoPermessi(token);
       if (ctx) {
-        const ok = puoVederePagina(chiave, ctx);
+        // Il palmare apre Prenotazioni SOLO come colonna o modale (1/1/2027).
+        const ok = puoVederePagina(chiave, ctx)
+          || (ctx.ruolo === "palmare" && palmareApreLaPagina(chiave, context.url.searchParams));
         // Rimandato alla home, non al login: e' loggato, semplicemente quella
         // pagina non e' sua. Un redirect al login sembrerebbe una sessione
         // scaduta e lo farebbe riaccedere all'infinito.
