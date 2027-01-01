@@ -80,13 +80,14 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       /* Modo «colonna» (`?colonna=1`): solo la lista di oggi, su un fondo piu'
          scuro; card arrotondate come nel palmare; telefono ed email come
          icone accanto allo stato, il contatto in un fumetto (`.rh-tip`). */
-      /* Il fondo: la card «velata» sul fondo della pagina (70 %), come se
+      /* Il fondo: la card «velata» sul fondo della pagina (60 %), come se
          fosse un po' trasparente — chiaro, ma le card si staccano (Enzo,
          31/12/2026). */
-      html.rh-colonna, html.rh-colonna body { background: color-mix(in srgb, var(--c-card) 70%, var(--c-bg)) !important; }
+      html.rh-colonna, html.rh-colonna body { background: color-mix(in srgb, var(--c-card) 60%, var(--c-bg)) !important; }
       html.rh-colonna .ah-header, html.rh-colonna .ah-footer, html.rh-colonna .head-row, html.rh-colonna .subbar,
       html.rh-colonna body > .fab, html.rh-colonna body > .fab-serv, html.rh-colonna .admin-nav { display: none !important; }
-      html.rh-colonna main { padding: 0.9rem 1rem 1.5rem; }
+      /* In fondo l'aria per i tab della Sala che galleggiano sopra la lista. */
+      html.rh-colonna main { padding: 0.9rem 1rem 6rem; }
       html.rh-colonna .res { border-radius: 18px; overflow: hidden; }
       html.rh-colonna .r-state-col { flex-wrap: nowrap; gap: 0.4rem; }
       /* Tutto un po' piu' piccolo TRANNE il nome (Enzo, 31/12/2026): nella

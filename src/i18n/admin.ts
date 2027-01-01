@@ -127,6 +127,17 @@ const DIZIONARIO: Dizionario = {
   "res.clientLang":     { fr: "Langue du client", en: "Customer's language", it: "Lingua del cliente", nl: "Taal van de klant", es: "Idioma del cliente" },
 
   // ===== Header admin =====
+  "hdr.screen": { fr: "Changer d'écran", en: "Switch screen", it: "Cambia schermata", nl: "Scherm wisselen", es: "Cambiar de pantalla" },
+  // Il modale «Choisir l'écran» (31/12/2026): Admin, Salle (il banco), Terminal (il palmare).
+  "sc.title": { fr: "Choisir l'écran", en: "Choose the screen", it: "Scegli la schermata", nl: "Kies het scherm", es: "Elegir la pantalla" },
+  "sc.admin": { fr: "Admin", en: "Admin", it: "Admin", nl: "Admin", es: "Admin" },
+  "sc.adminHint": { fr: "Toutes les pages : réservations, commandes, menu, réglages.", en: "All pages: bookings, orders, menu, settings.", it: "Tutte le pagine: prenotazioni, ordini, menu, impostazioni.", nl: "Alle pagina's: reserveringen, bestellingen, menu, instellingen.", es: "Todas las páginas: reservas, pedidos, menú, ajustes." },
+  "sc.sala": { fr: "Salle", en: "Floor", it: "Sala", nl: "Zaal", es: "Sala" },
+  "sc.salaHint": { fr: "Le plan, les réservations et les commandes, au comptoir ou sur tablette.", en: "The floor plan, bookings and orders, at the counter or on a tablet.", it: "La pianta, le prenotazioni e gli ordini, al banco o su tablet.", nl: "Plattegrond, reserveringen en bestellingen, aan de toog of op een tablet.", es: "El plano, las reservas y los pedidos, en la barra o en una tableta." },
+  "sc.palmare": { fr: "Terminal", en: "Handheld", it: "Palmare", nl: "Toestel", es: "Terminal" },
+  "sc.palmareHint": { fr: "La salle du serveur, pensée pour le téléphone.", en: "The waiter's floor, made for the phone.", it: "La sala del cameriere, pensata per il telefono.", nl: "De zaal van de ober, gemaakt voor de telefoon.", es: "La sala del camarero, pensada para el teléfono." },
+  "sc.current": { fr: "Écran actuel", en: "Current screen", it: "Schermata attuale", nl: "Huidig scherm", es: "Pantalla actual" },
+  "sc.fsHint": { fr: "Cache la barre du navigateur (tablette au comptoir).", en: "Hides the browser bar (tablet at the counter).", it: "Nasconde la barra del browser (tablet al banco).", nl: "Verbergt de browserbalk (tablet aan de toog).", es: "Oculta la barra del navegador (tableta en la barra)." },
   "hdr.fullscreen": { fr: "Plein écran",   en: "Fullscreen",  it: "Schermo intero", nl: "Volledig scherm", es: "Pantalla completa" },
   "hdr.install":    { fr: "Installer l'application", en: "Install the app", it: "Installa l'app", nl: "App installeren", es: "Instalar la app" },
   "hdr.installHint":{ fr: "Sur iPhone/iPad : appuyez sur « Partager » puis « Sur l'écran d'accueil ». Sur ordinateur/Android, utilisez le bouton d'installation du navigateur.", en: "On iPhone/iPad: tap « Share » then « Add to Home Screen ». On desktop/Android, use the browser install button.", it: "Su iPhone/iPad: tocca « Condividi » poi « Aggiungi a Home ». Su computer/Android, usa il pulsante d'installazione del browser.", nl: "Op iPhone/iPad: tik op « Deel » en dan « Zet op beginscherm ». Op desktop/Android: gebruik de installatieknop van de browser.", es: "En iPhone/iPad: pulsa « Compartir » y luego « Añadir a pantalla de inicio ». En ordenador/Android, usa el botón de instalación del navegador." },

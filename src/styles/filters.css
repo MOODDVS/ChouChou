@@ -49,8 +49,14 @@
    come l'etichetta «À valider» del palmare (31/12/2026). */
 .rh-filter .n.is-avviso { background: #ff9f43; color: #241200; opacity: 1; border-radius: 999px; padding: 0 0.4rem; font-weight: 800; }
 /* Pillole che si dividono la riga in parti UGUALI, con l'icona davanti: i
-   tab della colonna della Sala (Résa. / Comm. / QR, 31/12/2026). */
-.rh-filters.is-pari > .rh-filter { flex: 1; display: inline-flex; align-items: center; justify-content: center; padding: 0.5rem 0.6rem; font-size: 0.88rem; }
+   tab della colonna della Sala (Résa. / Comm. / QR / Empo., 1/1/2027). */
+.rh-filters.is-pari > .rh-filter { flex: 1; min-width: 0; display: inline-flex; align-items: center; justify-content: center; padding: 0.45rem 0.35rem; font-size: 0.8rem; white-space: nowrap; }
+.rh-filters.is-pari > .rh-filter .n { margin-left: 0.2rem; }
+/* Pillole che GALLEGGIANO sul contenuto (i tab in fondo alla colonna della
+   Sala): piene, il fondo della card scurito del 20 % come i bottoni rotondi,
+   con un'ombra — non si confondono con cio' che ci scorre sotto. */
+.rh-filters.is-galleggianti > .rh-filter { box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+.rh-filters.is-galleggianti > .rh-filter:not(.is-on):not(.is-active) { background: color-mix(in srgb, var(--c-card) 80%, #000); color: var(--c-text); }
 
 /* Separatore dentro la riga di filtri: serve quando nella stessa riga
    convivono DUE dimensioni (il periodo e la sede, in Statistiche) e senza
