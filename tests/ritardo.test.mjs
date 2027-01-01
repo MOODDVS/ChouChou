@@ -48,8 +48,8 @@ test("i ritardi sono un elenco chiuso, e il server non si fida del bottone", () 
 test("l'elenco dei minuti esiste in UN posto solo", () => {
   // Scritto a mano nella pagina, un giorno il bottone offrirebbe un valore che
   // la rotta rifiuta: il ristoratore preme e non succede niente.
-  const pagina = nudo("src/pages/admin/orders.astro");
-  assert.match(pagina, /RITARDI_MIN/, "la pagina non chiede piu' l'elenco al motore");
+  const pagina = nudo("src/lib/admin/ordini/ritardo.ts");
+  assert.match(pagina, /RITARDI_MIN/, "il modale non chiede piu' l'elenco al motore");
   const rotta = nudo("src/pages/api/admin/order-delay.ts");
   assert.match(rotta, /ritardoAmmesso\(/, "la rotta non controlla piu' i minuti: accetterebbe qualsiasi numero");
 });

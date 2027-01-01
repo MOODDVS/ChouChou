@@ -1,0 +1,136 @@
+---
+/**
+ * IL MODALE «NUOVO / MODIFICA ORDINE». Lo aprono `apriNuovoOrdine()` e
+ * `modificaOrdine()` (`lib/admin/ordini/nuovo.ts`).
+ *
+ * `pagaOnline`: questa sede puo' incassare col link Stripe? Lo dice
+ * `ModaliOrdine`, che lo chiede da se' se la pagina non lo sa.
+ */
+import Modal from "../Modal.astro";
+import { CLIENT } from "../../../config/client";
+import { caricaBootAdmin } from "../../../lib/admin/adminBoot";
+import { LINGUE_PUBBLICHE } from "../../../lib/admin/superAdmin";
+import { opzioniPrefisso } from "../../../lib/prefissi";
+import "../../../styles/datepicker.css";
+import "../../../styles/select.css";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/ordini.css";
+
+interface Props { lang?: AdminLang; pagaOnline: boolean }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+const { pagaOnline } = Astro.props;
+// Pillole «lingua dell'email» = lingue pubbliche ATTIVE, nell'ordine canonico.
+const boot = await caricaBootAdmin();
+const linguePillole = LINGUE_PUBBLICHE.filter((l) => boot.publicLangs.includes(l.code));
+const linguaDefault = boot.publicLangDefault;
+---
+
+<Modal lang={lang} id="nc-overlay" title={t("ord.newOrder")} titleId="nc-title" width="960px">
+  {/* Stepper: Prodotti → Ritiro → Cliente → Pagamento */}
+  <div class="nc-steps" id="nc-steps">
+      <span class="nc-step is-on" data-s="1">{t("ord.step1")}</span>
+      <span class="nc-step" data-s="2">{t("ord.step2")}</span>
+      <span class="nc-step" data-s="3">{t("ord.step3")}</span>
+    </div>
+
+    {/* STEP 1 — Prodotti (menu + carrello) */}
+    <div class="nc-panel" data-panel="1">
+      {/* ⚠️ Niente titoletti «Menu» e «Carrello»: le due colonne si
+          riconoscono da sole — a sinistra le categorie e i piatti col
+          bottone «+», a destra le righe con le quantita' e il totale in
+          fondo. Due etichette che dicono cio' che si vede rubano una riga
+          di altezza allo scorrimento dei piatti, che e' la cosa scarsa. */}
+      <div class="nc-grid">
+        <div>
+          <div class="nc-cats" id="nc-cats"></div>
+          <div class="nc-items" id="nc-items"></div>
+        </div>
+        <div>
+          <div class="nc-cart" id="nc-cart"><div class="nc-cart-empty">{t("ord.cartEmpty")}</div></div>
+          <div class="nc-total"><span>{t("ord.total")}</span><b id="nc-total">0,00 €</b></div>
+        </div>
+      </div>
+    </div>
+
+    {/* STEP 2 — Ritiro (servizio + orario + nota) */}
+    <div class="nc-panel" data-panel="2" hidden>
+      <span class="nc-lab">{t("ord.date")}</span>
+      <div class="nc-dates" id="nc-dates">
+        <button type="button" class="nc-pill is-on" data-date="today">{t("ord.today")}</button>
+        <button type="button" class="nc-pill" data-date="tomorrow">{t("ord.tomorrow")}</button>
+        <button type="button" class="nc-pill nc-date-pick" id="nc-date-pick" data-date="pick">{t("ord.otherDate")}</button>
+      </div>
+      <span class="nc-lab">{t("ord.pickupTime")}</span>
+      <div class="nc-svcs" id="nc-svcs"></div>
+      <div class="nc-slots" id="nc-slots"><span class="nc-slots-empty">{t("sup.loading")}</span></div>
+      <span class="nc-lab">{t("ord.note")}</span>
+      <textarea class="nc-in" id="nc-note" rows="3"></textarea>
+    </div>
+
+    {/* STEP 3 — Cliente + Pagamento (due colonne) */}
+    <div class="nc-panel" data-panel="3" hidden>
+      <div class="nc-grid">
+        <div>
+          <span class="nc-lab">{t("ord.client")}</span>
+          {/* Form dedicato: l'autofill del browser (nome→email/tel) riempie
+              QUESTI campi, non la ricerca dietro il modale. */}
+          <form id="nc-cli-form" autocomplete="off" novalidate>
+            <div class="nc-row nc-ta-anchor">
+              <input type="text" class="nc-in" id="nc-prenom" autocomplete="off" placeholder={t("ord.firstNameReq")} />
+              <input type="text" class="nc-in" id="nc-nom" autocomplete="off" placeholder={t("ord.lastNameReq")} />
+              {/* Suggerimenti clienti già esistenti (digitando nome/cognome) */}
+              <div class="nc-ta" id="nc-ta" hidden role="listbox"></div>
+            </div>
+            <input type="email" class="nc-in" id="nc-email" autocomplete="off" placeholder={t("ord.emailReq")} />
+            <div class="nc-tel">
+              <select class="nc-in nc-tel-prefix brand-select" id="nc-tel-prefix" aria-label="Prefisso" set:html={opzioniPrefisso(CLIENT.paese)}></select>
+              <input type="tel" class="nc-in" id="nc-tel" autocomplete="off" placeholder={t("ord.phoneReq")} />
+            </div>
+          </form>
+          {/* Svuota i dati del cliente selezionato */}
+          <button type="button" class="nc-cli-clear" id="nc-cli-clear" hidden>{t("ord.clearClient")}</button>
+          {/* 5 piatti più ordinati dal cliente selezionato (da riproporre) */}
+          <div class="nc-fav" id="nc-fav" hidden></div>
+        </div>
+        <div>
+          <span class="nc-lab">{t("ord.cart")}</span>
+          <div class="nc-recap" id="nc-recap"></div>
+          <div class="nc-total"><span>{t("ord.total")}</span><b id="nc-total-2">0,00 €</b></div>
+          <div class="nc-mod-recap" id="nc-mod-recap" hidden></div>
+          {/* Lingua dell'email: SEMPRE visibile, sopra il pagamento */}
+          <div id="nc-lang-block">
+            <span class="nc-lab">{t("ord.emailLang")}</span>
+            <div class="nc-pills" id="nc-langs" data-default={linguaDefault}>
+              {linguePillole.map((l) => (
+                <button type="button" class={"nc-pill" + (l.code === linguaDefault ? " is-on" : "")} data-lang={l.code}>{l.label}</button>
+              ))}
+            </div>
+          </div>
+          <span class="nc-lab" id="nc-pay-lab">{t("ord.payLabel")}</span>
+          <div class="nc-pay">
+            <button type="button" class="nc-pay-btn" id="nc-cash" data-pay="cash">{t("ord.payCash")}</button>
+            <button type="button" class="nc-pay-btn" id="nc-card" data-pay="card">{t("ord.payCard")}</button>
+            <button
+              type="button"
+              class="nc-pay-btn nc-pay-link"
+              id="nc-link"
+              data-pay="link"
+              data-off={pagaOnline ? undefined : "1"}
+              hidden={!pagaOnline}
+            >{t("ord.payLinkShort")}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  {/* Navigazione: Indietro a sinistra, Avanti/Conferma a destra. */}
+  <Fragment slot="foot">
+    <button type="button" class="md-btn" id="nc-prev">{t("mk.prev")}</button>
+    <button type="button" class="md-btn" id="nc-cancel" data-md-close>{t("common.cancel")}</button>
+    <button type="button" class="md-btn md-btn-primary" id="nc-next">{t("mk.next")}</button>
+    {/* Conferma: compare al 3° step dopo la scelta del metodo */}
+    <button type="button" class="md-btn md-btn-primary" id="nc-send" hidden>{t("ord.createSend")}</button>
+  </Fragment>
+</Modal>

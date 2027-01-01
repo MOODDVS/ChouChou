@@ -943,13 +943,14 @@ test("un ordine «link» si rifiuta lato server se la sede non incassa", () => {
 
   // Lato pagina: il bottone parte nascosto dal SERVER, e il reset del modale
   // non lo fa riapparire (ci si era gia' cascati con `style.display = ""`).
-  const pag = readFileSync("src/pages/admin/orders.astro", "utf8");
-  assert.match(pag, /id="nc-link"[\s\S]{0,200}data-off=\{pagaOnline \? undefined : "1"\}/);
+  const pag = readFileSync("src/lib/admin/ordini/nuovo.ts", "utf8");
+  assert.match(readFileSync("src/components/admin/modali/ModaleOrdine.astro", "utf8"), /id="nc-link"[\s\S]{0,200}data-off=\{pagaOnline \? undefined : "1"\}/);
   assert.equal(
     /nc-link"\) as HTMLElement\)\.style\.display = "";/.test(pag),
     false,
     "il reset del modale rimette il link di pagamento senza guardare data-off",
   );
+  assert.match(pag, /ncLk\.hidden = ncLk\.dataset\.off === "1"/);
 });
 
 /* La rete 14: ogni lettura e ogni scrittura degli ordini passa dal filtro.

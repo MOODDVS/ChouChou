@@ -1,0 +1,342 @@
+/* ============================================================
+   I MODALI DI UN ORDINE (1/1/2027, roadmap M12)
+   ------------------------------------------------------------
+   Nuovo / modifica (`.nc-*`), rimborso (`.rf-*`), ritardo
+   (`.rit-*`), incasso col QR (`.qr-*`). Stavano dentro la pagina
+   Commandes. Li importano i componenti di
+   `components/admin/modali/`, e nessun altro deve farlo a mano.
+   ============================================================ */
+
+/* ---------- l'incasso col QR (26/10/2026) ---------- */
+.qr-corpo { display: flex; flex-direction: column; align-items: center; gap: 0.6rem; text-align: center; }
+.qr-corpo p { margin: 0; }
+.qr-img { width: 100%; max-width: 260px; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #fff; display: flex; align-items: center; justify-content: center; }
+.qr-img svg { width: 100%; height: 100%; display: block; }
+.qr-attesa { color: #0c2a30; font-size: 1.5rem; }
+.qr-tot { font-size: 1.6rem; font-weight: 800; }
+.qr-stato { font-weight: 700; color: var(--c-muted); }
+.qr-stato.is-ok { color: var(--c-ok); }
+.qr-nota { font-size: 0.8rem; line-height: 1.4; color: var(--c-muted); }
+
+/* Il formato di un piatto: pastiglia, nelle card e nei modali. */
+.v-chip {
+  font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em;
+  color: var(--c-accent); border: 1px solid var(--c-accent);
+  border-radius: 999px; padding: 0.1rem 0.55rem; white-space: nowrap;
+}
+
+/* Il modale del ritardo. ⚠️ Quattro colonne e non due: i crediti hanno
+   quattro pacchetti lunghi («+1000», «9,99 €»), qui ci stanno «+10» e
+   un orario — e una griglia a due righe farebbe sembrare le prime due
+   scelte piu' importanti delle altre. */
+.rit-packs { grid-template-columns: repeat(4, 1fr); }
+.rit-ora { color: var(--c-muted); font-size: 0.9rem; margin: 0 0 1rem; }
+.rit-ora b { color: var(--c-text); }
+.rit-avviso { margin: 1.1rem 0 0; font-size: 0.82rem; color: var(--c-muted); line-height: 1.55; }
+.rit-avviso b { color: var(--c-text); }
+/* L'errore, a sinistra dei bottoni. */
+.rit-err { margin-right: auto; color: var(--c-ko-chiaro); font-size: 0.85rem; }
+.rit-err:empty { display: none; }
+
+/* ---------- nuovo / modifica ordine ---------- */
+/* Guscio, titolo, × e bottoni: classi .md-* in src/styles/modal.css.
+   Qui resta solo cio' che e' proprio del modale ordine. */
+/* Lo stepper sta FERMO sotto il titolo, come header di secondo livello:
+   al 3° step si deve poter tornare al 1° senza risalire il carrello.
+   Percio' il corpo e' un flex in colonna e la barra sta nel pannello. */
+/* ⚠️ IL VELO SCURO DEL MODALE, UN VALORE SOLO. Dentro il modale il
+   fondo e' gia' il piu' scuro del tema e non esiste una variabile «piu'
+   scuro di --c-bg»: si usa un'alpha nera, che funziona anche sui clienti
+   con tema chiaro. Lo citano le pillole delle categorie e la lista dei
+   piatti: se un giorno si schiarisce, si schiarisce qui. */
+#nc-overlay { --nc-fondo: rgba(0, 0, 0, 0.25); }
+#nc-overlay .md-body { display: flex; flex-direction: column; overflow: hidden; }
+#nc-overlay .nc-steps { flex: 0 0 auto; }
+#nc-overlay .nc-panel { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* «Indietro» a sinistra, il resto a destra (il footer e' flex-end). */
+#nc-overlay .md-foot #nc-prev { margin-right: auto; }
+/* Tre quinti al menu, due al carrello: dal menu si SCEGLIE — nomi
+   lunghi, prezzi, formati — ma il carrello non e' solo un elenco, ha le
+   sue righe con quantita', bottoni e cestino. Prima era 1fr 1.15fr,
+   cioe' il carrello piu' largo del menu: i nomi dei piatti andavano a
+   capo mentre accanto restava spazio vuoto. */
+.nc-grid { display: grid; grid-template-columns: 3fr 2fr; gap: 2.5rem; }
+/* ⚠️ Lo step «Cliente e pagamento» sta a meta' e meta' — ma SOLO da
+   1024px in su. Il 3/2 serve al primo step, dove a sinistra si SCEGLIE
+   da un menu di nomi lunghi; qui a sinistra ci sono quattro campi e a
+   destra il riepilogo con lingua e pagamento, due cose di peso uguale.
+   ⚠️ La media query non e' un dettaglio: `.nc-panel[data-panel="3"]
+   .nc-grid` e' piu' specifico di `.nc-grid`, quindi senza di essa
+   vincerebbe anche sotto i 1024 e questo step resterebbe a due colonne
+   su tablet verticale mentre gli altri due si impilano. */
+@media (min-width: 1024px) {
+  .nc-panel[data-panel="3"] .nc-grid { grid-template-columns: 1fr 1fr; }
+}
+/* le colonne non devono MAI allargarsi oltre il modale (min-width:auto
+   della grid): senza questo le pillole categorie sfondano il layout */
+.nc-grid > * { min-width: 0; }
+/* ⚠️ FINO A 1023px LE COLONNE SI IMPILANO, cioe' anche su un iPad in
+   VERTICALE (768-834). Prima il confine era a 760: il tablet verticale
+   restava a due colonne e ne usciva un menu stretto accanto a un
+   carrello stretto, su uno schermo che in larghezza non ne ha per due.
+   1023 e' la stessa soglia che il motore usa ovunque per «tablet
+   verticale» (vedi ENGINE.md, la scala dei breakpoint). */
+@media (max-width: 1023px) { .nc-grid { grid-template-columns: 1fr; } }
+/* Da 1024px in su: dimensione FISSA (80% del viewport). Non si
+   ingrandisce col contenuto: menu e carrello lunghi scorrono dentro, il
+   modale resta 80x80 — altrimenti aggiungendo piatti la scatola cresce
+   sotto le mani. Sotto questa soglia le colonne sono impilate e il
+   modale si comporta come su telefono: una colonna che scorre. */
+@media (min-width: 1024px) {
+  #nc-overlay .md-box { --md-w: 80vw; height: 80vh; max-height: 80vh; }
+
+  /* ⚠️ IL GUASTO (03/10/2026, visto sull'iPad di un cliente): i piatti
+     del menu NON si riuscivano a scorrere. La colonna di sinistra era
+     `position: sticky; top: 0` per restare in vista mentre il carrello
+     scorreva — ma un elemento sticky e' INCHIODATO: se e' piu' alto del
+     suo contenitore, la sua parte bassa non si raggiunge scorrendo, mai.
+     Su un iPad orizzontale il modale e' alto ~614px e allo step 1 ne
+     restano ~400: con venti piatti, gli ultimi erano irraggiungibili.
+     Su un monitor alto il menu ci stava e il difetto non si vedeva.
+
+     Adesso le DUE COLONNE SCORRONO PER CONTO LORO: il pannello non
+     scorre piu' (e' lui a dare l'altezza), e dentro ogni colonna scorre
+     solo la parte lunga — la lista a sinistra, il carrello a destra —
+     mentre categorie, etichette e totale restano fermi al loro posto.
+     `overscroll-behavior: contain` ferma il gesto dentro la lista
+     invece di passarlo alla pagina sotto quando si arriva in fondo. */
+  .nc-panel[data-panel="1"] { overflow: hidden; }
+  .nc-panel[data-panel="1"] .nc-grid { height: 100%; align-items: stretch; }
+  .nc-panel[data-panel="1"] .nc-grid > div {
+    display: flex; flex-direction: column; min-height: 0;
+  }
+  .nc-panel[data-panel="1"] .nc-items,
+  .nc-panel[data-panel="1"] .nc-cart {
+    flex: 1 1 auto; min-height: 0; max-height: none;
+    overflow-y: auto; overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* Il totale non scorre col carrello: e' la riga che si guarda per
+     ultima, deve restare sotto gli occhi. */
+  .nc-panel[data-panel="1"] .nc-total { flex: 0 0 auto; }
+}
+/* Wizard multi-step del modale ordine */
+.nc-steps { display: flex; gap: 0.35rem; margin-bottom: 1.5rem; }
+.nc-step { flex: 1; text-align: center; min-width: 56px; font-size: 0.82rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-muted); border-bottom: 2px solid var(--c-line); padding: 0.3rem 0 0.7rem; cursor: pointer; transition: color 0.15s, border-color 0.15s; }
+.nc-step:hover { color: var(--c-text); }
+.nc-step.is-on { color: var(--c-accent); border-color: var(--c-accent); }
+.nc-step.done { color: var(--c-text); border-color: var(--c-accent); }
+.nc-panel { min-height: 300px; }
+.nc-recap { display: flex; flex-direction: column; margin-bottom: 0.6rem; }
+.nc-recap-row { display: flex; justify-content: space-between; gap: 1rem; color: var(--c-text); font-size: 0.95rem; padding: 0.4rem 0; border-bottom: 1px solid color-mix(in srgb, var(--c-line) 55%, transparent); }
+.nc-lab { display: block; font-size: 0.72rem; color: var(--c-muted); letter-spacing: 0.05em; text-transform: uppercase; margin: 0.9rem 0 0.4rem; }
+.nc-lab:first-child { margin-top: 0; }
+.nc-row { display: flex; gap: 0.5rem; }
+/* Typeahead clienti (dropdown suggerimenti sotto i campi nome/cognome) */
+.nc-ta-anchor { position: relative; }
+.nc-ta {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 40;
+  background: color-mix(in srgb, var(--c-card) 84%, var(--c-accent) 16%);
+  border: 1px solid color-mix(in srgb, var(--c-line) 60%, var(--c-accent) 40%);
+  border-radius: 10px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4); overflow: hidden; max-height: 260px; overflow-y: auto;
+}
+.nc-ta-item {
+  display: block; width: 100%; text-align: left; background: transparent; border: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--c-line) 55%, transparent); padding: 0.6rem 0.8rem; cursor: pointer; color: var(--c-text);
+  font-family: var(--font-body);
+}
+.nc-ta-item:last-child { border-bottom: none; }
+.nc-ta-item:hover, .nc-ta-item.is-active { background: color-mix(in srgb, var(--c-accent) 30%, transparent); }
+.nc-ta-name { font-size: 0.92rem; font-weight: 700; display: block; }
+.nc-ta-sub { font-size: 0.76rem; color: var(--c-muted); margin-top: 1px; display: block; }
+/* Piatti preferiti del cliente (i 5 più ordinati) — chip cliccabili */
+.nc-fav { margin-top: 0.9rem; }
+.nc-fav-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.35rem; }
+.nc-fav-chip {
+  display: inline-flex; align-items: center; gap: 0.4rem; cursor: pointer;
+  background: var(--c-card); border: 1px solid var(--c-line); color: var(--c-text);
+  border-radius: 999px; padding: 0.35rem 0.7rem; font-family: var(--font-body); font-size: 0.85rem;
+  transition: border-color 0.15s, color 0.15s;
+}
+.nc-fav-chip:hover { border-color: var(--c-accent); color: var(--c-accent); }
+.nc-fav-chip.off { opacity: 0.5; cursor: default; }
+.nc-fav-q { color: var(--c-muted); font-size: 0.75rem; }
+.nc-fav-chip:hover .nc-fav-q { color: inherit; }
+/* Bottone «Svuota» dati cliente (appare dopo la selezione dal dropdown) */
+.nc-cli-clear {
+  margin-top: 0.6rem; display: inline-flex; align-items: center; gap: 0.4rem;
+  background: transparent; border: 1px solid var(--c-line); color: var(--c-muted);
+  border-radius: 999px; padding: 0.35rem 0.9rem; font-family: var(--font-body); font-size: 0.82rem; cursor: pointer;
+  transition: border-color 0.15s, color 0.15s;
+}
+.nc-cli-clear:hover { border-color: var(--c-red); color: #ff6b6b; }
+.nc-tel { display: flex; gap: 0.5rem; }
+.nc-tel .nc-in { margin-bottom: 0.55rem; }
+.nc-tel-prefix { flex: 0 0 104px; cursor: pointer; }
+.nc-tel input.nc-in { flex: 1; min-width: 0; }
+/* ⚠️ Il fondo scuro dei campi NON si scrive qui: arriva da
+   `styles/field.css`, che lo da' ai campi di ogni modale. Qui restano
+   solo le misure proprie di questo modulo. */
+.nc-in {
+  width: 100%; min-width: 0; box-sizing: border-box; border: 1px solid var(--c-line);
+  color: var(--c-text); padding: 0.55rem 0.7rem; font-size: 0.9rem; border-radius: 8px;
+  font-family: var(--font-body); margin-bottom: 0.55rem;
+}
+.nc-in:focus { outline: none; border-color: var(--c-accent); }
+.nc-in::placeholder { color: #8f8781; }
+.nc-pills { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+/* ⚠️ Un velo NERO, non un colore del tema. Con `--c-input` le pillole
+   erano piu' chiare del modale e sembravano campi da riempire; con
+   `transparent` sparivano nel fondo. Qui il fondo e' quello del modale
+   SCURITO di un quarto: l'alpha funziona su qualunque tema del cliente
+   (non esiste una variabile «piu' scuro di --c-bg»), e la sola pillola
+   piena resta quella accesa. */
+.nc-pill {
+  background: var(--nc-fondo); border: 1px solid var(--c-line); color: var(--c-muted);
+  font-family: var(--font-body); font-size: 0.95rem; padding: 0.6rem 1.25rem;
+  border-radius: 999px; cursor: pointer;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.nc-pill:hover { border-color: var(--c-accent); color: var(--c-text); }
+.nc-pill.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
+.nc-slots { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+.nc-svcs { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.nc-dates { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+.nc-pay { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.2rem 0 0.5rem; }
+/* Icona sopra, etichetta piccola sotto, tutto centrato: in riga il
+   marchio Stripe (che e' largo) mandava «Link di pagamento» su due righe
+   e i tre bottoni non si somigliavano piu'. Impilati sono tutti uguali. */
+.nc-pay button {
+  flex: 1 1 120px; display: inline-flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 76px; padding: 0.8rem 0.5rem; border-radius: 10px; cursor: pointer;
+  /* Font del CORPO e peso normale: il titolo (Quicksand) qui e'
+     caricato solo in 700, quindi «non in grassetto» si ottiene
+     cambiando famiglia, non peso. */
+  font-family: var(--font-body); font-weight: 400; font-size: 0.72rem; letter-spacing: 0.02em;
+  text-align: center; line-height: 1.25;
+  background: var(--c-card); border: 1px solid var(--c-line); color: var(--c-text);
+  transition: border-color 0.15s, color 0.15s;
+}
+.nc-pay button svg { height: 18px; width: auto; max-width: 100%; flex: none; }
+/* Il marchio Stripe e' una scritta, non un simbolo: alla stessa altezza
+   degli altri due sembrerebbe il doppio piu grande. */
+.nc-pay-link svg { height: 13px; }
+.nc-pay button:hover { border-color: var(--c-accent); color: var(--c-accent); }
+.nc-pay button:disabled { opacity: 0.6; cursor: wait; }
+/* Metodo di pagamento SELEZIONATO */
+.nc-pay-btn.is-on { border-color: var(--c-accent); color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 12%, transparent); }
+/* Più aria tra le sezioni (carrello / lingua / pagamento) */
+#nc-lang-block { margin-top: 1.4rem; }
+#nc-pay-lab { display: block; margin-top: 1.4rem; }
+.nc-more { border-color: var(--c-accent); color: var(--c-accent); }
+.nc-slots .nc-pill { padding: 0.5rem 1rem; font-size: 0.9rem; }
+.nc-slots-empty { color: var(--c-muted); font-size: 0.85rem; }
+.nc-cats {
+  display: flex; gap: 0.35rem; overflow-x: auto; flex-wrap: nowrap;
+  margin-bottom: 0.55rem; padding-bottom: 0.35rem;
+  scrollbar-width: thin; scrollbar-color: var(--c-line) transparent;
+}
+.nc-cats::-webkit-scrollbar { height: 5px; }
+.nc-cats::-webkit-scrollbar-thumb { background: var(--c-line); border-radius: 999px; }
+.nc-cats .nc-pill { flex: 0 0 auto; white-space: nowrap; }
+.nc-items { max-height: 320px; overflow-y: auto; background: var(--nc-fondo); border: 1px solid var(--c-line); border-radius: 8px; }
+/* min-height: tutte le righe alte uguale, con o senza il bottone «+»
+   (26px) e con o senza prezzo. Il padding da solo non basta: la riga
+   col bottone e' piu alta di quella di solo testo. */
+.nc-item { display: flex; align-items: center; gap: 0.6rem; min-height: 3.3rem; padding: 0.85rem 0.8rem; border-bottom: 1px solid var(--c-line); font-size: 0.88rem; }
+.nc-item:last-child { border-bottom: none; }
+.nc-item .n { flex: 1; min-width: 0; }
+.nc-item .p { color: var(--c-muted); white-space: nowrap; }
+/* Piatto con formati: il nome fa da testata (niente prezzo, niente +) e
+   ogni formato ha la sua riga rientrata. Si sceglie dalla lista, senza
+   un modale in mezzo. */
+.nc-item-head { border-bottom: none; font-weight: 700; }
+/* Piatto finito in QUESTO punto: si vede ma non si aggiunge. Sparire
+   sarebbe peggio — il ristoratore lo cercherebbe credendolo un guasto. */
+.nc-item.is-off .n, .nc-item.is-off .p { opacity: 0.45; }
+.nc-soldout { flex: none; display: inline-flex; align-items: center; margin-left: 0.5rem; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-ko-chiaro); border: 1px solid rgba(237,28,36,0.5); border-radius: 999px; padding: 0.1rem 0.5rem; }
+.nc-item-var { padding-left: 1.6rem; border-bottom: none; }
+/* Dopo l'ULTIMA variante la linea torna piena: separa il piatto dal
+   successivo. (Stessa specificita della regola dopo: conta l'ordine.) */
+.nc-item-var + .nc-item { border-top: 1px solid var(--c-line); }
+/* Fra DUE varianti la linea e' rientrata: parte dove parte il
+   triangolino e finisce dove finisce il cerchio del «+», non da bordo
+   a bordo della lista. Le varianti restano un blocco solo. */
+.nc-item-var + .nc-item-var { border-top: none; position: relative; }
+.nc-item-var + .nc-item-var::before { content: ""; position: absolute; top: 0; left: 1.6rem; right: 0.8rem; border-top: 1px solid var(--c-line); }
+.nc-item-var .n { color: var(--c-text); font-weight: 700; font-size: 0.84rem; letter-spacing: 0.02em; }
+/* Triangolino corallo: e' il marcatore a dire «questa e' una variante»,
+   cosi l'etichetta resta bianca e leggibile come il resto della lista. */
+.nc-item-var .n::before { content: ""; display: inline-block; vertical-align: middle; width: 0; height: 0; margin-right: 0.5rem; position: relative; top: -1px; border-left: 6px solid var(--c-accent); border-top: 4px solid transparent; border-bottom: 4px solid transparent; }
+/* Pieno, non contornato: e' il bottone che si preme di continuo mentre
+   si compone l'ordine, spesso col dito e guardando il cliente — deve
+   essere il punto piu' acceso della riga. Al passaggio del mouse si
+   scurisce (`--c-hover`), come tutti gli altri bottoni pieni. */
+.nc-plus {
+  width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--c-accent);
+  background: var(--c-accent); color: var(--c-bg); font-size: 1rem; line-height: 1;
+  cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s;
+}
+.nc-plus:hover { background: var(--c-hover, var(--c-accent)); border-color: var(--c-hover, var(--c-accent)); }
+.nc-cart { min-height: 44px; display: flex; flex-direction: column; gap: 1rem; }
+.nc-cart-empty { color: var(--c-muted); font-size: 0.85rem; padding: 0.4rem 0; }
+.nc-cline { border-bottom: 1px solid var(--c-line); padding-bottom: 1rem; }
+.nc-cline-top {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 0.8rem;
+  font-weight: 700; margin-bottom: 0.5rem; color: var(--c-text); font-size: 0.95rem;
+}
+/* A cedere e' il nome, mai il prezzo: la pastiglia va a capo con lui. */
+.nc-cline-nome { min-width: 0; }
+.nc-cline-nome .v-chip { vertical-align: 1px; }
+.nc-cline-prezzo { flex: 0 0 auto; white-space: nowrap; }
+.nc-recap-row .v-chip { vertical-align: 1px; }
+.nc-cline-controls { display: flex; align-items: center; gap: 0.5rem; }
+.nc-cline-controls button {
+  width: 30px; height: 30px; border: 1px solid var(--c-line); background: transparent;
+  color: var(--c-text); cursor: pointer; font-size: 1.1rem; border-radius: 8px;
+  transition: border-color 0.2s ease;
+}
+.nc-cline-controls button:hover { border-color: var(--c-accent); }
+.nc-cline-qty { min-width: 22px; text-align: center; color: var(--c-text); font-weight: 700; }
+.nc-cline-remove {
+  margin-left: auto; display: inline-flex; align-items: center; justify-content: center;
+  background: rgba(237, 28, 36, 0.25) !important; border: 1px solid rgba(237, 28, 36, 0.35) !important;
+  color: var(--c-text) !important; border-radius: 8px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.nc-cline-remove:hover { background: rgba(237, 28, 36, 0.55) !important; border-color: var(--c-ko) !important; }
+.nc-cline-remove svg {
+  width: 14px; height: 14px; fill: none; stroke: currentColor;
+  stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+}
+.nc-total { display: flex; justify-content: space-between; align-items: center; margin-top: 0.7rem; font-size: 1rem; }
+.nc-total b { color: var(--c-accent); font-family: var(--font-title); font-size: 1.3rem; letter-spacing: 0.04em; }
+.nc-mod-recap { margin-top: 0.9rem; border: 1px solid var(--c-line); border-radius: 12px; padding: 0.75rem 0.9rem; background: var(--nc-fondo); }
+.nc-mod-title { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-accent); font-weight: 700; margin-bottom: 0.5rem; }
+.nc-mod-line { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.9rem; color: var(--c-text); padding: 0.22rem 0; }
+.nc-mod-line .nc-mod-k { color: var(--c-muted); }
+.nc-mod-line.add { color: #2e9e5b; font-weight: 600; }
+.nc-mod-line.rem { color: #d9534f; font-weight: 600; }
+.nc-mod-none { color: var(--c-muted); font-size: 0.9rem; }
+/* Telefono: gli step piu' piccoli, troncati se non stanno in riga. */
+@media (max-width: 640px) {
+  .nc-step { font-size: 0.62rem; letter-spacing: 0.02em; min-width: 0; padding: 0.3rem 0.2rem 0.6rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Rimborso: guscio, campi e bottoni sono i condivisi. Qui resta solo la
+   riga «€ [importo] [Tutto]», che e' l'unica cosa propria del modale.
+   Spariti anche i 1000 di z-index: il guscio sta a 400 come ogni altro
+   modale, e il toast a 2000 resta sopra — com'e' giusto, perche'
+   annuncia l'esito del rimborso mentre la finestra e' ancora aperta. */
+.rf-sub { color: var(--c-muted); font-size: 0.9rem; margin: 0 0 1.1rem; }
+.rf-inputrow { display: flex; align-items: center; gap: 0.5rem; }
+.rf-euro { color: var(--c-muted); font-size: 1.2rem; }
+/* L'importo non prende tutta la riga: e' un numero corto, e accanto
+   deve starci «Tutto». */
+#rf-amount { flex: 0 1 170px; font-size: 1.15rem; }
+.rf-msg { min-height: 1.1rem; font-size: 0.85rem; margin: 0.9rem 0 0; color: var(--c-ko-chiaro); }
+.rf-msg.ok { color: var(--c-ok); }
+.rf-msg:empty { display: none; }

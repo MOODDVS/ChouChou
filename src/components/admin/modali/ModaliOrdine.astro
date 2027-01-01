@@ -1,0 +1,46 @@
+---
+/**
+ * TUTTI I MODALI DI UN ORDINE, in un tag solo (1/1/2027, roadmap M12): nuovo /
+ * modifica, rimborso, supplemento, ritardo, incasso col QR.
+ *
+ * Una pagina che li vuole mette questo tag in fondo al `<body>` e chiama le
+ * funzioni di `lib/admin/ordini/modali.ts`. Nient'altro.
+ *
+ * `pagaOnline` (il link di pagamento si offre solo se la sede puo' incassare)
+ * lo passa chi l'ha gia' letto; se no si legge qui.
+ */
+import ModaleOrdine from "./ModaleOrdine.astro";
+import ModaleRimborso from "./ModaleRimborso.astro";
+import ModaleSupplemento from "./ModaleSupplemento.astro";
+import ModaleRitardo from "./ModaleRitardo.astro";
+import ModaleQrIncasso from "./ModaleQrIncasso.astro";
+import { verificaTokenLocale } from "../../../lib/admin/adminAuth";
+import { ambitoDiRichiesta, pagamentoOnlineAttivo } from "../../../lib/admin/sede";
+import { fusoDi } from "../../../lib/fuso";
+import type { AdminLang } from "../../../i18n/admin";
+
+interface Props { lang?: AdminLang; pagaOnline?: boolean }
+const { lang } = Astro.props;
+// ⚠️ Parte da `true`: un bottone di troppo da' un errore leggibile quando lo si
+// preme; un bottone che sparisce senza motivo e' una telefonata.
+let pagaOnline = Astro.props.pagaOnline ?? true;
+let fuso = "";
+if (Astro.props.pagaOnline === undefined) {
+  try {
+    const token = Astro.cookies.get("mdd_at")?.value ?? "";
+    const staff = token ? await verificaTokenLocale(token) : null;
+    if (staff) {
+      const ambito = await ambitoDiRichiesta(Astro.request, staff);
+      [pagaOnline, fuso] = await Promise.all([pagamentoOnlineAttivo(ambito), fusoDi(ambito)]);
+    }
+  } catch { /* resta com'e' */ }
+}
+---
+
+{/* L'ora del ristorante, per le pagine senza l'header dell'admin. */}
+{fuso && <div hidden data-tz={fuso}></div>}
+<ModaleOrdine lang={lang} pagaOnline={pagaOnline} />
+<ModaleRimborso lang={lang} />
+<ModaleSupplemento lang={lang} />
+<ModaleRitardo lang={lang} />
+<ModaleQrIncasso lang={lang} />

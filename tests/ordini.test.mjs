@@ -353,7 +353,7 @@ test("il recap delle modifiche confronta le stesse chiavi dei due lati", () => {
   // il ristoratore leggeva una modifica che non aveva mai fatto — cioe' la
   // cosa peggiore che possa fare un riquadro di controllo.
   // La fotografia si costruisce dal CARRELLO, con la stessa funzione.
-  const pag = leggi("src/pages/admin/orders.astro");
+  const pag = leggi("src/lib/admin/ordini/nuovo.ts");
   const blocco = pag.match(/const origItems = new Map<string, number>\(\);([\s\S]*?)\n\s*ncOrig = \{/);
   assert.ok(blocco, "la fotografia dell'ordine (origItems) non e' piu' riconoscibile");
   assert.match(blocco[1], /for \(const r of ncCart\.values\(\)\) origItems\.set\(ncNome\(r\)/,
@@ -370,7 +370,7 @@ test("in modifica il bottone Salva si accende solo se qualcosa e' cambiato", () 
   // Chi decide e' uno solo — `aggiornaSalva` — e la domanda "e' cambiato?" ha
   // una risposta sola — `ncCambiato` — altrimenti il riquadro MODIFICHE e il
   // bottone finiscono per dire due cose diverse.
-  const pag = leggi("src/pages/admin/orders.astro");
+  const pag = leggi("src/lib/admin/ordini/nuovo.ts");
   assert.match(pag, /function aggiornaSalva\(\)/, "aggiornaSalva non c'e' piu': nessuno decide se il bottone va mostrato");
   assert.match(pag, /function ncCambiato\(\)/, "ncCambiato non c'e' piu'");
   assert.match(pag, /const mostra = ncEditId \? ncCambiato\(\)/,
@@ -382,9 +382,14 @@ test("in modifica il bottone Salva si accende solo se qualcosa e' cambiato", () 
   assert.match(pag, /ncOrig\.cliente !== ncFirmaCliente\(\)/,
     "le modifiche ai dati del cliente non contano piu': si cambia l'email e non si puo' salvare");
   // Nessuno accende il bottone alle spalle di aggiornaSalva.
-  const accensioni = pag.match(/nc-send[\s\S]{0,200}?style\.display\s*=\s*"(?:inline-)?block"/g) ?? [];
-  assert.equal(accensioni.length, 0,
-    "qualcuno accende di nuovo #nc-send a mano invece di passare da aggiornaSalva");
+  // ⚠️ E si accende con `hidden`, mai con lo stile (1/1/2027): l'apertura lo
+  // spegneva con `hidden` e aggiornaSalva lo riaccendeva con `style.display`.
+  // `[hidden]` vince sempre, e dal 16/12/2026 un ordine nuovo non si poteva
+  // piu' confermare: il bottone finale non compariva mai.
+  assert.match(pag, /b\.hidden = !mostra;/, "aggiornaSalva non accende piu' il bottone con `hidden`");
+  assert.equal((pag.match(/getElementById\("nc-send"\)[^;]*\.hidden\s*=/g) ?? []).length, 0,
+    "qualcuno tocca #nc-send a mano invece di passare da aggiornaSalva");
+  assert.match(leggi("src/components/admin/modali/ModaleOrdine.astro"), /id="nc-send" hidden/);
 });
 
 test("i soldi presi al banco non sono soldi di Stripe", () => {
@@ -424,7 +429,7 @@ test("il metodo di pagamento si cambia solo dal server, e solo in cassa", () => 
   assert.match(api, /incassaOra = ord\.status === "pending"/,
     "scegliere il metodo non incassa piu' l'ordine: resterebbe «da incassare» con un metodo di cassa addosso");
   // E il modale deve mandarlo.
-  assert.match(leggi("src/pages/admin/orders.astro"), /\.\.\.\(ncPayment \? \{ payment: ncPayment \} : \{\}\)/,
+  assert.match(leggi("src/lib/admin/ordini/nuovo.ts"), /\.\.\.\(ncPayment \? \{ payment: ncPayment \} : \{\}\)/,
     "il modale non manda piu' il metodo: la scelta non arriva al server");
 });
 
@@ -681,15 +686,18 @@ test("non si completa un ordine lasciando dei soldi da rendere", () => {
   const pag = leggi("src/pages/admin/orders.astro");
   assert.match(pag, /const daRendere = Math\.max\(0, Math\.round\(Number\(ord\?\.refund_due_cents \?\? 0\)\)\)/,
     "«Completato» non guarda piu' se c'e' una differenza da rendere");
-  assert.match(pag, /if \(daRendere > 0\) \{\s*\n\s*apriRimborsoCon\(id, daRendere, true\);/,
+  assert.match(pag, /if \(daRendere > 0\) \{\s*\n\s*apriRimborso\(\{ id, importo: daRendere, differenza: true \}\);/,
     "completare non apre piu' il rimborso: il debito sparisce dalla vista");
 
   // ⚠️ E deve partire in modo DIFFERENZA. Senza `difference: true` il server
   // non azzera `refund_due_cents`: i soldi escono, il bottone resta, e si
   // rischia di rimborsare due volte.
-  assert.match(pag, /\.\.\.\(rfDiff \? \{ difference: true \} : \{\}\)/,
+  const rimborso = leggi("src/lib/admin/ordini/rimborso.ts");
+  assert.match(rimborso, /\.\.\.\(rfDiff \? \{ difference: true \} : \{\}\)/,
     "il rimborso della differenza parte come rimborso normale: il debito non si azzera e si puo' pagare due volte");
-  assert.match(pag, /if \(rfDiff\) ord\.refund_due_cents = Math\.max\(0/,
+  // Il residuo lo dice il server: la lista si rilegge, firma azzerata.
+  assert.match(rimborso, /await ordiniCambiati\(\)/, "dopo il rimborso nessuno avvisa la lista");
+  assert.match(pag, /quandoOrdiniCambiano\(async \(\) => \{[\s\S]{0,120}firmaOrdini = "";\s*await carica\(true\)/,
     "dopo il rimborso il debito non si azzera nella card: il bottone resta su soldi gia' usciti");
 });
 
@@ -732,6 +740,9 @@ test("il supplemento si puo' incassare al banco, e non sparisce se chiudi lo ste
   // cancellava dalla vista una somma ancora dovuta.
   assert.match(pag, /const vivo = o\.status === "paid" \|\| o\.status === "done"/,
     "il supplemento e' tornato a vedersi solo sugli ordini in corso: completando, la somma dovuta sparisce dalla card");
+  // E si TOCCA anche li': fino all'1/1/2027 la barra c'era e non rispondeva.
+  assert.equal((pag.match(/if \(toccoSupplemento\(btn, [^)]+\)\) return;/g) ?? []).length, 2,
+    "una delle due griglie non ascolta piu' la barra del supplemento");
 });
 
 test("completare con un supplemento in sospeso avverte, ma non blocca", () => {
@@ -740,10 +751,11 @@ test("completare con un supplemento in sospeso avverte, ma non blocca", () => {
   // Il supplemento no: lo paga il cliente online o lo porta al banco. Bloccare
   // lascerebbe un ordine gia' consegnato per sempre fra gli attivi.
   const pag = leggi("src/pages/admin/orders.astro");
-  assert.match(pag, /if \(daIncassare > 0\) \{\s*\n\s*apriSupplemento\(id, daIncassare\);/,
+  assert.match(pag, /if \(daIncassare > 0\) \{\s*\n\s*apriSupplemento\(\{ id, importo: daIncassare \}\);/,
     "completare non avverte piu' del supplemento in sospeso");
-  assert.match(pag, /supAnyway\.addEventListener/, "sparita la via d'uscita «completa lo stesso»: l'ordine resterebbe intrappolato");
-  assert.match(pag, /tr\("ord\.supAnyway"\)/, "«completa lo stesso» non ha piu' un'etichetta");
+  const sup = leggi("src/lib/admin/ordini/supplemento.ts");
+  assert.match(sup, /supAnyway\.addEventListener/, "sparita la via d'uscita «completa lo stesso»: l'ordine resterebbe intrappolato");
+  assert.match(sup, /tr\("ord\.supAnyway"\)/, "«completa lo stesso» non ha piu' un'etichetta");
 });
 
 test("lo stato che disegna le card e' dichiarato una volta, prima di cardHTML", () => {

@@ -22,7 +22,6 @@ const DA_CONVERTIRE = {
   "src/pages/admin/index.astro": 3,
   "src/pages/admin/marketing.astro": 11,
   "src/pages/admin/menu.astro": 6,
-  "src/pages/admin/orders.astro": 4,
   "src/pages/admin/print.astro": 1,
   "src/pages/admin/reservations.astro": 2, // servizi e sezioni del giorno
   "src/pages/admin/settings.astro": 5,
@@ -84,6 +83,39 @@ test("chi usa i modali delle prenotazioni li mette e si iscrive ai cambiamenti",
     assert.match(t, /quandoPrenotazioniCambiano\(/, f);
     assert.doesNotMatch(t, /solo=1/, `${f} apre ancora un modale in una cornice`);
   }
+});
+
+test("i cinque modali degli ordini: componente + funzione, e una visibilita' sola", () => {
+  const coppie = [
+    ["ModaleOrdine", "nc-overlay", "nuovo", ["apriNuovoOrdine", "modificaOrdine"]],
+    ["ModaleRimborso", "rf-overlay", "rimborso", ["apriRimborso"]],
+    ["ModaleSupplemento", "sup-overlay", "supplemento", ["apriSupplemento"]],
+    ["ModaleRitardo", "rit-overlay", "ritardo", ["apriRitardo"]],
+    ["ModaleQrIncasso", "qr-overlay", "qr", ["apriQrIncasso"]],
+  ];
+  const tutti = leggi("src/components/admin/modali/ModaliOrdine.astro");
+  for (const [comp, id, modulo, funzioni] of coppie) {
+    const markup = leggi(`src/components/admin/modali/${comp}.astro`);
+    const codice = leggi(`src/lib/admin/ordini/${modulo}.ts`);
+    assert.match(markup, new RegExp(`<Modal lang=\\{lang\\} id="${id}"`), comp);
+    assert.match(markup, /styles\/ordini\.css/, `${comp} porta con se' il suo CSS`);
+    assert.match(tutti, new RegExp(`<${comp} lang=\\{lang\\}`));
+    assert.match(codice, new RegExp(`getElementById\\("${id}"\\)`));
+    assert.match(codice, /collegaChiusura\(/, modulo);
+    assert.match(codice, /mostraModale\(/, modulo);
+    for (const f of funzioni) assert.match(codice, new RegExp(`export (async )?function ${f}\\(`));
+    const cercati = new Set([...codice.matchAll(/getElementById\("([\w-]+)"\)/g)].map((m) => m[1]));
+    for (const c of cercati) {
+      assert.ok(markup.includes(`id="${c}"`) || markup.includes(`titleId="${c}"`) || codice.includes(`id="${c}"`), `${modulo}.ts cerca #${c}, che ${comp} non ha`);
+    }
+    // ⚠️ `hidden` e nient'altro: mescolato con lo stile, «+ Commande» non si
+    // e' potuto confermare dal 16/12/2026 all'1/1/2027.
+    assert.doesNotMatch(codice, /style\.display/, modulo);
+    assert.doesNotMatch(markup, /display:\s*none/, comp);
+  }
+  const pag = leggi("src/pages/admin/orders.astro");
+  assert.match(pag, /<ModaliOrdine lang=\{lang\}/);
+  assert.match(pag, /quandoOrdiniCambiano\(/);
 });
 
 test("la lista si accorge di OGNI modifica, non solo di alcuni campi", () => {

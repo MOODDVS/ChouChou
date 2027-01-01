@@ -152,7 +152,10 @@ test("guardia · «euro» sta in un posto solo", () => {
   for (const f of ["index", "orders", "clients", "menu", "stats"]) {
     const src = readFileSync(new URL(`../src/pages/admin/${f}.astro`, import.meta.url), "utf8");
     assert.ok(!/function euro\(cents/.test(src), `${f}.astro non ridichiara euro()`);
-    assert.ok(/importoDa/.test(src), `${f}.astro usa lib/soldi`);
+    // Commandes la prende dai dati degli ordini, che la prendono da lib/soldi.
+    const fonte = f === "orders" ? readFileSync(new URL("../src/lib/admin/ordini/dati.ts", import.meta.url), "utf8") : src;
+    assert.ok(/importoDa/.test(fonte), `${f}.astro usa lib/soldi`);
+    if (f === "orders") assert.match(src, /import \{[^}]*\beuro\b[^}]*\} from "[^"]*lib\/admin\/ordini\/dati"/);
   }
 });
 

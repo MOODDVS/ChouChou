@@ -1,0 +1,32 @@
+---
+/**
+ * RITARDARE IL RITIRO, e dirlo al cliente. Lo apre `apriRitardo()`
+ * (`lib/admin/ordini/ritardo.ts`).
+ *
+ * ⚠️ I riquadri sono gli STESSI dei crediti della newsletter
+ * (`styles/packs.css`): la stessa domanda — «quale di questi quattro?» — non
+ * deve avere due vestiti in due pagine.
+ * ⚠️ Ogni riquadro mostra L'ORA CHE RISULTA, non solo i minuti: e' quella che
+ * il cliente leggera' nell'email, ed e' l'unica cosa che il ristoratore deve
+ * poter confrontare con l'orologio della cucina.
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/ordini.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="rit-overlay" title={t("ord.delayTitle")} titleId="rit-title" width="460px">
+  <p class="rit-ora" id="rit-sub"></p>
+  <div class="c-packs rit-packs" id="rit-scelte"></div>
+  <p class="rit-avviso" id="rit-avviso"></p>
+  <Fragment slot="foot">
+    <span class="rit-err" id="rit-msg"></span>
+    <button class="md-btn" type="button" data-md-close>{t("common.cancel")}</button>
+    <button class="md-btn md-btn-primary" type="button" id="rit-ok" disabled></button>
+  </Fragment>
+</Modal>
