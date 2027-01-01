@@ -81,6 +81,11 @@ try {
       .sa-griglia { --sa-dx: 440px; display: grid; grid-template-columns: minmax(0, 1fr) var(--sa-dx); gap: 0.75rem; height: calc(100dvh - 180px); min-height: 480px; }
       .sa-box { border: 1px solid var(--c-line); border-radius: 12px; overflow: hidden; background: var(--c-card); min-height: 0; }
       .sa-box iframe { display: block; width: 100%; height: 100%; border: 0; background: transparent; }
+      /* La mappa si mostra quando e' PRONTA (1/1/2027): banco preparato e
+         «Toutes» gia' acceso. Prima si vedeva la sala dell'ultima volta che
+         poi cambiava sotto gli occhi. */
+      #sa-mappa { visibility: hidden; }
+      #sa-mappa.is-pronta { visibility: visible; }
       /* La piantina SENZA riquadro intorno: i muri della sala bastano. */
       .sa-sinistra { border: 0; border-radius: 0; background: none; }
       .sa-destra { display: flex; flex-direction: column; position: relative; }
@@ -233,6 +238,7 @@ try {
       import { supabaseBrowser } from "../../lib/supabaseBrowser";
       import { collegaLogout } from "../../lib/admin/logout";
       import { collegaModaliPrenotazione } from "../../lib/admin/modaliPrenotazione";
+      import { rileggiCornice } from "../../lib/admin/rileggiCornice";
 
       /* ⚠️ `#app` nasce nascosto (base.css) e si mostra solo con una sessione,
          come in ogni pagina dell'admin: senza, la pagina restava vuota. */
@@ -328,7 +334,12 @@ try {
         // La mappa si rilegge da sola ogni minuto: la scelta si riaccende.
         new MutationObserver(evidenzia).observe(d.body, { childList: true, subtree: true });
         evidenzia();
+        // Pronta: «Toutes» e' gia' acceso; si mostra al fotogramma dopo.
+        requestAnimationFrame(() => mappa?.classList.add("is-pronta"));
       };
+      /* Dopo un'azione la mappa si RILEGGE sul posto (`rhRileggi`), non si
+         ricarica: niente lampo, la sala scelta resta. */
+      const rileggiMappa = () => rileggiCornice(mappa);
 
       /* LE SALE IN FONDO, al centro: una copia delle pillole della mappa (che
          la mappa nasconde al banco). Il tocco preme la pillola vera, quindi
@@ -392,10 +403,10 @@ try {
         if (scheda) scheda.style.visibility = "";
         let percorso = "";
         try { percorso = scheda.contentWindow?.location.pathname ?? ""; } catch { /* altra origine: mai */ }
-        if (percorso.replace(/\/+$/, "") === "/admin/salle") { chiudi(); mappa?.contentWindow?.location.reload(); return; }
+        if (percorso.replace(/\/+$/, "") === "/admin/salle") { chiudi(); rileggiMappa(); return; }
         // L'asporto finito (o annullato) torna alla sua lista: qui si richiude.
         if (percorso.replace(/\/+$/, "") === "/admin/salle/asporto") { chiudi(); return; }
-        if (!primoCarico) mappa?.contentWindow?.location.reload();
+        if (!primoCarico) rileggiMappa();
         primoCarico = false;
       });
 
@@ -409,9 +420,10 @@ try {
       const colQr = document.getElementById("sa-qr") as HTMLIFrameElement | null;
       const colAsporto = document.getElementById("sa-asporto") as HTMLIFrameElement | null;
       /* Le viste della colonna si rileggono da sole (Prenotazioni e Ordini
-         hanno il loro giro); dopo un'azione qui si rileggono subito. */
+         hanno il loro giro); dopo un'azione qui si rileggono subito, SUL
+         POSTO (`rileggiCornice`), poi si ricontano i tab. */
       const rileggiColonna = () => {
-        [colResa, colOrdini, colQr, colAsporto].forEach((f) => { try { f?.contentWindow?.location.reload(); } catch { /* mai */ } });
+        [colResa, colOrdini, colQr, colAsporto].forEach((f) => rileggiCornice(f, () => aggiornaConti()));
       };
       /* I modali delle prenotazioni sopra la Sala (nuova dal «+», dettagli e
          modifica dalle card di «Résa.»): `lib/admin/modaliPrenotazione.ts`.
@@ -419,7 +431,7 @@ try {
       const apriSolo = collegaModaliPrenotazione({
         colonna: () => colResa?.contentWindow,
         titolo: document.querySelector<HTMLElement>('[data-piu="resa"]')?.textContent?.trim() ?? "",
-        chiusi: () => { rileggiColonna(); mappa?.contentWindow?.location.reload(); },
+        chiusi: () => { rileggiColonna(); rileggiMappa(); },
       });
       /* Le cornici di Comm. e QR sono le pagine del palmare: senza la loro
          testa e la loro barra, e la card apre la scheda del tavolo QUI. I

@@ -125,3 +125,21 @@ test("il palmare ha «Résa.» dopo Salle, coi modali della Sala (1/1/2027)", ()
   assert.match(pg, /class="pal-nuovo"/);
   assert.match(readFileSync("src/components/admin/PalmareHead.astro", "utf8"), /\.pal-nuovo \{/);
 });
+
+test("la Sala non ricarica le cornici: le rilegge sul posto, niente lampi (1/1/2027)", () => {
+  const sala = readFileSync("src/pages/admin/sala.astro", "utf8");
+  assert.doesNotMatch(sala, /location\.reload\(\)/, "una cornice della Sala si ricarica ancora: lampo garantito");
+  assert.match(sala, /rileggiCornice\(mappa\)/);
+  assert.match(sala, /#sa-mappa \{ visibility: hidden; \}/, "la mappa si deve mostrare solo quando e' pronta");
+  assert.match(sala, /mappa\?\.classList\.add\("is-pronta"\)/);
+  for (const f of ["src/pages/admin/salle.astro", "src/pages/admin/salle/orders.astro", "src/pages/admin/salle/asporto.astro", "src/pages/admin/reservations.astro"]) {
+    assert.match(readFileSync(f, "utf8"), /\.rhRileggi = /, `${f} non si fa rileggere sul posto`);
+  }
+  const res = readFileSync("src/pages/admin/salle/reservations.astro", "utf8");
+  assert.doesNotMatch(res, /location\.reload\(\)/);
+  const head = readFileSync("src/components/admin/PalmareHead.astro", "utf8");
+  // La testa e la barra del palmare non nascono al banco (prima: nascoste dopo il caricamento).
+  assert.match(head, /\{banco && <style is:inline nonce=\{nonce\} set:html="\.sal-testa, \.sal-nav \{ display: none !important; \}" \/>\}/);
+  // La sala del palmare non si fa vedere dentro la scheda del banco.
+  assert.match(head, /f\.id === "sa-tavolo" && \(p === "\/admin\/salle" \|\| p === "\/admin\/salle\/asporto"\)/);
+});

@@ -285,6 +285,8 @@ const iniziale = (nome: string) => nome.trim().slice(0, 1).toUpperCase() || "·"
       aggiorna();
       setInterval(() => { if (document.visibilityState === "visible") aggiorna(); }, 30_000);
       setInterval(() => { void rileggi(); }, 60_000);
+      // La pagina «Sala» del banco la rilegge sul posto, senza ricaricarla.
+      (window as Window & { rhRileggi?: () => Promise<void> }).rhRileggi = rileggi;
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void rileggi(); });
     </script>
   </body>
