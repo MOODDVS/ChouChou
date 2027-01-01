@@ -143,3 +143,11 @@ test("la Sala non ricarica le cornici: le rilegge sul posto, niente lampi (1/1/2
   // La sala del palmare non si fa vedere dentro la scheda del banco.
   assert.match(head, /f\.id === "sa-tavolo" && \(p === "\/admin\/salle" \|\| p === "\/admin\/salle\/asporto"\)/);
 });
+
+test("niente lampi bianchi: le cornici si mostrano solo quando hanno qualcosa da mostrare (1/1/2027)", () => {
+  const modali = readFileSync("src/lib/admin/modaliPrenotazione.ts", "utf8");
+  assert.match(modali, /background:transparent;visibility:hidden"/, "la cornice del modale nasce visibile: Safari la dipinge di bianco");
+  assert.match(modali, /querySelector\("\.md-overlay:not\(\[hidden\]\)"\)/);
+  const sala = readFileSync("src/pages/admin/sala.astro", "utf8");
+  assert.match(sala, /contentWindow\?\.addEventListener\("pagehide", nascondiScheda\)/, "la scheda che cambia pagina da sola non si nasconde");
+});

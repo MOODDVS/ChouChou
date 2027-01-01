@@ -401,6 +401,11 @@ try {
       function nascondiScheda() { if (scheda) scheda.style.visibility = "hidden"; }
       scheda?.addEventListener("load", () => {
         if (scheda) scheda.style.visibility = "";
+        /* ⚠️ Anche quando la scheda cambia pagina DA SOLA (Installer → la
+           carta, Valider, un tavolo spostato): fra una pagina e l'altra
+           Safari dipinge la cornice di bianco (video di Enzo, 1/1/2027).
+           Appena la pagina se ne va la cornice si nasconde; torna al load. */
+        try { scheda?.contentWindow?.addEventListener("pagehide", nascondiScheda); } catch { /* mai */ }
         let percorso = "";
         try { percorso = scheda.contentWindow?.location.pathname ?? ""; } catch { /* altra origine: mai */ }
         if (percorso.replace(/\/+$/, "") === "/admin/salle") { chiudi(); rileggiMappa(); return; }

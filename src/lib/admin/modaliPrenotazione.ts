@@ -21,8 +21,25 @@ export function collegaModaliPrenotazione(opz: {
     if (cornice) return;
     cornice = document.createElement("iframe");
     cornice.title = opz.titolo ?? "";
-    cornice.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:600;background:transparent";
+    // ⚠️ INVISIBILE finche' il modale non e' aperto (1/1/2027, video di
+    // Enzo): mentre la pagina si carica, Safari dipinge la cornice di BIANCO
+    // a tutto schermo — un lampo bianco a ogni «Nouvelle réservation».
+    cornice.style.cssText = "position:fixed;inset:0;width:100%;height:100%;border:0;z-index:600;background:transparent;visibility:hidden";
     cornice.src = `/admin/reservations?solo=1&${richiesta}`;
+    const questa = cornice;
+    questa.addEventListener("load", () => {
+      // Il modale si apre alla fine dello script della pagina: si aspetta lui
+      // (al massimo 4 secondi, poi si mostra comunque).
+      const inizio = Date.now();
+      const guarda = () => {
+        if (cornice !== questa) return;
+        let aperto = false;
+        try { aperto = Boolean(questa.contentDocument?.querySelector(".md-overlay:not([hidden])")); } catch { aperto = true; }
+        if (aperto || Date.now() - inizio > 4000) { questa.style.visibility = ""; return; }
+        window.setTimeout(guarda, 40);
+      };
+      guarda();
+    }, { once: true });
     document.body.appendChild(cornice);
   };
   window.addEventListener("message", (e) => {
