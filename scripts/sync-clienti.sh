@@ -6,6 +6,7 @@
 # Uso:
 #   ./scripts/sync-clienti.sh          fetch + merge + push su tutti i clienti
 #   ./scripts/sync-clienti.sh --dry    mostra solo cosa entrerebbe, NIENTE push
+#   ./scripts/sync-clienti.sh --senza-prova   salta le prove nel browser (urgenza)
 #
 # Prerequisito: i repo cliente devono essere clonati in locale (vedi CLIENTI).
 # Sicuro da rilanciare: se un cliente è già aggiornato, lo salta.
@@ -35,6 +36,19 @@ ENGINE_URL="https://github.com/MOODDVS/MOODD-Admin.git"
 BRANCH="main"
 
 DRY=0; [ "${1:-}" = "--dry" ] && DRY=1
+
+# ---- Le prove nel browser (1/1/2027) ----
+# Il motore arriva a tredici ristoranti: prima si prova che si ordina, si
+# incassa e si prenota davvero. Due minuti, e niente se questo codice e' gia'
+# passato. Dal 16/12/2026 «+ Commande» e' rimasto bloccato due settimane
+# perche' nessuno lo cliccava.
+if [ $DRY -eq 0 ] && [ "${1:-}" != "--senza-prova" ]; then
+  if ! (cd "$(dirname "$0")/.." && npm run --silent prova -- --se-serve); then
+    echo "✗ Le prove nel browser non passano: NIENTE e' stato mandato ai clienti."
+    echo "  Se e' un'urgenza e sai perche': ./scripts/sync-clienti.sh --senza-prova"
+    exit 1
+  fi
+fi
 ok=(); ko=(); skip=()
 
 for repo in "${CLIENTI[@]}"; do

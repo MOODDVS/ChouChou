@@ -11,12 +11,22 @@ import ModalePrenotazione from "./ModalePrenotazione.astro";
 import ModaleDettagliPrenotazione from "./ModaleDettagliPrenotazione.astro";
 import ModaleEliminaPrenotazione from "./ModaleEliminaPrenotazione.astro";
 import ModaleNoShow from "./ModaleNoShow.astro";
+import { claimsDaToken } from "../../../lib/admin/adminAuth";
+import { ambitoDiRichiesta } from "../../../lib/admin/sede";
+import { fusoDi } from "../../../lib/fuso";
 import type { AdminLang } from "../../../i18n/admin";
 
 interface Props { lang?: AdminLang }
 const { lang } = Astro.props;
+// Il fuso del ristorante, per le pagine senza l'header dell'admin (palmare).
+let fuso = "";
+try {
+  const staff = await claimsDaToken(Astro.cookies.get("mdd_at")?.value ?? "");
+  if (staff) fuso = await fusoDi(await ambitoDiRichiesta(Astro.request, staff));
+} catch { /* resta quello di ripiego */ }
 ---
 
+{fuso && <div hidden data-tz={fuso}></div>}
 <ModaleDettagliPrenotazione lang={lang} />
 <ModalePrenotazione lang={lang} />
 <ModaleEliminaPrenotazione lang={lang} />

@@ -13,6 +13,7 @@
     "preview": "astro preview",
     "astro": "astro",
     "test": "vitest run",
+    "prova": "node prove/lancia.mjs",
     "migrazioni": "node scripts/genera-tutto.mjs"
   },
   "dependencies": {
