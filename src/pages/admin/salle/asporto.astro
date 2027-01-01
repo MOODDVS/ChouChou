@@ -216,6 +216,8 @@ const dettagli = JSON.stringify(Object.fromEntries(ordini.map((o) => [o.id, {
       // «Ordine registrato» si legge una volta: poi l'indirizzo torna pulito.
       if (location.search.includes("creato=1")) history.replaceState(null, "", location.pathname);
       setInterval(() => { void rileggi(); }, 60_000);
+      // La pagina «Sala» del banco la rilegge sul posto, senza ricaricarla.
+      (window as Window & { rhRileggi?: () => Promise<void> }).rhRileggi = rileggi;
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void rileggi(); });
     </script>
   </body>

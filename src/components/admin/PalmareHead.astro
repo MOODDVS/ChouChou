@@ -16,6 +16,10 @@ const { titolo } = Astro.props;
 // La CSP dell'admin esegue solo gli script col nonce della richiesta
 // (middleware.ts): anche quello dello zoom qui sotto deve portarlo.
 const nonce = Astro.locals.cspNonce;
+// Al banco (la pagina «Sala», `?banco=1`) la pillola del cameriere e la barra
+// in basso non servono: nascoste GIA' nell'HTML, e non dopo il caricamento —
+// prima si vedevano per un attimo a ogni apertura (1/1/2027).
+const banco = Astro.url.searchParams.get("banco") === "1";
 ---
 
 <meta charset="utf-8" />
@@ -103,6 +107,22 @@ const nonce = Astro.locals.cspNonce;
   }
   .pm-scelta[aria-pressed="true"] { background: var(--c-accent); color: var(--c-bg); border-color: var(--c-accent); }
 </style>
+{banco && <style is:inline nonce={nonce} set:html=".sal-testa, .sal-nav { display: none !important; }" />}
+<script is:inline nonce={nonce}>
+  // DENTRO LA SCHEDA DEL BANCO (1/1/2027): quando la scheda di un tavolo torna
+  // alla sala del palmare (tavolo liberato, freccia) o un asporto torna alla
+  // sua lista, la pagina «Sala» richiude la scheda. Quella pagina non deve
+  // farsi vedere nemmeno un istante: si nasconde prima di disegnarsi.
+  (function () {
+    try {
+      var f = window.frameElement;
+      var p = location.pathname.replace(/\/+$/, "");
+      if (f && f.id === "sa-tavolo" && (p === "/admin/salle" || p === "/admin/salle/asporto")) {
+        document.documentElement.style.visibility = "hidden";
+      }
+    } catch (e) { /* altra origine: mai */ }
+  })();
+</script>
 <script is:inline nonce={nonce}>
   // Le due dita su iPhone e iPad: Safari ignora `user-scalable=no`, ma lascia
   // annullare i suoi gesti. E un tocco a piu' dita che si muove non scorre.

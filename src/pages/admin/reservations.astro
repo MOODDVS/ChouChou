@@ -2004,6 +2004,9 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         //    ridisegna solo se sono cambiati (disdette/modifiche del cliente,
         //    prenotazioni spostate ad altro giorno). Nessun lampeggìo.
         setInterval(refreshLive, 25_000);
+        // La colonna «Résa.» (Sala del banco, palmare) si rilegge sul posto
+        // dopo un'azione, invece di ricaricare la pagina: niente lampo.
+        (window as Window & { rhRileggi?: () => Promise<void> }).rhRileggi = () => carica(true);
 
         // Gli stati temporali (En cours / Fini ?) si aggiornano da soli
         setInterval(render, 60_000);

@@ -146,6 +146,8 @@ const HIDDEN_CSS = "[hidden]{display:none!important}";
 const LAYOUT_CSS =
   ":root{--h-header:81px;--h-nav-h:57px;--h-nav-gap:1.25rem;--h-nav:calc(var(--h-nav-h) + var(--h-nav-gap))}" +
   "main{--pad-y:2rem;--pad-x:1.5rem;flex:1;width:100%;padding:var(--pad-y) var(--pad-x) calc(var(--h-nav) + 3rem)}" +
+  // Telefono e tablet in verticale: l'isola piu' piccola (AdminNav, 1/1/2027).
+  "@media(max-width:1023px){:root{--h-nav-h:48px;--h-nav-gap:0.9rem}}" +
   "@media(max-width:640px){main{--pad-y:1.25rem;--pad-x:1rem}}" +
   // iPad orizzontale al dito: stessa fascia di styles/tablet.css.
   "@media(min-width:1024px) and (max-width:1366px) and (pointer:coarse){:root{--h-header:51px;--h-nav-h:46px;--h-nav-gap:0.9rem}main{--pad-y:1rem;--pad-x:1rem}}";

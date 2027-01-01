@@ -53,6 +53,7 @@ const cameriere = await cameriereDellaPillola(staff, CLIENT.nome);
 
     <script>
       import { collegaModaliPrenotazione } from "../../../lib/admin/modaliPrenotazione";
+      import { rileggiCornice } from "../../../lib/admin/rileggiCornice";
 
       const lista = document.getElementById("pr-lista") as HTMLIFrameElement | null;
       /* Nel palmare la lista sta sul fondo della pagina (nella Sala sta sul
@@ -74,7 +75,7 @@ const cameriere = await cameriereDellaPillola(staff, CLIENT.nome);
       const apri = collegaModaliPrenotazione({
         colonna: () => lista?.contentWindow,
         titolo: document.getElementById("pr-nuova")?.textContent?.trim() ?? "",
-        chiusi: () => { try { lista?.contentWindow?.location.reload(); } catch { /* mai */ } },
+        chiusi: () => rileggiCornice(lista),
       });
       document.getElementById("pr-nuova")?.addEventListener("click", () => apri("nouvelle=1"));
     </script>

@@ -584,7 +584,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
          e si porta via il suo margine. Messo sugli orari avrebbe lasciato un
          vuoto in fondo al blocco proprio nei giorni senza grafico. */
       .j-hm { margin-top: 1rem; }
-      .j-hm-plot { display: flex; align-items: flex-end; gap: 4px; height: 74px; position: relative; }
+      .j-hm-plot { display: flex; align-items: flex-end; gap: min(4px, 1.2%); height: 74px; position: relative; min-width: 0; }
       /* LE LINEE DEL GRAFICO: pavimento, meta', soffitto.
          ⚠️ Stanno SOPRA le barre, non dietro: una linea dietro si interrompe
          dove passa una barra, e proprio sulla barra alta — quella che si vuole
@@ -614,9 +614,15 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
          ⚠️ Una barra resta al suo posto anche a zero: se sparisse, le altre
          scivolerebbero e le ore non sarebbero piu' incolonnate — un grafico
          che si muove da solo mentre i numeri cambiano. */
-      .j-hb { flex: 1 1 0; height: 100%; position: relative;
-        display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
-      .j-hb span { min-width: 3px; border-radius: 2px 2px 0 0; }
+      /* ⚠️ `min-width: 0`, e il minimo delle barre e lo spazio fra loro in
+         proporzione (1/1/2027): con 32 barre (le Recettes di un mese) tre
+         pixel + due + tre per colonna, piu' i 4px fra le colonne, fanno 380px
+         — piu' della card su un telefono. La fila usciva a destra e il
+         browser rimpiccioliva TUTTA la Home per farcela stare: l'header piu'
+         stretto della pagina e l'isola in basso che scorreva via. */
+      .j-hb { flex: 1 1 0; min-width: 0; height: 100%; position: relative;
+        display: flex; align-items: flex-end; justify-content: center; gap: min(2px, 12%); }
+      .j-hb span { min-width: min(3px, 40%); border-radius: 2px 2px 0 0; }
       /* ⚠️ Un colore PIENO, non lo stesso reso trasparente: `color-mix` col
          FONDO e non con `transparent`, cosi' resta opaco e segue comunque il
          tema del cliente invece di essere un esadecimale scritto a mano.

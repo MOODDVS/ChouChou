@@ -601,6 +601,9 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
       };
       setInterval(() => { void rileggi(); }, 60_000);
       document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") void rileggi(); });
+      // La pagina «Sala» del banco la rilegge sul posto dopo un'azione, invece
+      // di ricaricarla: niente lampo, la sala scelta («Toutes») resta.
+      (window as Window & { rhRileggi?: () => Promise<void> }).rhRileggi = rileggi;
 
     </script>
   </body>
