@@ -48,7 +48,10 @@ export const resa: {
   pronta: false,
   cfg: { slot_minutes: 30, services: [], zones: [] },
   holdMinutes: 90,
-  fuso: "Europe/Brussels",
+  // Il fuso del RISTORANTE, subito (`data-tz`): la config arriva dopo, e
+  // «oggi» si decide prima. Con Bruxelles fisso, a Dubai dopo mezzanotte la
+  // pagina si apriva sul giorno prima (1/1/2027).
+  fuso: (typeof document === "undefined" ? null : document.querySelector<HTMLElement>("[data-tz]"))?.dataset.tz || "Europe/Brussels",
   piano: { letto: 0, acceso: false, auto: true, nomi: null, zone: null, tavoli: [], legami: {}, max: null, priorita: [] },
 };
 

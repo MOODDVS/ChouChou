@@ -14,7 +14,7 @@ import ModaleRimborso from "./ModaleRimborso.astro";
 import ModaleSupplemento from "./ModaleSupplemento.astro";
 import ModaleRitardo from "./ModaleRitardo.astro";
 import ModaleQrIncasso from "./ModaleQrIncasso.astro";
-import { verificaTokenLocale } from "../../../lib/admin/adminAuth";
+import { claimsDaToken } from "../../../lib/admin/adminAuth";
 import { ambitoDiRichiesta, pagamentoOnlineAttivo } from "../../../lib/admin/sede";
 import { fusoDi } from "../../../lib/fuso";
 import type { AdminLang } from "../../../i18n/admin";
@@ -27,8 +27,7 @@ let pagaOnline = Astro.props.pagaOnline ?? true;
 let fuso = "";
 if (Astro.props.pagaOnline === undefined) {
   try {
-    const token = Astro.cookies.get("mdd_at")?.value ?? "";
-    const staff = token ? await verificaTokenLocale(token) : null;
+    const staff = await claimsDaToken(Astro.cookies.get("mdd_at")?.value ?? ""); // anche il palmare
     if (staff) {
       const ambito = await ambitoDiRichiesta(Astro.request, staff);
       [pagaOnline, fuso] = await Promise.all([pagamentoOnlineAttivo(ambito), fusoDi(ambito)]);
