@@ -67,11 +67,15 @@ export const POST: APIRoute = async ({ request }) => {
   // l'annullo non si torna a interrogare il database, e un campo dimenticato
   // qui diventa un'email alla cucina senza il numero dell'ordine.
   const CAMPI_ANNULLO =
-    "id, status, stripe_session_id, location_id, numero, customer_name, customer_email, " +
+    "id, status, stripe_session_id, location_id, customer_name, customer_email, " +
     "customer_phone, pickup_time, items, total_cents, lang, payment_method";
-  const { data: ordine } = await leggi("orders", ambito, CAMPI_ANNULLO)
+  const { data: ordine, error: eLettura } = await leggi("orders", ambito, CAMPI_ANNULLO)
     .eq("cancel_token", token)
     .maybeSingle();
+  // ⚠️ L'errore del database NON e' «link non valido» (2/1/2027): qui si
+  // chiedeva una colonna `numero` che non esiste, e dal 3/10/2026 nessun
+  // cliente riusciva ad annullare — senza una riga nei log.
+  if (eLettura) { console.error("[annullo ordine] lettura:", eLettura.message); return json({ error: "server" }, 500); }
   if (!ordine) return json({ error: "invalid" }, 404);
   if (ordine.status === "cancelled") return json({ ok: true }); // idempotente
   if (ordine.status !== "pending") return json({ error: "paid" }, 409);
@@ -98,7 +102,7 @@ export const POST: APIRoute = async ({ request }) => {
   const ambitoOrdine = ambitoDiRiga((ordine as { location_id?: string | null }).location_id ?? null);
   const perNotifica = {
     location_id: (ordine as { location_id?: string | null }).location_id ?? null,
-    numero: String((ordine as { numero?: unknown }).numero ?? ""),
+    numero: String(ordine.id).slice(0, 8), // come ovunque: le prime otto lettere dell'id
     customer_name: String((ordine as { customer_name?: unknown }).customer_name ?? ""),
     customer_email: String((ordine as { customer_email?: unknown }).customer_email ?? ""),
     customer_phone: (ordine as { customer_phone?: string | null }).customer_phone ?? null,

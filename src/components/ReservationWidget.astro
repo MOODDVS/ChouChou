@@ -464,11 +464,15 @@ const { telWidget, inPage = false, sede = "" } = Astro.props;
       }
 
       // ---------- Dati giorno (API) ----------
+      /** Giorni letti male: in `dayCache` c'e' un ripiego, non la verita'. */
+      const giorniFalliti = new Set<string>();
       async function caricaGiorno(iso: string): Promise<void> {
-        if (dayCache.has(iso)) return;
+        if (dayCache.has(iso) && !giorniFalliti.has(iso)) return;
         try {
           const r = await fetch(conSede("/api/reservation?date=" + iso + (excludeToken ? "&exclude=" + encodeURIComponent(excludeToken) : "")));
+          if (!r.ok) throw new Error(String(r.status)); // un «no» non e' un giorno vuoto
           const j = await r.json();
+          giorniFalliti.delete(iso);
           dayCache.set(iso, {
             rese: (j.reservations ?? []) as Resa[],
             svcClosed: (j.service_closures ?? []) as string[],
@@ -482,6 +486,7 @@ const { telWidget, inPage = false, sede = "" } = Astro.props;
             })),
           });
         } catch {
+          giorniFalliti.add(iso); // si riprova la prossima volta che lo si guarda
           dayCache.set(iso, { rese: [], svcClosed: [], zoneClosed: [], spOpen: false, spRanges: null, spServices: null, fasce: [] });
         }
       }
@@ -860,11 +865,13 @@ const { telWidget, inPage = false, sede = "" } = Astro.props;
           if (mesiCaricati.has(key)) return;
           mesiCaricati.add(key);
           try {
-            const j = await (await fetch(conSede("/api/reservation?month=" + key))).json();
+            const rm = await fetch(conSede("/api/reservation?month=" + key));
+            if (!rm.ok) throw new Error(String(rm.status));
+            const j = await rm.json();
             for (const d of j.closed ?? []) closedSet.add(d);
             for (const d of j.open ?? []) openSet.add(d);
             for (const d of j.full ?? []) fullSet.add(d);
-          } catch { /* nessun blocco */ }
+          } catch { mesiCaricati.delete(key); /* nessun blocco, e si riprova */ }
         }
         function dpRender() {
           const oggi = isoOggi();
