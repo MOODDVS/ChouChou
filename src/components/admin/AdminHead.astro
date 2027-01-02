@@ -13,6 +13,7 @@
  * AdminNav continua ad applicare il tema anche lato client dopo il fetch:
  * serve a recepire un cambio di colori avvenuto DENTRO i 60s di cache.
  */
+import NoAutofill from "./NoAutofill.astro";
 import { caricaBootAdmin, cssTema } from "../../lib/admin/adminBoot";
 import { adminLang } from "../../lib/admin/adminLang";
 import type { AdminLang } from "../../i18n/adminLingue";
@@ -198,6 +199,8 @@ const i18nUrl = urlDizionario((Astro.props as { lang?: AdminLang }).lang ?? (awa
 {/* is:inline = Astro NON tocca il tag: resta esattamente qui, in fondo
     al <head>, dopo i :root della pagina => vince nella cascata. */}
 <script is:inline src={i18nUrl} nonce={nonce}></script>
+{/* I campi del pannello senza la tendina di indirizzi del browser. */}
+<NoAutofill />
 {css && <style is:inline set:html={css} />}
 {flashJson && <script type="application/json" id="mdd-flash" is:inline set:html={flashJson} />}
 {flashJson && (
