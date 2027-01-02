@@ -1,7 +1,7 @@
 // Quale tavolo per una prenotazione: perfetti, poi ±1, poi ±2 (Enzo, 2/1/2027).
 import { test } from "vitest";
 import assert from "node:assert/strict";
-import { gradini, opzioniTavoli, sceltaValida, statoTavoli, stessiTavoli } from "../src/lib/admin/resa/tavoliRegole.ts";
+import { gradini, gradiniAperti, opzioniTavoli, sceltaValida, statoTavoli, stessiTavoli } from "../src/lib/admin/resa/tavoliRegole.ts";
 
 const T = (id, seats, zone = "Interno") => ({ id, zone, name: id.toUpperCase(), seats });
 const SALA = [T("t1", 2), T("t2", 2), T("t3", 2), T("t4", 2), T("f1", 4, "Terrazza"), T("f2", 2, "Terrazza")];
@@ -31,6 +31,15 @@ test("3 persone: nessun perfetto, ma il gradino resta (va detto); poi +1 e −1"
   assert.deepEqual(g.map((x) => x.distanza), [0, 1]);
   assert.deepEqual(g[0].opzioni, []);
   assert.deepEqual(g[1].opzioni.map((o) => o.posti), [4, 4, 4, 2, 2, 2, 2, 2]);
+});
+
+test("all'apertura: i perfetti, o il primo gradino con un tavolo libero", () => {
+  const o = opzioniTavoli(SALA, LEGAMI);
+  const tutti = () => true;
+  assert.equal(gradiniAperti(gradini(o, 4), tutti), 1, "ci sono perfetti: solo quelli");
+  assert.equal(gradiniAperti(gradini(o, 3), tutti), 2, "nessun perfetto: subito ±1");
+  assert.equal(gradiniAperti(gradini(o, 4), (x) => x.posti !== 4), 2, "perfetti tutti occupati: subito gli altri");
+  assert.equal(gradiniAperti(gradini(o, 15), tutti), 1);
 });
 
 test("15 persone: niente da proporre, non tutta la sala", () => {

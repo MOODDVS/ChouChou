@@ -1707,7 +1707,6 @@ const DIZIONARIO: Dizionario = {
   "res.tab.near1": { fr: "À 1 place près", en: "1 seat off", it: "Un posto di differenza", nl: "1 plaats verschil", es: "1 plaza de diferencia" },
   "res.tab.near2": { fr: "À 2 places près", en: "2 seats off", it: "Due posti di differenza", nl: "2 plaatsen verschil", es: "2 plazas de diferencia" },
   "res.tab.other": { fr: "Voir d'autres tables", en: "See other tables", it: "Vedi altri tavoli", nl: "Andere tafels tonen", es: "Ver otras mesas" },
-  "res.tab.see1":  { fr: "Voir à 1 place près", en: "See tables 1 seat off", it: "Vedi con un posto di differenza", nl: "Tafels met 1 plaats verschil", es: "Ver con 1 plaza de diferencia" },
   "res.tab.see2":  { fr: "Voir à 2 places près", en: "See tables 2 seats off", it: "Vedi con due posti di differenza", nl: "Tafels met 2 plaatsen verschil", es: "Ver con 2 plazas de diferencia" },
   "res.tab.none":  { fr: "Aucune table de {s}", en: "No table with {s}", it: "Nessun tavolo da {s}", nl: "Geen tafel met {s}", es: "Ninguna mesa de {s}" },
   "res.tab.until": { fr: "libre jusqu'à {h}", en: "free until {h}", it: "libero fino alle {h}", nl: "vrij tot {h}", es: "libre hasta las {h}" },

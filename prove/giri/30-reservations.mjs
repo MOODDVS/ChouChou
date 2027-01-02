@@ -22,7 +22,7 @@ export default async function ({ B, db, apri, passo }) {
   await passo("niente tendina del browser sopra la lista dei clienti", async () => {
     await p.click("#fab-add");
     for (const id of ["m-fname", "m-lname", "m-tel", "m-email", "m-notes"]) {
-      assert.equal(await p.locator(`#${id}`).getAttribute("autocomplete"), "rh-no", id);
+      assert.equal(await p.locator(`#${id}`).getAttribute("autocomplete"), "one-time-code", id);
     }
     // Il nome del campo cambia a ogni tocco: il browser non ritrova cio' che si e' scritto.
     const tocca = async () => { await p.focus("#m-lname"); const n = await p.locator("#m-lname").getAttribute("name"); await p.focus("#m-fname"); return n; };
