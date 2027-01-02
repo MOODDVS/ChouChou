@@ -299,7 +299,6 @@
 .nm-step.is-on .nm-p-libre { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
 .nm-zones { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .nm-warn { color: var(--c-accent); background: color-mix(in srgb, var(--c-accent) 10%, transparent); border: 1px solid color-mix(in srgb, var(--c-accent) 40%, transparent); border-radius: 8px; padding: 0.5rem 0.8rem; font-size: 0.82rem; line-height: 1.5; margin-top: 0.6rem; }
-.nm-tables-man { flex-wrap: wrap; }
 /* Finestra del tavolo accanto al numero: piccola, discreta, non compete
    col conteggio ma lo spiega. */
 /* --- Modale «cosa fare con questa prenotazione» --- */
@@ -336,33 +335,17 @@
   cursor: pointer; color: var(--c-text); font-size: 0.9rem; line-height: 1.45; }
 .nm-cap-win { color: var(--c-muted); font-size: 0.76rem; font-variant-numeric: tabular-nums; margin-left: 0.55rem; white-space: nowrap; }
 .nm-tv-lab { color: var(--c-muted); font-size: 0.82rem; margin-inline-end: 0.2rem; }
-.nm-tv-nessuna { width: 100%; color: var(--c-muted); font-size: 0.82rem; }
-.nm-tv-z { width: 100%; color: var(--c-muted); font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; margin-top: 0.2rem; }
-.nm-tv {
-  background: var(--c-bg); border: 1px solid var(--c-line); color: var(--c-text);
-  border-radius: 999px; padding: 0.3rem 0.7rem; font-size: 0.82rem;
-  font-family: var(--font-body); cursor: pointer; transition: border-color 0.15s, background 0.15s;
-}
-.nm-tv:hover:not(:disabled) { border-color: var(--c-accent); }
-.nm-tv.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
-.nm-tv.is-busy { opacity: 0.35; cursor: not-allowed; text-decoration: line-through; }
-.nm-tv.is-free { border-color: #2f9e63; color: #7fd7a4; }
-.nm-tv.is-free:hover:not(:disabled) { border-color: #3fbf7a; }
-.nm-tv-hint { color: var(--c-muted); font-size: 0.82rem; font-style: italic; }
 .nm-cap { color: var(--c-text); font-weight: 700; font-size: 0.95rem; }
 .nm-cap.is-ko { color: #e0544f; }
 .nm-cap.is-closed { color: var(--c-muted); font-weight: 400; text-decoration: line-through; }
 .nm-tables {
-  display: flex; align-items: center; gap: 0.6rem;
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem;
   color: var(--c-text); background: var(--c-input); border: 1px solid var(--c-line);
   border-left: 3px solid var(--c-accent); border-radius: 8px;
   padding: 0.6rem 0.9rem; font-size: 0.88rem; line-height: 1.5; margin-top: 0.6rem;
 }
-.nm-tables b { color: var(--c-accent); font-family: var(--font-title); font-size: 1.25rem; font-weight: 400; letter-spacing: 0.05em; transform: translateY(-1.5px); display: inline-block; }
 .nm-cambia { margin-left: auto; flex: none; background: var(--c-bg); border: 1px solid var(--c-accent); color: var(--c-accent); border-radius: 999px; padding: 0.3rem 0.85rem; font-size: 0.78rem; font-weight: 700; font-family: var(--font-body); cursor: pointer; transition: background 0.15s, color 0.15s; }
 .nm-cambia:hover { background: var(--c-accent); color: var(--c-bg); }
-.nm-tv-auto { margin-inline-start: 0.3rem; background: none; border: 1px dashed var(--c-line); color: var(--c-muted); border-radius: 999px; padding: 0.3rem 0.7rem; font-size: 0.78rem; font-family: var(--font-body); cursor: pointer; }
-.nm-tv-auto:hover { border-color: var(--c-accent); color: var(--c-accent); }
 .nm-zone {
   background: var(--c-input); border: 1px solid var(--c-line); color: var(--c-muted);
   padding: 0.4rem 0.9rem; border-radius: 999px; font-size: 0.82rem; cursor: pointer;

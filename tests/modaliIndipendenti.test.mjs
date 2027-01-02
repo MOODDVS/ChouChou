@@ -73,6 +73,19 @@ test("i quattro modali delle prenotazioni: componente + funzione, e nessuna pagi
   }
 });
 
+test("il modale dei tavoli: componente + funzione, sopra la prenotazione", () => {
+  const markup = leggi("src/components/admin/modali/ModaleTavoli.astro");
+  const codice = leggi("src/lib/admin/resa/tavoli.ts");
+  assert.match(markup, /<Modal lang=\{lang\} id="tv-overlay"/);
+  assert.match(markup, /styles\/tavoli\.css/);
+  assert.match(codice, /export function scegliTavolo\(/);
+  assert.match(codice, /collegaChiusura\(/);
+  assert.match(codice, /mostraModale\(/);
+  for (const [, c] of codice.matchAll(/getElementById\("(tv-[\w-]+)"\)/g)) assert.ok(markup.includes(`id="${c}"`), `tavoli.ts cerca #${c}`);
+  const tutti = leggi("src/components/admin/modali/ModaliPrenotazione.astro");
+  assert.ok(tutti.indexOf("<ModaleTavoli") > tutti.indexOf("<ModalePrenotazione "), "si aprirebbe SOTTO la prenotazione");
+});
+
 test("chi usa i modali delle prenotazioni li mette e si iscrive ai cambiamenti", () => {
   for (const f of ["src/pages/admin/reservations.astro", "src/pages/admin/sala.astro", "src/pages/admin/salle/reservations.astro"]) {
     const t = leggi(f);

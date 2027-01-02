@@ -1,7 +1,7 @@
 ---
 /**
  * TUTTI I MODALI DI UNA PRENOTAZIONE, in un tag solo (1/1/2027, roadmap M12):
- * nuova / modifica, dettagli, cestino, no-show.
+ * nuova / modifica (col tavolo), dettagli, cestino, no-show.
  *
  * Una pagina che li vuole mette questo tag in fondo al `<body>` e chiama le
  * funzioni di `lib/admin/resa/modali.ts`. Nient'altro: i dati li leggono da
@@ -9,6 +9,7 @@
  */
 import ModalePrenotazione from "./ModalePrenotazione.astro";
 import ModaleDettagliPrenotazione from "./ModaleDettagliPrenotazione.astro";
+import ModaleTavoli from "./ModaleTavoli.astro";
 import ModaleEliminaPrenotazione from "./ModaleEliminaPrenotazione.astro";
 import ModaleNoShow from "./ModaleNoShow.astro";
 import { claimsDaToken } from "../../../lib/admin/adminAuth";
@@ -29,5 +30,7 @@ try {
 {fuso && <div hidden data-tz={fuso}></div>}
 <ModaleDettagliPrenotazione lang={lang} />
 <ModalePrenotazione lang={lang} />
+{/* Dopo la prenotazione: si apre SOPRA di lei. */}
+<ModaleTavoli lang={lang} />
 <ModaleEliminaPrenotazione lang={lang} />
 <ModaleNoShow lang={lang} />

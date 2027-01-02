@@ -23,6 +23,8 @@ import {
   attivoSpeciale, giornoResa, hhmm, holdDi, holdR, isoOggi, isoPiuGiorni, minutiOra,
   preparaPrenotazioni, RAGIONE_FR, resa, serveGiorno, serviziInMinuti, tr,
 } from "./dati";
+import { scartoHTML, scegliTavolo, scriviPosti, tavoliDellaSala } from "./tavoli";
+import { sceltaValida, statoTavoli, type Impegno } from "./tavoliRegole";
 import type { Resa } from "./tipi";
 
 type Apri = (r?: Resa, giorno?: string) => void;
@@ -237,9 +239,11 @@ function avvia(): Apri {
   let nmHeure = "";
   let nmPers = 2;
 
-  let nmTavSel = new Set<string>(); // tavoli scelti a mano nel modale
-  let nmOverride = false;               // staff ha premuto "Cambia" (override in auto)
-  let nmTavProposti: string[] = [];     // id tavoli dell'ultima proposta/anteprima
+  /** I tavoli scelti A MANO (o gia' della prenotazione), e per quante persone.
+   *  `null` = decide il sistema; `ids` vuoto = senza tavolo, voluto. */
+  let nmScelta: { ids: string[]; persone: number } | null = null;
+  /** I tavoli che il sistema propone per questi data, ora e persone. */
+  let nmProposti: string[] = [];
   /** Il piano della sala, sempre quello di adesso (`dati.ts`). */
   const piano = resa.piano;
 
@@ -407,20 +411,14 @@ function avvia(): Apri {
       }
     }
     nmAggiornaAvviso();
-    void nmAggiornaTavoli();
+    nmPropostaInArrivo = nmAggiornaTavoli();
   }
 
-  // Plan de salle: quali tavoli riceverebbe la prenotazione (anteprima
-  // live dal server, stesso algoritmo del salvataggio). Contatore per
-  // scartare le risposte arrivate fuori ordine.
-  let nmTavSeq = 0;
   // Piano sala SPENTO: si prenota per capacità.
   //  Indifferente  -> Posti liberi totali: X / Y  (Y = tutto il ristorante)
   //  Sezione scelta -> Posti liberi <sezione>: X / Y  (Y = capacità sezione)
   function nmRenderCapacita() {
-    const el = document.getElementById("nm-tables") as HTMLElement | null;
-    if (!el) return;
-    el.classList.remove("nm-tables-man");
+    const el = document.getElementById("nm-tables") as HTMLElement;
     const zones = resa.cfg.zones ?? [];
     const selIso = campo("m-date").dataset.iso ?? "";
     const dati = nmReseDel(selIso);
@@ -455,7 +453,7 @@ function avvia(): Apri {
         : (resa.cfg.capacity ?? 0);
       resto = Math.max(0, tot - occTot);
     }
-    if (tot <= 0) { el.style.display = "none"; return; }
+    if (tot <= 0) { el.hidden = true; return; }
     const cls = chiusa ? " is-closed" : resto >= nmPers ? "" : " is-ko";
     const val = chiusa ? tr("res.closedF") : `${resto} / ${tot}`;
     // La FINESTRA del tavolo, accanto al numero. Il conteggio non e' «i
@@ -472,211 +470,83 @@ function avvia(): Apri {
       finestra = `<span class="nm-cap-win">${nmHeure}–${hhmm(fine)}</span>`;
     }
     el.innerHTML = `<span class="nm-tv-lab">${label}</span><span class="nm-cap${cls}">${val}</span>${finestra}`;
-    el.classList.add("nm-tables-man");
-    el.style.display = "";
+    el.hidden = false;
   }
-  async function nmAggiornaTavoli() {
-    const el = document.getElementById("nm-tables") as HTMLElement | null;
-    if (!el) return;
-    if (!piano.acceso) { nmRenderCapacita(); return; }
-    const date = campo("m-date").dataset.iso ?? "";
-    // L'ORARIO è obbligatorio prima di poter assegnare un tavolo
-    if (!nmHeure || !date) {
-      el.classList.remove("nm-tables-man");
-      el.innerHTML = `<span class="nm-tv-hint">${tr("res.pickTimeForTable")}</span>`;
-      el.style.display = "";
-      return;
+  /**
+   * IL TAVOLO (2/1/2027, Enzo): scelta l'ora, il sistema ne assegna subito uno
+   * e lo scrive sotto le sezioni; «Changer» apre il modale dei tavoli.
+   * ⚠️ Anche con l'attribuzione automatica spenta in Réglages: quella riguarda
+   * le prenotazioni dal sito, qui c'e' qualcuno che guarda e puo' cambiare.
+   */
+  const elTavolo = document.getElementById("nm-tavolo") as HTMLDivElement;
+  let nmTavSeq = 0; // scarta le risposte arrivate fuori ordine
+  let nmPropostaInArrivo: Promise<void> = Promise.resolve();
+
+  /** Quando sono presi i tavoli, nel giorno scelto (senza questa prenotazione). */
+  function nmImpegni(): Map<string, Impegno[]> {
+    const m = new Map<string, Impegno[]>();
+    for (const rr of nmReseDel(campo("m-date").dataset.iso ?? "")?.rese ?? []) {
+      if ((nmEditId && rr.id === nmEditId) || !Array.isArray(rr.tables)) continue;
+      const ini = minutiDa(rr.heure);
+      for (const id of rr.tables.map(String)) m.set(id, [...(m.get(id) ?? []), { ini, fin: ini + holdR(rr) }]);
     }
-    // Attribuzione MANUALE (o "Cambia" premuto in auto): chips dei tavoli
-    if (!piano.auto || nmOverride) { nmRenderTavoliManuali(); return; }
-    el.classList.remove("nm-tables-man");
-    if (!piano.max || piano.max.size === 0) { el.style.display = "none"; return; }
+    return m;
+  }
+  const nmTavoliDi = (ids: string[]) => ids.map((id) => piano.tavoli.find((t) => t.id === id)).filter((t) => t !== undefined);
+  const nmTavoliAdesso = (): string[] => nmScelta?.ids ?? nmProposti;
+
+  function nmDisegnaTavolo() {
+    const tavoli = nmTavoliDi(nmTavoliAdesso());
+    const posti = tavoli.reduce((n, t) => n + t.seats, 0);
+    const testo = tavoli.length
+      ? `<b>${scriviPosti(posti)} ${scartoHTML(posti, nmPers)}</b><small>${esc([tavoli[0].zone, posti === nmPers ? tr("sal.seat.perfect").toLowerCase() : ""].filter(Boolean).join(" · "))}</small>`
+      : `<b>${tr(nmScelta ? "res.tab.no" : "res.noFreeTable")}</b>`;
+    elTavolo.innerHTML =
+      (tavoli.length ? `<span class="q">${tavoli.map((t) => `<i>${esc(t.name)}</i>`).join("")}</span>` : "") +
+      `<span class="d">${testo}</span><button type="button" class="nm-cambia" id="nm-cambia">${tr("res.change")}</button>`;
+    elTavolo.hidden = false;
+  }
+
+  async function nmAggiornaTavoli() {
+    if (!piano.acceso) { elTavolo.hidden = true; nmRenderCapacita(); return; }
+    (document.getElementById("nm-tables") as HTMLElement).hidden = true;
     const seq = ++nmTavSeq;
+    const date = campo("m-date").dataset.iso ?? "";
+    // Il tavolo viene DOPO l'ora: senza, non si sa chi e' libero.
+    if (!nmHeure || !date || !tavoliDellaSala().length) { elTavolo.hidden = true; nmProposti = []; return; }
+    if (nmScelta?.ids.length && !sceltaValida({
+      tavoli: nmTavoliDi(nmScelta.ids), zona: nmZone, persone: nmPers, personeAllora: nmScelta.persone,
+      stato: statoTavoli(nmScelta.ids, nmImpegni(), minutiDa(nmHeure), holdDi(nmServKey || null)),
+    })) nmScelta = null;
+    if (nmScelta) { nmDisegnaTavolo(); return; }
     try {
       const par = new URLSearchParams({ assign: "1", date, heure: nmHeure, people: String(nmPers) });
       if (nmZone) par.set("zone", nmZone);
       if (nmServKey) par.set("service", nmServKey);
       if (nmEditId) par.set("exclude", nmEditId);
       const r = await fetch(`/api/admin/tables?${par}`, { headers: await authFresh() });
-      if (seq !== nmTavSeq) return; // nel frattempo è cambiato qualcosa
-      if (!r.ok) { el.style.display = "none"; return; }
-      const j = await r.json();
-      const p = j.proposal as { names: string[]; zone: string } | null;
-      const cambia = `<button type="button" class="nm-cambia">${tr("res.change")}</button>`;
-      if (p && Array.isArray(p.names) && p.names.length) {
-        const nomi = p.names.map((n) => String(n).replace(/&/g, "&amp;").replace(/</g, "&lt;")).join(" + ");
-        const z = String(p.zone ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;");
-        // id dei tavoli proposti (per pre-selezionarli nel "Cambia")
-        nmTavProposti = p.names
-          .map((n) => piano.tavoli.find((t) => t.name === String(n) && (!p.zone || t.zone === String(p.zone)))?.id)
-          .filter(Boolean) as string[];
-        el.innerHTML = `${tr("res.tablesAssigned")} <b>${nomi}</b>${z ? ` \u00b7 ${z}` : ""}${cambia}`;
-        el.style.display = "";
-      } else {
-        nmTavProposti = [];
-        el.innerHTML = `${tr("res.noFreeTable")}${cambia}`;
-        el.style.display = "";
-      }
+      const j = r.ok ? ((await r.json()) as { proposal?: { ids?: string[] } | null }) : null;
+      if (seq !== nmTavSeq) return; // nel frattempo e' cambiato qualcosa
+      nmProposti = (j?.proposal?.ids ?? []).map(String);
+      if (j) nmDisegnaTavolo(); else elTavolo.hidden = true;
     } catch {
-      if (seq === nmTavSeq) el.style.display = "none";
+      if (seq === nmTavSeq) { nmProposti = []; elTavolo.hidden = true; }
     }
   }
 
-  // ---- Attribuzione / cambio MANUALE dei tavoli ----
-  let nmTavApri = false;      // elenco dei tavoli aperto («Cambia» premuto)
-  // Chiave stabile per confrontare insiemi di tavoli (ordine indifferente)
-  const nmKeyIds = (ids: string[]) => [...ids].sort().join(",");
-  // Stato disponibilita per tavolo alla fascia scelta:
-  //  busy    = prenotazione ATTIVA all'ora scelta (non selezionabile, come prima)
-  //  partial = libero all'arrivo ma una prenotazione inizia entro la durata (grigio)
-  //  free    = libero per tutta la durata x+ (verde)
-  type NmStato = "busy" | "partial" | "free";
-  function nmStatoTavoli(): Map<string, NmStato> {
-    const m = new Map<string, NmStato>();
-    const selIso = campo("m-date").dataset.iso ?? "";
-    const dati = nmReseDel(selIso);
-    if (!dati || !nmHeure) return m; // senza orario: nessuna info (neutro)
-    const T = minutiDa(nmHeure);
-    const holdNew = holdDi(nmServKey || null);
-    const perTav = new Map<string, { ini: number; fin: number }[]>();
-    for (const rr of dati.rese) {
-      if (nmEditId && rr.id === nmEditId) continue;
-      if (!Array.isArray(rr.tables)) continue;
-      const ini = minutiDa(rr.heure);
-      const fin = ini + holdR(rr);
-      for (const idT of rr.tables) {
-        const k = String(idT);
-        if (!perTav.has(k)) perTav.set(k, []);
-        perTav.get(k)!.push({ ini, fin });
-      }
-    }
-    for (const t of piano.tavoli) {
-      const res = perTav.get(t.id) ?? [];
-      if (res.some((r) => r.ini <= T && r.fin > T)) { m.set(t.id, "busy"); continue; }
-      if (res.some((r) => r.ini > T && r.ini < T + holdNew)) { m.set(t.id, "partial"); continue; }
-      m.set(t.id, "free");
-    }
-    return m;
-  }
-  function nmRenderTavoliManuali() {
-    const el = document.getElementById("nm-tables") as HTMLElement | null;
-    if (!el) return;
-    // Solo sezioni ANCORA esistenti (evita zone orfane rinominate) + filtro sezione scelta
-    const sezioni = new Set(resa.cfg.zones ?? []);
-    const filtra = sezioni.size > 0;
-    const zoneOk = (z: string) => (nmZone ? z === nmZone : (!filtra || sezioni.has(z)));
-    const visibili = piano.tavoli.filter((t) => zoneOk(t.zone));
-    // Con "Cambia" le opzioni si mostrano anche prima dell'orario; verde/grigio/occupato
-    // si aggiornano quando l'orario viene scelto.
-    if (!visibili.length || !nmHeure) { el.style.display = "none"; return; }
-
-    const statoTav = nmStatoTavoli();
-    const hasInfo = statoTav.size > 0; // orario scelto
-    const statoDi = (ids: string[]): "busy" | "partial" | "free" | "neutro" => {
-      if (!hasInfo) return "free"; // senza orario: liberi (verde) di default
-      const st = ids.map((id) => statoTav.get(id) ?? "free");
-      return st.includes("busy") ? "busy" : st.includes("partial") ? "partial" : "free";
-    };
-    // deseleziona se contiene un tavolo occupato
-    if ([...nmTavSel].some((id) => statoTav.get(id) === "busy")) nmTavSel = new Set();
-    const selKey = nmKeyIds([...nmTavSel]);
-
-    // Opzioni: tavoli singoli + combinazioni contigue (da piano.legami)
-    type Opz = { zone: string; ids: string[]; nomi: string; posti: number; stato: string };
-    const opzioni: Opz[] = [];
-    const visti = new Set<string>();
-    const aggiungi = (z: string, ids: string[]) => {
-      const k = z + "#" + nmKeyIds(ids);
-      if (visti.has(k)) return; visti.add(k);
-      const posti = ids.reduce((t, id) => t + (piano.tavoli.find((x) => x.id === id)?.seats ?? 0), 0);
-      const nomi = ids.map((id) => esc(piano.tavoli.find((x) => x.id === id)?.name ?? "")).join("+");
-      opzioni.push({ zone: z, ids, nomi, posti, stato: statoDi(ids) });
-    };
-    for (const t of visibili) aggiungi(t.zone, [t.id]);
-    for (const z of new Set(visibili.map((t) => t.zone))) {
-      for (const g of piano.legami[z] ?? []) {
-        const fila = g.filter((id) => visibili.some((t) => t.id === id));
-        for (let da = 0; da < fila.length; da++)
-          for (let a = da + 1; a < fila.length; a++) aggiungi(z, fila.slice(da, a + 1));
-      }
-    }
-    opzioni.sort((x, y) => x.posti - y.posti || x.ids.length - y.ids.length);
-
-    // (23/11/2026, Enzo) Con un tavolo GIA' SCELTO si vede solo quello,
-    // con «Cambia» accanto. «Cambia» apre l'elenco: SOLO tavoli e
-    // combinazioni da persone-2 a persone+2 posti, e basta — niente «+N»
-    // per vedere tutto (per 15 persone quelli da 2, 4, 8 o 10 posti non
-    // servono a niente). Scelto un tavolo, l'elenco si richiude.
-    if (selKey && !nmTavApri) {
-      const nomiSel = [...nmTavSel].map((id) => esc(piano.tavoli.find((x) => x.id === id)?.name ?? "")).join(" + ");
-      const zSel = piano.tavoli.find((x) => nmTavSel.has(x.id))?.zone ?? "";
-      const postiSel = [...nmTavSel].reduce((t, id) => t + (piano.tavoli.find((x) => x.id === id)?.seats ?? 0), 0);
-      el.classList.remove("nm-tables-man");
-      el.innerHTML = `${tr("res.tablesLabel")} <b>${nomiSel}</b> \u00b7 ${postiSel}${zSel ? ` \u00b7 ${esc(zSel)}` : ""}<button type="button" class="nm-cambia nm-cambia-man">${tr("res.change")}</button>`;
-      el.style.display = "";
-      return;
-    }
-    const MIN_POSTI = Math.max(1, nmPers - 2);
-    const MAX_POSTI = nmPers + 2;
-    const mostrate = opzioni
-      .filter((o) => (o.posti >= MIN_POSTI && o.posti <= MAX_POSTI) || nmKeyIds(o.ids) === selKey)
-      // la scelta fatta sempre per prima (e la sua sezione in testa)
-      .sort((x, y) => Number(nmKeyIds(y.ids) === selKey) - Number(nmKeyIds(x.ids) === selKey));
-
-    const perZona = new Map<string, Opz[]>();
-    for (const o of mostrate) { if (!perZona.has(o.zone)) perZona.set(o.zone, []); perZona.get(o.zone)!.push(o); }
-
-    let html = `<span class="nm-tv-lab">${tr("res.tablesLabel")}</span>`;
-    if (!mostrate.length) {
-      html += `<span class="nm-tv-nessuna">${tr("res.tablesNone").replace("{n}", String(nmPers)).replace("{a}", String(MIN_POSTI)).replace("{b}", String(MAX_POSTI))}</span>`;
-    }
-    const multiZ = perZona.size > 1;
-    for (const [z, lista] of perZona) {
-      if (multiZ) html += `<span class="nm-tv-z">${esc(z)}</span>`;
-      html += lista
-        .map((o) => {
-          const on = nmKeyIds(o.ids) === selKey;
-          const busy = o.stato === "busy";
-          const cls = on ? " is-on" : busy ? " is-busy" : o.stato === "free" ? " is-free" : "";
-          return `<button type="button" class="nm-tv${cls}" data-ids="${o.ids.join(",")}"${busy ? ` disabled title="${tr("res.tableTaken")}"` : ""}>${o.nomi} · ${o.posti}${busy ? " ✕" : ""}</button>`;
-        })
-        .join("");
-    }
-    if (piano.auto && nmOverride) html += `<button type="button" class="nm-tv-auto">↺ ${tr("res.autoAssign")}</button>`;
-    el.classList.add("nm-tables-man");
-    el.innerHTML = html;
-    el.style.display = "";
-  }
-  (document.getElementById("nm-tables") as HTMLElement).addEventListener("click", (e) => {
-    const tgt = e.target as HTMLElement;
-    // «Cambia» sul tavolo scelto a mano: si apre l'elenco (persone ±2)
-    if (tgt.closest(".nm-cambia-man")) {
-      nmTavApri = true;
-      nmRenderTavoliManuali();
-      return;
-    }
-    // «Cambia» sulla proposta automatica: si passa a mano, elenco aperto
-    if (tgt.closest(".nm-cambia")) {
-      nmOverride = true;
-      nmTavSel = new Set(nmTavProposti);
-      nmTavApri = true;
-      nmRenderTavoliManuali();
-      return;
-    }
-    if (tgt.closest(".nm-tv-auto")) {
-      nmOverride = false;
-      nmTavSel = new Set();
-      void nmAggiornaTavoli();
-      return;
-    }
-    const b = tgt.closest(".nm-tv[data-ids]") as HTMLButtonElement | null;
-    if (!b || b.disabled) return;
-    const ids = (b.dataset.ids ?? "").split(",").filter(Boolean);
-    // Selezione a opzione (tavolo o combinazione): click sull'opzione già scelta = deseleziona.
-    // Scelto un tavolo l'elenco si richiude (resta il tavolo + «Cambia»).
-    nmTavSel = nmKeyIds(ids) === nmKeyIds([...nmTavSel]) ? new Set() : new Set(ids);
-    nmTavApri = nmTavSel.size === 0;
-    nmRenderTavoliManuali();
+  elTavolo.addEventListener("click", async (e) => {
+    if (!(e.target as HTMLElement).closest("#nm-cambia")) return;
+    const r = await scegliTavolo({
+      persone: nmPers, arrivo: minutiDa(nmHeure), durata: holdDi(nmServKey || null),
+      zona: nmZone, attuali: nmTavoliAdesso(), impegni: nmImpegni(),
+    });
+    if (!r) return;
+    nmScelta = r === "auto" ? null : { ids: r.ids, persone: nmPers };
+    // ⚠️ Un tavolo di un'altra sezione porta con se' la sezione: altrimenti la
+    // prenotazione direbbe «Interno» seduta in terrazza.
+    const zona = nmTavoliDi(nmScelta?.ids ?? [])[0]?.zone;
+    if (nmZone && zona && zona !== nmZone) { nmZone = zona; nmRenderZone(); nmRenderOre(); return; }
+    nmPropostaInArrivo = nmAggiornaTavoli();
   });
 
   function nmRenderPers() {
@@ -754,9 +624,8 @@ function avvia(): Apri {
     nmServPref = r?.service_key ?? "";
     nmEspanso = false;
     nmPers = r?.people ?? 2;
-    nmTavSel = new Set((r?.tables ?? []).map(String));
-    nmTavApri = false;
-    nmOverride = piano.auto && Array.isArray(r?.tables) && (r?.tables?.length ?? 0) > 0;
+    nmScelta = r?.tables?.length ? { ids: r.tables.map(String), persone: r.people } : null;
+    nmProposti = [];
     nmTipo = r?.source === "phone" ? "phone" : "walkin";
     nmRenderTipo();
     nmChaise = r?.high_chair ?? false;
@@ -845,6 +714,8 @@ function avvia(): Apri {
     if (!t) return;
     nmHeure = t.dataset.h ?? "";
     nmRenderOre();
+    // Il tavolo sta in fondo alla colonna: si porta a vista.
+    void nmPropostaInArrivo.then(() => { if (!elTavolo.hidden) elTavolo.scrollIntoView({ block: "nearest", behavior: "smooth" }); });
   });
   (document.getElementById("nm-pers") as HTMLDivElement).addEventListener("click", (e) => {
     const t = (e.target as HTMLElement).closest(".nm-p[data-n]") as HTMLElement | null;
@@ -880,6 +751,7 @@ function avvia(): Apri {
       return;
     }
     mSave.disabled = true;
+    await nmPropostaInArrivo; // il tavolo di QUESTA ora, non di quella prima
     try {
       const corpo: Record<string, unknown> = {
         date: campo("m-date").dataset.iso ?? "",
@@ -905,7 +777,9 @@ function avvia(): Apri {
         special_event: nmEvent,
       };
       if (nmSrcEditable) corpo.source = nmTipo === "phone" ? "phone" : "walkin";
-      if (piano.acceso && (!piano.auto || nmOverride)) corpo.tables = [...nmTavSel];
+      // Tavolo scelto a mano, o attribuzione spenta: i tavoli si dicono. Con
+      // l'automatica li assegna il server, che sa chi ha prenotato adesso.
+      if (piano.acceso && (nmScelta || !piano.auto)) corpo.tables = nmTavoliAdesso();
       if (nmEditId) corpo.id = nmEditId;
       const res = await fetch("/api/admin/reservations", {
         method: nmEditId ? "PATCH" : "POST",

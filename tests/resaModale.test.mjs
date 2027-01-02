@@ -10,14 +10,14 @@ test("basta il nome: il cognome e' facoltativo", () => {
   assert.doesNotMatch(pagina, /if \(!campo\("m-lname"\)\.value\.trim\(\)\) \{\n\s+mMsg\.textContent = tr\("res\.nameRequired"\)/);
 });
 
-test("tavoli: col tavolo scelto solo quello + «Cambia»; «Cambia» apre persone-2..+2 e basta", () => {
-  assert.match(pagina, /if \(selKey && !nmTavApri\) \{/);
-  assert.match(pagina, /class="nm-cambia nm-cambia-man">\$\{tr\("res\.change"\)\}/);
-  assert.match(pagina, /const MIN_POSTI = Math\.max\(1, nmPers - 2\);\n\s+const MAX_POSTI = nmPers \+ 2;/);
-  assert.match(pagina, /\.filter\(\(o\) => \(o\.posti >= MIN_POSTI && o\.posti <= MAX_POSTI\) \|\| nmKeyIds\(o\.ids\) === selKey\)/);
-  // niente piu' «+N» per vedere tutto
-  assert.doesNotMatch(pagina, /class="nm-tv-piu"/);
-  assert.doesNotMatch(pagina, /nmTavTutti/);
-  // scelto un tavolo l'elenco si richiude
-  assert.match(pagina, /nmTavApri = nmTavSel\.size === 0;/);
+test("tavoli: la scelta sta nel suo modale, non in una lista sotto gli orari", () => {
+  assert.match(pagina, /await scegliTavolo\(\{/);
+  assert.doesNotMatch(pagina, /nm-tv"/);
+  const markup = readFileSync(new URL("../src/components/admin/modali/ModalePrenotazione.astro", import.meta.url), "utf8");
+  // Prima la sezione, poi il tavolo: la sezione decide quali tavoli.
+  assert.ok(markup.indexOf('id="nm-tavolo"') > markup.indexOf('id="nm-zones"'));
+});
+
+test("si salva col tavolo di quell'ora, non di quella prima", () => {
+  assert.match(pagina, /await nmPropostaInArrivo;[\s\S]{0,200}const corpo/);
 });
