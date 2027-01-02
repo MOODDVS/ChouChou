@@ -1,0 +1,26 @@
+---
+/**
+ * CAMBIARE IL TAVOLO di una prenotazione. Lo apre `scegliTavolo()`
+ * (`lib/admin/resa/tavoli.ts`), sopra il modale della prenotazione.
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/filters.css";
+import "../../../styles/tavoli.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="tv-overlay" title={t("res.tab.title")} width="560px">
+  <div class="tv-info" id="tv-info"></div>
+  <div class="rh-filters" id="tv-zone"></div>
+  <div id="tv-lista"></div>
+  <button type="button" class="tv-senza" id="tv-senza">{t("res.tab.no")}</button>
+  <Fragment slot="foot">
+    <button type="button" class="md-btn tv-auto" id="tv-auto">{t("res.tab.auto")}</button>
+    <button type="button" class="md-btn" data-md-close>{t("common.cancel")}</button>
+  </Fragment>
+</Modal>

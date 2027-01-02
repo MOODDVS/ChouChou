@@ -21,6 +21,7 @@ export async function semina(db) {
       ('reservation_zones', ${j([{ name: "Sala", seats: 20 }, { name: "Terrazza", seats: 10 }])}),
       ('reservation_plan_mode', '1'),
       ('reservation_auto_tables', '1'),
+      ('reservation_plan_links', '{}'),
       ('orders_pay_onsite', '1'),
       ('orders_future_days', '7'),
       ('orders_table', '1'),
@@ -40,4 +41,7 @@ export async function semina(db) {
     insert into menu_items (category, category_order, sort_order, name, price_cents) values
       ('Pizze', 1, 1, 'Margherita', 1000), ('Pizze', 1, 2, 'Calzone', 1300), ('Dolci', 2, 1, 'Tiramisu', 600);
   `);
+  // S1 e S2 si uniscono (6 posti): le catene si scrivono con gli id.
+  const id = Object.fromEntries((await db.sql("select id, name from restaurant_tables")).map((r) => [r.name, r.id]));
+  await db.esegui(`update app_config set value = ${j({ Sala: [[id.S1, id.S2]] })} where key = 'reservation_plan_links'`);
 }

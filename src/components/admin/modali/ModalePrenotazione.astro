@@ -11,6 +11,7 @@ import "../../../styles/datepicker.css";
 import { adminLang } from "../../../lib/admin/adminLang";
 import { adminT, type AdminLang } from "../../../i18n/admin";
 import "../../../styles/resa.css";
+import "../../../styles/tavoli.css";
 
 interface Props { lang?: AdminLang }
 const lang = Astro.props.lang ?? (await adminLang());
@@ -40,8 +41,10 @@ const boot = await caricaBootAdmin();
         <div class="nm-slots" id="nm-slots"></div>
         <span class="f-label nm-gap" id="nm-zone-lab">{t("res.section")}</span>
         <div class="nm-zones" id="nm-zones"></div>
+        {/* Il tavolo, sotto le sezioni (Enzo, 2/1/2027): lo riempie `modifica.ts`. */}
+        <div class="tv-fatto" id="nm-tavolo" hidden></div>
         <p class="nm-warn" id="nm-warn" style="display:none"></p>
-        <p class="nm-tables" id="nm-tables" style="display:none"></p>
+        <p class="nm-tables" id="nm-tables" hidden></p>
       </div>
       <div class="nm-col">
         <span class="f-label">{t("ord.client")}</span>
