@@ -1,0 +1,27 @@
+---
+/**
+ * SI CHIUDE UNA SEZIONE CHE HA DELLE PRENOTAZIONI: cosa ne facciamo? Lo apre
+ * `chiediImpatto()` (`lib/admin/resa/impatto.ts`). Era fatto a mano, con un
+ * fondo e dei bottoni suoi: ora ha il guscio di tutti.
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/datepicker.css";
+import "../../../styles/resa.css";
+import "../../../styles/chiusure.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="im-overlay" titleId="im-titolo" width="540px">
+  <p class="im-testo" id="im-testo"></p>
+  <div class="im-posti" id="im-posti"></div>
+  <div id="im-lista"></div>
+  <Fragment slot="foot">
+    <button type="button" class="md-btn" data-md-close>{t("common.cancel")}</button>
+    <button type="button" class="md-btn md-btn-primary" id="im-ok">{t("res.confirmClosure")}</button>
+  </Fragment>
+</Modal>

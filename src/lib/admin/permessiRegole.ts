@@ -321,7 +321,6 @@ export const API_PAGINA: Record<string, string> = {
   // --- Aperte, e ognuna per una ragione ---------------------------------
   "today": PAGINA_APERTA,          // la home ne ha bisogno sempre
   "notes": PAGINA_APERTA,          // tile Notes: nessun data-admin-page
-  "home-layout": PAGINA_APERTA,    // layout PERSONALE di chi guarda
   "pages": PAGINA_APERTA,          // e' AdminNav a chiederla, per sapere cosa mostrare
   // «Appeler le serveur»: la chiede AdminNav su OGNI pagina. ⚠️ Aperta a chi
   // ha fatto il login, qualunque pagina veda: il cameriere che ha solo la

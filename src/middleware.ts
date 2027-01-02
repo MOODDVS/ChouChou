@@ -100,13 +100,21 @@ const metodoOverride = defineMiddleware(async (context, next) => {
 const M = 60_000;
 interface Regola { bucket: string; max: number; finestra: number }
 
-function regolaPer(path: string): Regola | null {
+function regolaPer(path: string, metodo: string): Regola | null {
   if (!path.startsWith("/api/")) return null;
   if (path === "/api/stripe-webhook" || path.startsWith("/api/cron/")) return null;
 
   // Endpoint che INVIANO EMAIL → i più stretti
   if (path === "/api/contact" || path === "/api/feedback") return { bucket: "email", max: 5, finestra: M };
-  if (path === "/api/reservation") return { bucket: "resa", max: 8, finestra: M };
+  /* ⚠️ SOLO LE SCRITTURE (2/1/2027). Il limite stretto contava anche le
+     letture, e il widget ne fa tre all'apertura e una per ogni data: chi
+     guardava quattro o cinque giorni in un minuto non riusciva piu' a
+     confermare. Cosi' dal 31/08/2026, senza un errore da nessuna parte. */
+  if (path === "/api/reservation") {
+    return metodo === "GET" || metodo === "HEAD"
+      ? { bucket: "resa-leggi", max: 120, finestra: M }
+      : { bucket: "resa", max: 8, finestra: M };
+  }
   // Costano soldi / scrivono ordini
   if (path === "/api/checkout") return { bucket: "checkout", max: 10, finestra: M };
   // La vendita dei buoni sul sito (17/12/2026): apre una sessione Stripe.
@@ -143,7 +151,7 @@ const rateLimit = defineMiddleware(async (context, next) => {
     misurata = new Request(context.request.url, { method: context.request.method, headers: context.request.headers, body: corpo });
   }
   const avanti = () => (misurata ? next(misurata) : next());
-  const r = regolaPer(path);
+  const r = regolaPer(path, context.request.method);
   if (!r) return avanti();
 
   const ip = ipClient(context.request, context.clientAddress);

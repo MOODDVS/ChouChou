@@ -18,11 +18,9 @@ const leggi = (f) => readFileSync(f, "utf8");
 const DA_CONVERTIRE = {
   "src/pages/admin/agenda.astro": 1,
   "src/pages/admin/assets.astro": 1,
-  "src/pages/admin/index.astro": 3,
   "src/pages/admin/marketing.astro": 11,
   "src/pages/admin/menu.astro": 6,
   "src/pages/admin/print.astro": 1,
-  "src/pages/admin/reservations.astro": 2, // servizi e sezioni del giorno
   "src/pages/admin/settings.astro": 5,
   "src/pages/admin/super.astro": 11,
 };
@@ -144,6 +142,69 @@ test("i due modali di un cliente: componente + funzione, e si aprono ovunque", (
   const pag = leggi("src/pages/admin/clients.astro");
   assert.match(pag, /<ModaliCliente lang=\{lang\}/);
   assert.match(pag, /quandoClientiCambiano\(/);
+});
+
+test("chiudere servizi e sezioni: componente + funzione, e niente modali fatti a mano", () => {
+  const coppie = [
+    ["ModaleServizi", "sv-overlay", "servizi", "apriServizi"],
+    ["ModaleSezioni", "zn-overlay", "sezioni", "apriSezioni"],
+    ["ModaleImpatto", "im-overlay", "impatto", "chiediImpatto"],
+  ];
+  const tutti = leggi("src/components/admin/modali/ModaliChiusure.astro");
+  for (const [comp, id, modulo, funzione] of coppie) {
+    const markup = leggi(`src/components/admin/modali/${comp}.astro`);
+    const codice = leggi(`src/lib/admin/resa/${modulo}.ts`);
+    assert.match(markup, new RegExp(`<Modal lang=\\{lang\\} id="${id}"`), comp);
+    assert.match(markup, /styles\/chiusure\.css/, comp);
+    assert.match(tutti, new RegExp(`<${comp} lang=\\{lang\\} />`));
+    assert.match(codice, new RegExp(`getElementById\\("${id}"\\)`));
+    assert.match(codice, /collegaChiusura\(/, modulo);
+    assert.match(codice, /mostraModale\(/, modulo);
+    assert.match(codice, new RegExp(`export (async )?function ${funzione}\\(`));
+    for (const [, c] of codice.matchAll(/getElementById\("((?:sv|zn|im)-[\w-]+)"\)/g)) assert.ok(markup.includes(`id="${c}"`) || markup.includes(`titleId="${c}"`), `${modulo}.ts cerca #${c}, che ${comp} non ha`);
+    assert.doesNotMatch(codice, /style\.(display|cssText)/, modulo);
+  }
+  // Quello dell'impatto si apre SOPRA quello delle sezioni: va per ultimo.
+  assert.ok(tutti.indexOf("<ModaleImpatto") > tutti.indexOf("<ModaleSezioni"));
+  // ⚠️ Un modale fatto a mano non ha `<Modal>` e il conto qui sopra non lo vede.
+  const pag = leggi("src/pages/admin/reservations.astro");
+  assert.doesNotMatch(pag, /position:fixed;inset:0/);
+});
+
+test("i modali della Accueil: componente + funzione", () => {
+  const coppie = [
+    ["ModaleNota", "nt", "nota", "note", ["apriNuovaNota", "modificaNota", "quandoNoteCambiano"]],
+    ["ModaleGiorniSpeciali", "evt", "giorniSpeciali", "giorniSpeciali", ["apriGiorniSpeciali"]],
+  ];
+  const tutti = leggi("src/components/admin/modali/ModaliAccueil.astro");
+  for (const [comp, pre, modulo, css, funzioni] of coppie) {
+    const markup = leggi(`src/components/admin/modali/${comp}.astro`);
+    const codice = leggi(`src/lib/admin/accueil/${modulo}.ts`);
+    assert.match(markup, new RegExp(`<Modal lang=\\{lang\\} id="${pre}-overlay"`), comp);
+    assert.ok(markup.includes(`styles/${css}.css`), comp);
+    assert.match(tutti, new RegExp(`<${comp} lang=\\{lang\\} />`));
+    assert.match(codice, /collegaChiusura\(/, modulo);
+    assert.match(codice, /mostraModale\(/, modulo);
+    for (const f of funzioni) assert.match(codice, new RegExp(`export function ${f}\\(`));
+    for (const [, c] of codice.matchAll(new RegExp(`\\("(${pre}-[\\w-]+)"\\)`, "g"))) {
+      assert.ok(markup.includes(`id="${c}"`) || markup.includes(`titleId="${c}"`), `${modulo}.ts cerca #${c}, che ${comp} non ha`);
+    }
+    assert.doesNotMatch(codice, /style\.display/, modulo);
+  }
+  // ⚠️ `nc-` e' del modale degli ordini: con gli stessi id, i due modali
+  // nella stessa pagina si rubavano i campi.
+  assert.doesNotMatch(leggi("src/components/admin/modali/ModaleNota.astro"), /"nc-/);
+  const home = leggi("src/pages/admin/index.astro");
+  assert.match(home, /<ModaliAccueil lang=\{lang\} \/>/);
+  assert.match(home, /<ModaliPrenotazione lang=\{lang\} \/>/);
+  assert.match(home, /quandoPrenotazioniCambiano\(/, "la colonna non si accorge di una prenotazione modificata");
+});
+
+test("gli eventi del locale si RILEGGONO prima di salvarli", () => {
+  // Il server salva la lista intera: partendo da una copia vecchia (o vuota,
+  // se la prima lettura era fallita) aggiungerne uno cancellava gli altri.
+  assert.match(leggi("src/lib/admin/accueil/eventi.ts"),
+    /async function cambia[\s\S]{0,120}if \(!\(await caricaEventi\(\)\)\) return false;/);
 });
 
 test("la lista si accorge di OGNI modifica, non solo di alcuni campi", () => {

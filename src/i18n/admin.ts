@@ -1273,18 +1273,6 @@ const DIZIONARIO: Dizionario = {
   "home.noImages":    { fr: "Aucune image pour le moment — téléverse une photo depuis Menu ou Marketing.", en: "No image yet — upload a photo from Menu or Marketing.", it: "Ancora nessuna immagine — carica una foto da Menu o Marketing.", nl: "Nog geen afbeelding — upload een foto vanuit Menu of Marketing.", es: "Aún no hay imágenes — sube una foto desde Menú o Marketing." },
   "home.imagesUnavailable": { fr: "Images indisponibles.", en: "Images unavailable.", it: "Immagini non disponibili.", nl: "Afbeeldingen niet beschikbaar.", es: "Imágenes no disponibles." },
 
-  // FAB + modale Tuiles + organisation
-  "home.organize":     { fr: "Organiser", en: "Organize", it: "Organizza", nl: "Ordenen", es: "Organizar" },
-  "home.organizeTiles":{ fr: "Organiser mes tuiles", en: "Organize my tiles", it: "Organizza le tuiles", nl: "Mijn tegels ordenen", es: "Organizar mis mosaicos" },
-  "home.done":         { fr: "Terminé", en: "Done", it: "Fatto", nl: "Klaar", es: "Hecho" },
-  "home.resetLayout":  { fr: "Réinitialiser la disposition", en: "Reset layout", it: "Reimposta disposizione", nl: "Indeling resetten", es: "Restablecer disposición" },
-  "home.reset":        { fr: "Réinitialiser", en: "Reset", it: "Reimposta", nl: "Resetten", es: "Restablecer" },
-  "home.toggleTiles":  { fr: "Afficher / masquer les tuiles", en: "Show / hide tiles", it: "Mostra / nascondi le tuiles", nl: "Tegels tonen / verbergen", es: "Mostrar / ocultar mosaicos" },
-  "home.tiles":        { fr: "Tuiles", en: "Tiles", it: "Tuiles", nl: "Tegels", es: "Mosaicos" },
-  "home.tilesIntro":   { fr: "Choisis les tuiles à afficher sur l'accueil.", en: "Choose which tiles to show on the home.", it: "Scegli le tuiles da mostrare nella home.", nl: "Kies welke tegels op de home worden getoond.", es: "Elige qué mosaicos mostrar en el inicio." },
-  "home.move":         { fr: "Déplacer", en: "Move", it: "Sposta", nl: "Verplaatsen", es: "Mover" },
-  "home.resize":       { fr: "Redimensionner", en: "Resize", it: "Ridimensiona", nl: "Formaat wijzigen", es: "Redimensionar" },
-
   // Modale Événements locaux
   "home.evtTabEvent":     { fr: "Événement local", en: "Local event", it: "Evento locale", nl: "Lokaal evenement", es: "Evento local" },
   "home.evtTabClosure":   { fr: "Fermeture / ouverture", en: "Closing / opening", it: "Chiusura / apertura", nl: "Sluiting / opening", es: "Cierre / apertura" },

@@ -1,0 +1,146 @@
+/* ============================================================
+   CHIUDERE SERVIZI E SEZIONI (2/1/2027, roadmap M12)
+   ------------------------------------------------------------
+   Servizi e sezioni (`.sv-*`, `.zn-*`) e la domanda sulle
+   prenotazioni (`.im-*`). Stavano dentro la pagina Prenotazioni.
+   Li importano i componenti di `components/admin/modali/`.
+   ============================================================ */
+
+.sv-row {
+  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+  padding: 0.9rem 0; border-bottom: 1px solid var(--c-line);
+}
+.sv-row:last-child { border-bottom: none; }
+.sv-row.zn-dragging { opacity: 0.6; background: var(--c-input); border-radius: 10px; }
+.zn-grip {
+  width: 34px; height: 34px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--c-muted); cursor: grab; touch-action: none; border-radius: 8px; flex: 0 0 auto;
+}
+.zn-grip:hover { color: var(--c-accent); background: var(--c-input); }
+.zn-grip:active { cursor: grabbing; }
+.zn-grip svg { width: 18px; height: 18px; }
+.zn-prio {
+  font-family: var(--font-title); color: var(--c-accent); font-size: 1.1rem;
+  width: 20px; text-align: center; flex: 0 0 auto;
+}
+.sv-row.is-past { opacity: 0.45; }
+.sv-nom { font-weight: 700; font-size: 1rem; }
+.sv-heures { color: var(--c-muted); font-size: 0.82rem; }
+.sv-info { flex: 1; min-width: 140px; }
+.sv-past-lab { color: var(--c-muted); font-size: 0.78rem; font-style: italic; }
+/* L'interruttore e' il componente condiviso: .switch in styles/switch.css. */
+.sv-actions { flex-basis: 100%; display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }
+/* Servizio aperto: nessuna azione, e la riga non lascia spazio vuoto. */
+.sv-actions:empty { display: none; }
+.sv-raisons { display: flex; gap: 0.4rem; flex: 0 1 auto; }
+.sv-state.is-perm { color: #d24d55; font-weight: 700; }
+.sv-permbtn {
+  flex: 0 0 auto;
+  background: var(--c-input); border: 1px solid var(--c-line); color: var(--c-muted);
+  border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.78rem;
+  font-family: var(--font-body); cursor: pointer; transition: border-color 0.15s, color 0.15s;
+}
+.sv-permbtn:hover { border-color: #d24d55; color: #d24d55; }
+.sv-permbtn.is-on { border-color: var(--c-accent); color: var(--c-accent); }
+.sv-permbtn.is-on:hover { border-color: var(--c-accent); color: var(--c-accent); filter: brightness(1.15); }
+.sv-raison {
+  flex: 0 0 auto;
+  background: var(--c-input); border: 1px solid var(--c-line); color: var(--c-muted);
+  padding: 0.35rem 0.7rem; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+  font-family: var(--font-body);
+}
+.sv-raison:hover { border-color: var(--c-accent); color: var(--c-text); }
+.sv-raison.is-on { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-bg); font-weight: 700; }
+.sv-state { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-muted); }
+.sv-vuoto { color: var(--c-muted); font-style: italic; padding: 0.8rem 0; }
+.sv-days { margin-top: 0.4rem; }
+#sv-datein { margin-bottom: 0.6rem; }
+.sv-fut-lab { display: block; margin-top: 1.4rem; }
+.sv-fut-row {
+  display: flex; align-items: center; gap: 0.8rem;
+  padding: 0.55rem 0; border-bottom: 1px solid var(--c-line);
+}
+.sv-fut-row:last-child { border-bottom: none; }
+.sv-fut-date { font-weight: 700; font-size: 0.9rem; min-width: 90px; }
+.sv-fut-info { flex: 1; color: var(--c-muted); font-size: 0.85rem; }
+.sv-fut-info b { color: var(--c-text); font-weight: 700; }
+/* Fasce orarie chiuse dentro un service (#105) */
+.sv-fasce { flex-basis: 100%; display: flex; flex-direction: column; gap: 0.5rem; }
+.sv-fasce:empty { display: none; }
+.sv-fa-barra { display: grid; gap: 2px; height: 18px; }
+.sv-fa-barra span { background: color-mix(in srgb, var(--c-accent) 55%, transparent); border-radius: 2px; }
+.sv-fa-barra span.is-chiuso { background: repeating-linear-gradient(135deg, #d24d55 0 3px, color-mix(in srgb, #d24d55 25%, transparent) 3px 6px); }
+.sv-fa-ore { display: flex; justify-content: space-between; font-size: 0.72rem; color: var(--c-muted); margin-top: -0.2rem; }
+.sv-fa-chip {
+  display: flex; align-items: center; gap: 0.6rem;
+  background: var(--c-input); border: 1px solid var(--c-line); border-radius: 10px; padding: 0.3rem 0.3rem 0.3rem 0.8rem;
+}
+.sv-fa-ore-chip { font-weight: 700; font-size: 0.92rem; }
+.sv-fa-motivo { font-size: 0.75rem; font-weight: 700; color: #d24d55; flex: 1; }
+.sv-fa-motivo.is-closed { color: var(--c-muted); }
+.sv-fa-x {
+  width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent;
+  color: #d24d55; font-size: 1rem; cursor: pointer;
+}
+.sv-fa-x:hover { background: color-mix(in srgb, #d24d55 15%, transparent); }
+.sv-fa-add {
+  align-self: flex-start; background: none; border: 0; padding: 0.3rem 0; cursor: pointer;
+  color: var(--c-accent); font-family: var(--font-body); font-weight: 700; font-size: 0.85rem;
+}
+.sv-fa-add:hover { text-decoration: underline; }
+.sv-fa-form {
+  display: flex; flex-direction: column; gap: 0.7rem;
+  border: 1px solid var(--c-line); border-radius: 12px; padding: 0.9rem; background: var(--c-card, var(--c-input));
+}
+.sv-fa-tit { font-family: var(--font-title); font-weight: 700; font-size: 1rem; }
+.sv-fa-ore-sel { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.sv-fa-campo { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-muted); }
+.sv-fa-ore-sel select {
+  height: 42px; border-radius: 8px; border: 1px solid var(--c-line); background: var(--c-input);
+  color: var(--c-text); font-family: var(--font-body); font-size: 1rem; font-weight: 700; padding: 0 0.6rem;
+}
+.sv-fa-motivi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.sv-fa-mot {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 0.15rem; text-align: left;
+  background: var(--c-input); border: 1px solid var(--c-line); border-radius: 10px; padding: 0.5rem 0.7rem;
+  color: var(--c-text); font-family: var(--font-body); cursor: pointer;
+}
+.sv-fa-mot b { font-size: 0.9rem; }
+.sv-fa-mot span { font-size: 0.75rem; color: var(--c-muted); }
+.sv-fa-mot.is-on { border: 2px solid var(--c-accent); }
+.sv-fa-pickup { display: flex; gap: 0.6rem; align-items: flex-start; font-size: 0.82rem; color: var(--c-muted); cursor: pointer; line-height: 1.35; }
+.sv-fa-pickup b { color: var(--c-text); }
+.md-box .sv-fa-pickup input[type="checkbox"] {
+  width: 18px; height: 18px; min-width: 18px; padding: 0; margin: 0.1rem 0 0; flex: none; accent-color: var(--c-accent);
+}
+.sv-fa-pickup > span { flex: 1; min-width: 0; }
+.sv-fa-info { font-size: 0.82rem; line-height: 1.45; background: var(--c-input); border-radius: 8px; padding: 0.55rem 0.7rem; color: var(--c-muted); }
+.sv-fa-info b { color: var(--c-text); }
+.sv-fa-btns { display: flex; justify-content: flex-end; gap: 0.5rem; flex-wrap: wrap; }
+.sv-fa-btns button {
+  min-height: 40px; border-radius: 999px; padding: 0 1rem; font-family: var(--font-body); font-weight: 700; font-size: 0.85rem; cursor: pointer;
+}
+.sv-fa-annulla { background: transparent; border: 1px solid var(--c-line); color: var(--c-text); }
+.sv-fa-ok { background: var(--c-accent); border: 1px solid var(--c-accent); color: var(--c-bg); }
+.sv-fa-ok:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Il cestino delle prossime chiusure, in due tocchi. */
+.sv-fut-x {
+  width: 34px; height: 34px; padding: 0; flex: none; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(237, 28, 36, 0.35); border-radius: 50%; background: rgba(237, 28, 36, 0.25); color: #fff;
+  font-family: var(--font-body); font-size: 0.75rem; white-space: nowrap; cursor: pointer;
+}
+.sv-fut-x:hover { background: rgba(237, 28, 36, 0.55); border-color: var(--c-ko); }
+.sv-fut-x.confirm { width: auto; padding: 0 0.9rem; border-radius: 999px; background: #a3320f; border-color: #a3320f; }
+.sv-fut-x .k-ico { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- la sezione che chiude ha delle prenotazioni ---------- */
+.im-testo { margin: 0 0 1rem; color: var(--c-muted); font-size: 0.88rem; }
+.im-posti { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.6rem; }
+.im-posto { font-size: 0.75rem; padding: 0.25rem 0.6rem; border-radius: 999px; border: 1px solid var(--c-line); color: var(--c-muted); }
+.im-posto.is-troppi { border-color: var(--c-ko); color: var(--c-ko-chiaro); }
+.im-riga { display: flex; align-items: center; gap: 0.6rem; padding: 0.55rem 0; border-top: 1px solid var(--c-line); }
+.im-chi { flex: 1; min-width: 0; }
+.im-chi b { display: block; font-size: 0.9rem; font-weight: 700; }
+.im-chi span { color: var(--c-muted); font-size: 0.75rem; }
+.md-overlay .md-box .im-riga select { width: auto; max-width: 58%; font-size: 0.85rem; }

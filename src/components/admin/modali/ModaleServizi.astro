@@ -1,0 +1,28 @@
+---
+/**
+ * I SERVIZI DEL GIORNO — chiudere pranzo, cena o una fascia oraria. Lo apre
+ * `apriServizi()` (`lib/admin/resa/servizi.ts`).
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/datepicker.css";
+import "../../../styles/resa.css";
+import "../../../styles/chiusure.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="sv-overlay" title={t("res.services")} width="520px">
+  <span class="f-label">{t("home.date")}</span>
+  <div class="nm-days sv-days">
+    <button type="button" class="nm-pill" id="sv-auj">{t("ord.today")}</button>
+    <button type="button" class="nm-pill" id="sv-dem">{t("res.tomorrow")}</button>
+  </div>
+  <input type="text" id="sv-datein" class="nm-datein" readonly />
+  <div id="sv-list"></div>
+  <span class="f-label sv-fut-lab">{t("res.upcomingClosures")}</span>
+  <div id="sv-future"></div>
+</Modal>

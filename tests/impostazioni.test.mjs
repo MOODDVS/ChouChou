@@ -333,7 +333,6 @@ test("le date si leggono da `data-iso`, mai dal testo scritto", () => {
  *  `lib/admin/datepicker.ts`: qui non si aggiunge niente, si toglie. */
 const CALENDARIO_COPIATO = [
   "src/pages/admin/agenda.astro",
-  "src/pages/admin/index.astro",
   "src/pages/admin/menu.astro",
   "src/pages/admin/settings.astro",
   "src/components/admin/SpecialDaysForm.astro",

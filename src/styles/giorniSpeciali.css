@@ -1,0 +1,28 @@
+/* IL MODALE «JOURS SPÉCIAUX» (`ModaleGiorniSpeciali.astro`): solo cio' che e'
+   suo. Il modulo delle chiusure e' `SpecialDaysForm`, coi suoi stili. */
+#evt-overlay .m-tabs { margin: 0.9rem 0 1rem; }
+.evm-pane .f-label:first-of-type { margin-top: 0.6rem; }
+.evm-sub { color: var(--c-muted); font-size: 0.85rem; line-height: 1.55; margin-bottom: 0.4rem; }
+/* L'etichetta e' `.f-label` e il campo e' quello di `field.css` (dentro
+   un modale non serve nemmeno la classe). Qui resta lo spazio fra una
+   domanda e l'altra, che e' di questo modale. */
+.evm-pane .f-label { margin: 1rem 0 0.35rem; }
+#evt-date { cursor: pointer; }
+.evm-check { display: flex; align-items: center; gap: 0.55rem; margin: 1.1rem 0 1.3rem; font-size: 0.9rem; cursor: pointer; }
+.evm-check input { accent-color: var(--c-accent); width: 16px; height: 16px; cursor: pointer; }
+.evm-list { margin-top: 1.3rem; display: flex; flex-direction: column; gap: 0.4rem; max-height: 260px; overflow-y: auto; }
+.evm-vide { color: var(--c-muted); font-size: 0.85rem; }
+/* La riga di un evento e' la STESSA CARD della colonna (`.j-li`): fondo
+   `--c-card`, filo `--c-line`, 12px di raggio. Qui c'era un terzo grigio
+   inventato e dieci pixel di raggio: lo
+   stesso evento, visto nella colonna e nel modale, era due oggetti
+   diversi — e sono a un clic di distanza l'uno dall'altro. */
+.evm-row {
+  display: flex; align-items: center; gap: 0.7rem;
+  background: var(--c-card);
+  border: 1px solid var(--c-line); border-radius: 12px;
+  padding: 0.6rem 0.65rem 0.6rem 0.8rem; font-size: 0.88rem;
+}
+.evm-row .d { color: var(--c-accent); font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.evm-row .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evm-row .y { color: var(--c-muted); font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }

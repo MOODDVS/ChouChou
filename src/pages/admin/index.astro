@@ -7,8 +7,8 @@ import AdminHead from "../../components/admin/AdminHead.astro";
 import AdminHeader from "../../components/admin/AdminHeader.astro";
 import AdminFooter from "../../components/admin/AdminFooter.astro";
 import Giornata from "../../components/admin/home/Giornata.astro";
-import SpecialDaysForm from "../../components/admin/SpecialDaysForm.astro";
-import Modal from "../../components/admin/Modal.astro";
+import ModaliAccueil from "../../components/admin/modali/ModaliAccueil.astro";
+import ModaliPrenotazione from "../../components/admin/modali/ModaliPrenotazione.astro";
 import { CLIENT } from "../../config/client";
 import { verificaTokenLocale } from "../../lib/admin/adminAuth";
 import { caricaHomeData } from "../../lib/admin/caricaHomeData";
@@ -17,7 +17,7 @@ import { puoVederePagina } from "../../lib/admin/permessiRegole";
 import { ambitoDiRichiesta } from "../../lib/admin/sede";
 import { adminLang } from "../../lib/admin/adminLang";
 import { adminT } from "../../i18n/admin";
-import "../../styles/datepicker.css";
+import "../../styles/avatar.css";
 
 const lang = await adminLang();
 const t = adminT(lang);
@@ -74,33 +74,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         --c-brown: var(--c-bg);
       }
       body { background: var(--c-bg); color: var(--c-text); font-family: var(--font-body); min-height: 100vh; }
-
-      /* minmax(0,1fr): colonne SEMPRE uguali (il contenuto largo non può
-         allargare la sua colonna). grid-auto-rows + align-items:start =
-         masonry: ogni tile occupa N micro-righe in base alla SUA altezza,
-         quindi una tile alta non allunga le vicine e le tile sotto risalgono. */
-      /* SCALA DELLE COLONNE — UNICA FONTE: la variabile --cols.
-         La griglia la usa per disegnarsi e lo script la RILEGGE da qui
-         (getComputedStyle) per sapere quante colonne ci sono davvero: il
-         drag & drop e il ridimensionamento calcolano tutto da quel numero.
-         Cambiare le soglie qui basta e avanza, non c'e' nient'altro da
-         aggiornare.
-             >= 1280   4 colonne
-             920-1279  3
-             760-919   2
-             < 760     1 (impilate, niente masonry ne' riordino) */
-      .cards { --cols: 4; display: grid; grid-template-columns: repeat(var(--cols), minmax(0, 1fr)); gap: 0 0.75rem; grid-auto-rows: 2px; align-items: start; }
-      @media (max-width: 1279px) { .cards { --cols: 3; } }
-      @media (max-width: 919px) { .cards { --cols: 2; } }
-      /* STRETTO : une tuile par ligne, hauteur = contenu (pas de masonry),
-         et pas de réorganisation (ni FAB, ni poignées). */
-      @media (max-width: 759px) {
-        .cards { --cols: 1; grid-auto-rows: auto; }
-        .cards .tile { grid-column: 1 / -1 !important; grid-row: auto !important; min-height: 0 !important; height: auto !important; }
-        .cards .tile-notes { min-height: 180px !important; }
-        .org-fab:not(.org-fab-tiles), .cards .tile-move, .cards .tile-resize { display: none !important; }
-        .org-fab-tiles { left: 1.5rem; bottom: 4.4rem; }
-      }
 
       /* ============================================================
          LA GIORNATA — la fascia in cima, che NON e' una tile.
@@ -349,15 +322,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
       .j-aut-r { display: flex; align-items: center; gap: 0.5rem; font-size: 0.78rem; color: var(--c-muted); }
       .j-aut .sr { color: #f5b544; letter-spacing: 1px; font-size: 0.85rem; white-space: nowrap; flex: none; }
       .j-aut .dt { white-space: nowrap; flex: none; }
-      /* ⚠️ L'avatar NON e' `sede-avatar`: quello e' il riquadro di un LOCALE,
-         con le sue iniziali su fondo neutro. Qui c'e' una persona, e quando
-         Google non da' la foto il cerchio porta un colore ricavato dal nome —
-         stabile, cosi' la stessa persona ha sempre lo stesso. Un cerchio
-         grigio vuoto non distingue nessuno da nessuno. */
-      .j-av { width: 40px; height: 40px; border-radius: 50%; flex: none; overflow: hidden;
-        display: inline-flex; align-items: center; justify-content: center;
-        font-family: var(--font-title); font-size: 0.9rem; color: #fff; background: var(--c-input); }
-      .j-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
       /* Lo stato della risposta: si vede solo quando lo sappiamo davvero,
          cioe' quando le recensioni arrivano dal Business Profile. Scriverlo
          sempre direbbe «senza risposta» anche a chi ha gia' risposto. */
@@ -1072,23 +1036,8 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
            fisse dello stretto lascerebbero mezza colonna vuota sotto. */
         .j-quote { flex: 1; height: auto; }
       }
-      .tile { display: block; min-width: 0; margin-bottom: 0.75rem; background: var(--c-card); border: 1px solid var(--c-line); padding: 1.6rem; text-decoration: none; color: var(--c-text); transition: border-color 0.2s, transform 0.15s; box-shadow: 0 4px 14px rgba(0, 0, 0, calc(0.28 * var(--sh, 0.15))); }
-      a.tile:hover { border-color: var(--c-accent); transform: translateY(-2px); }
-      .tile-title { font-family: var(--font-title); font-size: 1.35rem; letter-spacing: 0.04em; line-height: 1; margin-bottom: 1rem; display: flex; align-items: center; gap: 0.5rem; }
-      .tile-title .tt-ico { width: 17px; height: 17px; flex: 0 0 auto; fill: none; stroke: var(--c-accent); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-      .tile-big { font-family: var(--font-title); font-size: 2.3rem; line-height: 1; margin-bottom: 0.25rem; color: var(--c-accent); }
-      .tile-next { border-top: 1px solid var(--c-line); padding-top: 1rem; font-size: 0.95rem; }
-      .tile-next .lab { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-muted); display: block; margin-bottom: 0.3rem; }
       .state { color: var(--c-muted); padding: 1rem 0; }
 
-      /* Testata di una tile con il link a destra (Photos). ⚠️ Il prefisso
-         `st-` viene dalla tile Statistiques, che non c'e' piu': i nomi sono
-         rimasti perche' rinominarli e' un'altra modifica, e una modifica per
-         volta e' il motivo per cui si capisce che cosa ha rotto che cosa. */
-      .st-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
-      .st-head .tile-title { margin-bottom: 0; }
-      .st-link { color: var(--c-muted); font-size: 0.8rem; text-decoration: none; transition: color 0.15s; }
-      .st-link:hover { color: var(--c-accent); }
 
       /* --- Card Photos récentes (2 colonne, griglia 4x2) --- */
       /* La griglia della colonna «Photos». Tre per riga: a quattro, dentro
@@ -1210,52 +1159,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
       .j-spx-gg { color: var(--c-muted); font-size: 0.78rem; text-transform: capitalize; }
 
 
-      /* Guscio, titolo e × : classi .md-* in src/styles/modal.css. */
-      /* Tab del modale: la pastiglia condivisa (`styles/filters.css`). Qui
-         resta solo il margine, che e' di questa pagina. */
-      .m-tabs { margin: 0.9rem 0 1rem; }
-      .evm-pane .f-label:first-of-type { margin-top: 0.6rem; }
-      /* ⚠️ Qui c'erano quattro regole `#evt-overlay .spf …` che ridipingevano
-         campi e pastiglie del form perche' il modale ha un fondo diverso da
-         Réglages. Con un ID davanti: battevano qualunque regola condivisa, per
-         sempre. Il form adesso ricava i suoi bordi dal colore del TESTO e i
-         campi sono quelli di `field.css`, che su un fondo valgono quanto
-         sull'altro — e non c'e' piu' niente da correggere da fuori. */
-      .evm-sub { color: var(--c-muted); font-size: 0.85rem; line-height: 1.55; margin-bottom: 0.4rem; }
-      /* L'etichetta e' `.f-label` e il campo e' quello di `field.css` (dentro
-         un modale non serve nemmeno la classe). Qui resta lo spazio fra una
-         domanda e l'altra, che e' di questo modale. */
-      .evm-pane .f-label { margin: 1rem 0 0.35rem; }
-      #evt-date { cursor: pointer; }
-      .evm-check { display: flex; align-items: center; gap: 0.55rem; margin: 1.1rem 0 1.3rem; font-size: 0.9rem; cursor: pointer; }
-      .evm-check input { accent-color: var(--c-accent); width: 16px; height: 16px; cursor: pointer; }
-      .evm-list { margin-top: 1.3rem; display: flex; flex-direction: column; gap: 0.4rem; max-height: 260px; overflow-y: auto; }
-      .evm-vide { color: var(--c-muted); font-size: 0.85rem; }
-      /* Fondo PIENO, non un rettangolo col bordo: la riga e' un blocco, e il
-         bordo in piu' faceva sembrare ogni evento un campo da compilare. */
-      /* La riga di un evento e' la STESSA CARD della colonna (`.j-li`): fondo
-         `--c-card`, filo `--c-line`, 12px di raggio. Qui c'era un terzo grigio
-         inventato (`color-mix` sul testo al 15%) e dieci pixel di raggio: lo
-         stesso evento, visto nella colonna e nel modale, era due oggetti
-         diversi — e sono a un clic di distanza l'uno dall'altro. */
-      .evm-row {
-        display: flex; align-items: center; gap: 0.7rem;
-        background: var(--c-card);
-        border: 1px solid var(--c-line); border-radius: 12px;
-        padding: 0.6rem 0.65rem 0.6rem 0.8rem; font-size: 0.88rem;
-      }
-      .evm-row .d { color: var(--c-accent); font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
-      .evm-row .n { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-      .evm-row .y { color: var(--c-muted); font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
-      /* Il cestino e' `.ibtn.ibtn-danger`, con la sua guardia a due tocchi:
-         il primo arma «Eliminare?», il secondo cancella.
-         ⚠️ Qui era il TERZO scritto a mano nella stessa pagina (`.note-del`
-         nelle note, `.evm-del` qui, e quello condiviso nei giorni speciali) —
-         tre cestini con tre bordi e tre rossi diversi per lo stesso gesto. */
-
-
-      /* --- Tile Menu --- */
-
       /* --- La lavagnetta nella colonna (il modale resta su fondo oro) ---
          ⚠️ Qui c'era il vestito della tile: fondo oro, testo marrone, due
          bottoni tondi suoi (`.ntile-btn`). Se n'e' andato con la tile. Il
@@ -1350,97 +1253,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
       .note-meta b { font-weight: 700; color: color-mix(in srgb, var(--c-bg) 80%, transparent); }
       .np-empty { opacity: 0.8; font-size: 0.92rem; }
 
-      /* --- Modale «Nouvelle note»: i colori di tutti i modali --- */
-      /* ⚠️ Qui c'era il vestito di una finestra color post-it — carta crema
-         per il testo, pastiglie marroni, un bottone «Ajouter» tutto suo — e
-         sotto il disegno dell'elenco delle note, che nel modale non c'e'
-         piu'. Campo e bottoni adesso sono quelli condivisi (`.fld`, `.btn`,
-         `.md-btn`): la finestra non ha piu' colori propri da tenere
-         d'accordo con nessuno. */
-      .nc-txt { width: 100%; min-height: 110px; resize: vertical; line-height: 1.5; }
-      .nc-lab { display: block; margin: 1rem 0 0.4rem; }
-      /* Nessuno nel team: invece di una casella vuota, la frase che spiega e
-         la porta per rimediare. ⚠️ Un menu' con dentro il solo «Personne» non
-         e' un comando, e' un vicolo cieco con l'aria di un comando. */
-      .nc-vuoto { font-size: 0.8rem; color: var(--c-muted); margin-bottom: 0.5rem; }
-      /* ⚠️ QUATTRO COLONNE FISSE, e le righe che servono. Non `auto-fit`: qui
-         le caselle sono volti, e una fila di volti che cambia numero a ogni
-         larghezza si ri-impara ogni volta. La finestra e' larga 560px: quattro
-         ci stanno comode. Sotto i 520px si scende a tre, perche' a quattro il
-         nome andrebbe a capo in mezzo. */
-      .nc-ask { display: flex; align-items: center; gap: 0.7rem; margin: 1.1rem 0 0; }
-      .nc-ask-t { font-size: 0.9rem; }
-      #nc-chi { margin-top: 0.9rem; }
-      .nc-chi-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.9rem 0.4rem; }
-      @media (max-width: 520px) { .nc-chi-grid { grid-template-columns: repeat(3, 1fr); } }
-      /* ⚠️ Il cerchio e' piu' grande qui che altrove (56 contro 40): nella
-         colonna e' il contorno di chi ha scritto una recensione, qui e' il
-         BERSAGLIO da toccare col dito, e una faccia da riconoscere prima di
-         toccarla. Stesso componente, taglia dichiarata nel posto che la usa. */
-      .nc-p .j-av { width: 56px; height: 56px; font-size: 1.05rem; position: relative; }
-      /* ⚠️ La foto COPRE le iniziali, non ci sta accanto. Dentro un cerchio
-         `inline-flex`, l'immagine era un fratello del testo: si stringevano
-         per stare in due, e usciva mezza faccia con una lettera a fianco. Qui
-         sta sopra, e se non carica (`onerror` la toglie) sotto ci sono gia' le
-         iniziali. */
-      .nc-p .j-av img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-      .nc-p { display: flex; flex-direction: column; align-items: center; gap: 0.4rem;
-        background: transparent; border: none; padding: 0.2rem 0; cursor: pointer;
-        color: var(--c-muted); font-family: var(--font-body); min-width: 0; }
-      .nc-p .n { font-size: 0.72rem; max-width: 100%; overflow: hidden;
-        text-overflow: ellipsis; white-space: nowrap; }
-      /* ⚠️ L'anello sta FUORI dal cerchio (`box-shadow`), non e' un bordo: un
-         bordo mangia due pixel di foto e la faccia scelta si rimpicciolisce
-         nel momento in cui la si sceglie. */
-      .nc-p .j-av { transition: box-shadow 0.15s; }
-      .nc-p.is-on { color: var(--c-text); font-weight: 700; }
-      .nc-p.is-on .j-av { box-shadow: 0 0 0 2px var(--c-accent); }
-      .nc-p:hover .j-av { box-shadow: 0 0 0 2px color-mix(in srgb, var(--c-accent) 45%, transparent); }
-      .nc-p .n { font-size: 0.74rem; }
-      .nc-tags { display: flex; gap: 0.45rem; flex-wrap: wrap; }
-      /* La pastiglia da PREMERE: contorno da spenta, piena da accesa. E' la
-         stessa coppia dei bottoni «15/30/45» della préparation — sceglie, non
-         informa. */
-      .nc-tag { border-radius: 999px; border: 1px solid color-mix(in srgb, var(--c-text) 28%, var(--c-bg));
-        background: var(--c-card); color: var(--c-text); font-family: var(--font-body);
-        font-size: 0.78rem; font-weight: 700; padding: 0.28rem 0.75rem; cursor: pointer;
-        transition: background 0.15s, color 0.15s, border-color 0.15s; }
-      .nc-tag:hover { border-color: var(--c-accent); color: var(--c-accent); }
-      .nc-tag.is-on { background: var(--c-accent); color: var(--c-bg); border-color: var(--c-accent); }
-      /* ⚠️ La pastiglia «+ etichetta» NON si accende come le altre: quelle
-         dicono una scelta fatta, questa apre una cosa. Il tratteggio lo dice
-         prima di premerla — e' un posto vuoto da riempire, non un'etichetta. */
-      .nc-tag.nc-piu { border-style: dashed; color: var(--c-muted); }
-      .nc-tag.nc-piu:hover { color: var(--c-accent); }
-      .nc-new { position: relative; margin-top: 0.6rem; }
-      /* Spazio a destra per il cerchio: senza, il testo ci scorre sotto. */
-      .nc-new .fld { width: 100%; padding-right: 3.1rem; }
-      /* ⚠️ UN CERCHIO VERO: larghezza e altezza UGUALI e scritte, `padding: 0`
-         e nessun testo che lo gonfi. Qui c'era un `.btn btn-sm`, cioe' una
-         pastiglia: raggio 999px su una scatola piu' larga che alta non fa un
-         cerchio, fa un ovale — e un ovale accanto ai tondi del pannello si
-         vede che e' un'altra cosa.
-         `aspect-ratio` oltre alle due misure: se un giorno qualcuno cambia il
-         corpo del «+», il quadrato resta quadrato. */
-      .nc-ok {
-        position: absolute; right: 0.45rem; top: 50%; transform: translateY(-50%);
-        width: 32px; height: 32px; aspect-ratio: 1; padding: 0; border: none;
-        border-radius: 50%; background: var(--c-accent); color: var(--c-bg);
-        display: inline-flex; align-items: center; justify-content: center;
-        font-family: var(--font-body); font-size: 1.25rem; line-height: 1;
-        cursor: pointer; transition: filter 0.15s;
-      }
-      .nc-ok:hover { filter: brightness(1.08); }
-      /* I due pannelli che si aprono con l'etichetta. `[hidden]` lo spegne il
-         browser da solo: nessuna classe nostra per dire «nascosto». */
-      .nc-extra { margin-top: 1rem; }
-      .nc-extra .f-label { display: block; margin-bottom: 0.4rem; }
-      .nc-rip { display: flex; gap: 0.5rem; flex-wrap: wrap; }
-      .nc-rip .fld { flex: 1 1 7rem; min-width: 0; }
-      /* Il messaggio d'errore sta nel piede, a sinistra dei bottoni: e' li'
-         che si guarda dopo aver premuto «Ajouter». */
-      .notes-msg { margin-right: auto; color: var(--c-hover); font-size: 0.82rem; font-weight: 700; }
-
       /* --- I bigliettini: il cerchio della spunta, i tag, il cestino --- */
       .note-tags { display: flex; gap: 0.3rem 0.8rem; margin-top: 0.3rem; flex-wrap: wrap; align-items: center; }
       .note-tag { border-radius: 999px; font-size: 0.62rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; padding: 0.12rem 0.5rem; }
@@ -1509,68 +1321,12 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
       .np-item.done .note-check { background: var(--c-brown); border-color: var(--c-brown); }
       .note-check svg { width: 13px; height: 13px; fill: none; stroke: var(--c-accent); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 
-      /* ---- Organiser : FAB flottante in basso a sinistra (come les chiusure Réservations) ---- */
       /* Saluto sopra le tile (SOLO mobile): la parola ruota ogni 5s. */
       .home-hello { display: none; }
       @media (max-width: 640px) {
         .home-hello { display: block; text-align: center; margin: 0.15rem 0 1.1rem; font-family: var(--font-title); font-size: 1.25rem; line-height: 1.1; color: var(--c-muted); letter-spacing: 0.02em; }
         .home-hello strong { color: var(--c-text); font-weight: 700; }
         .home-hello .hh-word { display: inline-block; font-family: var(--font-mano); font-weight: 400; font-size: 0.95em; line-height: 1; vertical-align: -0.04em; margin-right: 0.2em; transition: opacity 0.35s ease, transform 0.35s ease; }
-      }
-      .org-fab {
-        position: fixed; left: 1.5rem; bottom: 4.4rem; z-index: 90;
-        width: 52px; height: 52px; border-radius: 50%;
-        background: var(--c-accent); color: var(--c-bg); border: 2px solid var(--c-accent);
-        display: flex; align-items: center; justify-content: center; cursor: pointer;
-        box-shadow: 0 8px 24px rgba(0, 0, 0, calc(0.45 * var(--sh, 0.15)));
-        transition: border-color 0.2s, color 0.2s, background 0.2s, transform 0.15s;
-      }
-      .org-fab:hover { background: var(--c-hover); border-color: var(--c-hover); transform: scale(0.94); }
-      .org-fab svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-      .org-fab.is-on {
-        background: color-mix(in srgb, var(--c-accent) 62%, #000);
-        border-color: color-mix(in srgb, var(--c-accent) 62%, #000);
-        color: var(--c-bg); transform: scale(0.86);
-      }
-      .org-fab.is-on:hover { background: color-mix(in srgb, var(--c-accent) 50%, #000); border-color: color-mix(in srgb, var(--c-accent) 50%, #000); transform: scale(0.82); }
-      /* Bottoni azione in VERTICALE (impilati dal JS posizionaIsole via bottom). */
-      .org-fab-reset { left: 1.5rem; }
-      .org-fab-tiles { left: 1.5rem; }
-
-      /* ---- Modale « Tuiles » : afficher / masquer les tuiles ---- */
-      .tm-list { margin-top: 0.9rem; display: flex; flex-direction: column; }
-      .tm-row { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0.7rem 0; border-top: 1px solid color-mix(in srgb, var(--c-text) 18%, var(--c-bg)); }
-      .tm-row:first-child { border-top: none; }
-      .tm-nom { font-size: 0.95rem; font-weight: 700; }
-      /* L'interruttore e' il componente condiviso: .switch in src/styles/switch.css. */
-
-      .tile { position: relative; }
-      .tile-move, .tile-resize { display: none; }
-      .cards.editing .tile { outline: 1px dashed var(--c-line); cursor: default; }
-      .cards.editing a.tile:hover { transform: none; border-color: var(--c-line); }
-      .cards .tile.is-off { display: none !important; }
-      .tile-ph {
-        margin-bottom: 0.75rem;
-        border: 1px dashed var(--c-accent); border-radius: 2px;
-        background: color-mix(in srgb, var(--c-accent) 9%, transparent);
-      }
-      .cards.editing .tile.dragging {
-        z-index: 60; opacity: 0.97; cursor: grabbing; outline: 1px solid var(--c-accent);
-        box-shadow: 0 20px 46px rgba(0, 0, 0, calc(0.65 * var(--sh, 0.15)));
-      }
-      .cards.editing .tile-move {
-        display: flex; align-items: center; justify-content: center;
-        position: absolute; top: 8px; left: 8px; width: 30px; height: 30px; z-index: 6;
-        background: color-mix(in srgb, var(--c-bg) 90%, transparent); border: 1px solid var(--c-accent); border-radius: 8px;
-        color: var(--c-accent); cursor: grab; touch-action: none;
-      }
-      .cards.editing .tile-move:active { cursor: grabbing; }
-      .cards.editing .tile-move svg { width: 16px; height: 16px; fill: currentColor; }
-      .cards.editing .tile-resize {
-        display: block; position: absolute; right: 5px; bottom: 5px; width: 18px; height: 18px; z-index: 6;
-        cursor: nwse-resize; touch-action: none;
-        border-right: 3px solid var(--c-accent); border-bottom: 3px solid var(--c-accent);
-        border-bottom-right-radius: 6px;
       }
     </style>
     <AdminHead />
@@ -1592,170 +1348,15 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
             Mostrava le ultime otto miniature, larga due colonne, e di ognuna
             diceva solo il nome nel titolo: quali foto non le usasse nessuno —
             cioe' le uniche cancellabili — non si vedeva da nessuna parte. */}
-        {/* ⚠️ LA GRIGLIA DELLE ISOLE E' VUOTA: «Visibilité» era l'ultima tile,
-            ed e' diventata una colonna della fascia come tutte le altre. Il
-            contenitore resta perche' il codice dell'Organiser (trascinamento,
-            ridimensionamento, modale delle tile) lo cerca all'avvio e si ferma
-            se non lo trova — e in quello stesso blocco vive la colonna Google.
-            Separarli e' una potatura di settecento righe che merita il suo
-            giro: vedi `ENGINE.md`. Intanto nessuna tile = nessun comando, e i
-            FAB dell'Organiser restano spenti. */}
-        <div class="cards" id="cards" style="display:none"></div>
       </main>
-
-      <!-- FAB Organiser (disposizione delle isole) -->
-      <button class="org-fab" id="organiser-btn" type="button" title={t("home.organizeTiles")} aria-label={t("home.organize")} style="display:none">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
-      </button>
-      <button class="org-fab org-fab-reset" id="organiser-reset" type="button" title={t("home.resetLayout")} aria-label={t("home.reset")} style="display:none">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="1 4 1 10 7 10"/><path d="M3.5 15a9 9 0 1 0 2.1-9.4L1 10"/></svg>
-      </button>
-      <button class="org-fab org-fab-tiles" id="organiser-tuiles" type="button" title={t("home.toggleTiles")} aria-label={t("home.tiles")} style="display:none">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="M3 12l9 5 9-5"/><path d="M3 16.5l9 5 9-5"/></svg>
-      </button>
 
       <AdminFooter />
     </div>
 
-    <!-- Modale Tuiles : afficher / masquer les tuiles de l'accueil -->
-    <Modal id="tuiles-overlay" title={t("home.tiles")} width="420px">
-      <p class="evm-sub">{t("home.tilesIntro")}</p>
-      <div class="tm-list" id="tuiles-list"></div>
-    </Modal>
-
-    <!-- Modale Jours speciaux : evenement local | fermeture/ouverture -->
-    <Modal id="evt-overlay" title={t("home.specialDays")} width="520px">
-      <div class="m-tabs" id="evt-tabs">
-        <button type="button" class="m-tab is-on" data-p="ev">{t("home.evtTabEvent")}</button>
-        <button type="button" class="m-tab" data-p="cl">{t("home.evtTabClosure")}</button>
-      </div>
-      <div class="evm-pane" data-p="ev">
-        <p class="evm-sub">{t("home.localEventsIntro")}</p>
-        <label class="f-label" for="evt-nom">{t("home.name")}</label>
-        <input id="evt-nom" maxlength="80" placeholder={t("home.eventNamePh")} autocomplete="off" />
-        <label class="f-label" for="evt-date">{t("home.date")}</label>
-        <input id="evt-date" readonly placeholder={t("home.chooseDate")} />
-        <label class="evm-check"><input type="checkbox" id="evt-yearly" />{t("home.yearly")}</label>
-        <div class="evm-list" id="evt-list"></div>
-      </div>
-      <div class="evm-pane" data-p="cl" hidden>
-        <p class="evm-sub">{t("home.closureIntro")}</p>
-        <SpecialDaysForm azioneFuori />
-      </div>
-      {/* ⚠️ IL PIEDE, come in ogni altro modale del pannello: «Annulla» e la
-          conferma, in basso a destra. L'«Aggiungi» stava dentro il corpo, a
-          tutta larghezza e con una grafica sua — in mezzo al modulo sembrava
-          un altro campo, e sopra all'elenco degli eventi sembrava che
-          aggiungesse quello.
-          ⚠️ UNA conferma per linguetta, non una sola che indovina: le due
-          linguette salvano cose diverse (un promemoria, una chiusura vera).
-          Un bottone unico avrebbe dovuto chiedersi su quale pannello si trova,
-          e il giorno che se lo chiede male si crea la cosa sbagliata. */}
-      <Fragment slot="foot">
-        <button type="button" class="md-btn" data-md-close>{t("common.cancel")}</button>
-        <button type="button" class="md-btn md-btn-primary evm-ok" data-p="ev" id="evt-add">{t("common.add")}</button>
-        <button type="button" class="md-btn md-btn-primary evm-ok" data-p="cl" id="evt-add-cl" hidden>{t("common.add")}</button>
-      </Fragment>
-    </Modal>
-
-    {/* ⚠️ UN MODALE PER SCRIVERE UNA NOTA, e basta.
-        Qui sotto c'era anche l'elenco completo delle note: le stesse note che
-        si leggono nella colonna, ridisegnate una seconda volta con un secondo
-        markup e un secondo `render`. Due disegni della stessa cosa sono due
-        posti dove un giorno la pastiglia di un tag esce diversa, e la finestra
-        copriva la colonna per mostrarle di nuovo.
-        ⚠️ E i colori sono quelli di TUTTI i modali. Il fondo corallo
-        (`md-nota`) era il vestito della vecchia tile oro: adesso il corallo e'
-        il bigliettino nella colonna, e una finestra grande dello stesso colore
-        del bigliettino fa sembrare la finestra una nota gigante. */}
-    <Modal id="notes-overlay" title={t("home.newNote")} titleId="notes-title" width="560px">
-      <textarea id="notes-input" class="fld nc-txt" maxlength="1000" placeholder={t("home.notesPlaceholder")}></textarea>
-
-      <span class="f-label nc-lab">{t("home.noteTags")}</span>
-      {/* I tre di sempre, piu' quelli gia' usati nelle altre note (li aggiunge
-          lo script) e il campo per scriverne uno nuovo. */}
-      <div class="nc-tags" id="nc-tags">
-        <button type="button" class="nc-tag" data-tag="important">{t("tag.important")}</button>
-        <button type="button" class="nc-tag" data-tag="recurrent">{t("tag.recurrent")}</button>
-        <button type="button" class="nc-tag" data-tag="fournisseur">{t("tag.fournisseur")}</button>
-        {/* ⚠️ «+ etichetta» e' l'ULTIMA pastiglia della riga, e il campo per
-            scriverla si apre solo premendola. Prima il campo stava sempre li'
-            sotto, grande come la riga delle pastiglie: chiedeva di scrivere a
-            tutti, anche a chi le tre etichette gia' pronte bastano — che e'
-            quasi sempre. Il bottone resta in coda anche quando lo script
-            aggiunge quelle gia' usate: e' il «e altro», e l'altro viene dopo. */}
-        <button type="button" class="nc-tag nc-piu" id="nc-tag-piu">{t("home.noteTagAdd")}</button>
-      </div>
-      <div class="nc-new" id="nc-new" hidden>
-        <input id="nc-tag-new" class="fld" type="text" maxlength="120" placeholder={t("home.noteTagNew")} />
-        {/* ⚠️ Il bottone sta DENTRO il campo, non accanto: e' la chiusura di
-            quello che si sta scrivendo li', non un comando a parte. Fuori,
-            una riga di due cose chiedeva di scegliere fra due; dentro, e'
-            evidente che finisce la frase cominciata nel campo. */}
-        <button type="button" class="nc-ok" id="nc-tag-add" aria-label={t("common.add")}>+</button>
-      </div>
-
-      {/* ⚠️ Una DOMANDA con un interruttore, e i volti solo se la risposta e'
-          si'. Qui c'era una casella «Personne» in testa alla griglia: faceva
-          il suo lavoro, ma metteva «nessuno» in mezzo alle persone — una
-          scelta che non e' una persona, disegnata come se lo fosse. E
-          costringeva a guardare tutta la squadra anche quando la nota non e'
-          di nessuno, che e' il caso piu' comune: una lavagnetta serve prima
-          di tutto a dire una cosa a tutti.
-          ⚠️ Spegnere l'interruttore TOGLIE l'assegnazione: e' cosi' che si
-          disfa, e senza bisogno di una casella apposta. */}
-      <div class="nc-ask">
-        <label class="switch"><input type="checkbox" id="nc-chi-on" /><span class="track"></span></label>
-        <span class="nc-ask-t">{t("home.noteAssignQ")}</span>
-      </div>
-      <div id="nc-chi" hidden></div>
-
-      {/* ⚠️ I due pannelli compaiono con la LORO etichetta e non sono sempre
-          li'. «Importante» e «Ricorrente» non sono due caselle in piu' da
-          riempire: sono due scelte che, fatte, portano una domanda ciascuna —
-          per quando, e ogni quanto. Mostrarle sempre vorrebbe dire chiedere a
-          tutti due cose che riguardano una nota su dieci. */}
-      <div class="nc-extra" id="nc-quando" hidden>
-        <span class="f-label">{t("home.noteWhen")}</span>
-        {/* ⚠️ Il CALENDARIO DEL MARCHIO, non il `datetime-local` del browser:
-            quello cambia faccia su ogni sistema, non sa niente dei giorni di
-            chiusura e scrive la data nel formato del computer. Il valore vero
-            sta in `data-iso`, il testo e' solo per l'occhio (vedi
-            lib/admin/datepicker.ts). La data e l'ora sono due campi perche'
-            sono due scelte: il giorno si sceglie da un calendario, l'ora si
-            scrive. */}
-        <div class="nc-rip">
-          <input id="nc-due" class="fld" type="text" readonly placeholder="--/--/----" />
-          <input id="nc-due-ora" class="fld" type="time" value="12:00" />
-        </div>
-      </div>
-
-      <div class="nc-extra" id="nc-ripeti" hidden>
-        <span class="f-label">{t("home.noteEvery")}</span>
-        <div class="nc-rip">
-          <select id="nc-ogni" class="fld">
-            <option value="giorno">{t("home.everyDay")}</option>
-            <option value="settimana">{t("home.everyWeek")}</option>
-            <option value="mese">{t("home.everyMonth")}</option>
-            <option value="anno">{t("home.everyYear")}</option>
-          </select>
-          {/* ⚠️ I nomi dei giorni e dei mesi NON sono stringhe da tradurre: li
-              riempie lo script con `Intl`, nella lingua dell'admin. Scritti a
-              mano sarebbero diciannove chiavi per cinque lingue, cioe'
-              novantacinque parole che il browser conosce gia'. */}
-          <select id="nc-dow" class="fld" hidden></select>
-          <select id="nc-dom" class="fld" hidden></select>
-          <select id="nc-mese" class="fld" hidden></select>
-          <input id="nc-ora" class="fld" type="time" value="09:00" />
-        </div>
-      </div>
-
-      <Fragment slot="foot">
-        <span class="notes-msg" id="notes-msg"></span>
-        <button type="button" class="md-btn" data-md-close>{t("common.cancel")}</button>
-        <button type="button" class="md-btn md-btn-primary" id="nc-save">{t("common.add")}</button>
-      </Fragment>
-    </Modal>
+    {/* I modali sono elementi indipendenti (roadmap M12): le note, i giorni
+        speciali, e una prenotazione aperta dalla sua riga. */}
+    <ModaliAccueil lang={lang} />
+    <ModaliPrenotazione lang={lang} />
 
     <!-- Toast: componente condiviso (styles/toast.css, importato da AdminHead).
          Serve da quando la Accueil SCRIVE: cambiare lo stato di una
@@ -1777,9 +1378,14 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
       import { ICONA_NOTA } from "../../lib/iconeSala";
       import { collegaLogout } from "../../lib/admin/logout";
       import { nomeServizio } from "../../lib/reservationI18n";
-      import { creaDatepicker } from "../../lib/admin/datepicker";
       import { descrivi } from "../../lib/admin/ricorrenzaRegole";
-      import { assegnabili } from "../../lib/admin/teamRegole";
+      import { leggiSquadra, squadra } from "../../lib/admin/accueil/squadra";
+      import { apriNuovaNota, modificaNota, quandoNoteCambiano, type Nota as Note } from "../../lib/admin/accueil/nota";
+      import { caricaEventi, eventiLocali, paeseEventi, quandoEventiCambiano, togliEvento } from "../../lib/admin/accueil/eventi";
+      import { apriGiorniSpeciali } from "../../lib/admin/accueil/giorniSpeciali";
+      import { apriPrenotazione } from "../../lib/admin/resa/modali";
+      import { quandoPrenotazioniCambiano } from "../../lib/admin/resa/azioni";
+      import type { Resa } from "../../lib/admin/resa/tipi";
       import { iniziali, coloreDi } from "../../lib/admin/avatarRegole";
       import { adminT, ADMIN_LOCALE, type AdminLang } from "../../i18n/adminClient";
       import { festivita, ricorrenze } from "../../lib/festivitaRegole";
@@ -1876,21 +1482,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
          nessuno lo guardasse. */
       type MenuRow = RigaMenu & { id: string; category: string; available: boolean; name: string };
       type Cat = { name: string; kind: "food" | "drink" };
-      type Note = { id: string; content: string; author: string | null; done: boolean; created_at: string; tags?: string[] | null;
-        /** Quando e' stata spuntata (#78). Oggi non si legge ancora: la riga
-         *  in fondo dice «3 fatte su 11», che si puo' dire anche sulle note
-         *  di prima. Da quando ce ne saranno abbastanza con questa data,
-         *  diventa «3 fatte questa settimana» — e cambia solo quella riga. */
-        done_at?: string | null;
-        /** Chi l'ha spuntata (#79). ⚠️ Non e' `author`: quello e' chi l'ha
-         *  scritta, ed e' quasi sempre un'altra persona. */
-        done_by?: string | null;
-        /** A chi tocca (#81): l'id in `team` e il nome al momento. */
-        assigned_to?: string | null;
-        assigned_name?: string | null;
-        /** Quando va fatta, e ogni quanto torna (#80). */
-        due_at?: string | null;
-        repeat?: { ogni?: string; ora?: string; dow?: number; dom?: number; mese?: number } | null };
 
       const CLOCK =
         '<svg class="clock" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15 14" /></svg>';
@@ -1911,12 +1502,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
        */
       const chiusiSettimana = new Set<number>();
       const chiusiSpeciali = new Set<string>();
-      /** Il calendario del marchio, uno per questa pagina. */
-      const dp = creaDatepicker({
-        loc: LOC,
-        dow: tr("res.dowInitials").split(","),
-        chiuso: (iso) => giornoChiuso(iso),
-      });
       function giornoChiuso(iso: string): boolean {
         if (chiusiSpeciali.has(iso)) return true;
         // ⚠️ `T12:00` e non la data nuda: `new Date("2026-03-10")` e' mezzanotte
@@ -2938,10 +2523,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         // che c'era scritto «allergia».
         const nota = String(r.notes ?? "").trim();
         const notaHtml = nota ? `<span class="j-nota">${ICO_NOTA}<span>${esc(nota)}</span></span>` : "";
-        // ⚠️ Il link porta alla SUA prenotazione, non all'elenco: `?resa=<id>`
-        // fa aprire di la' la scheda di questa riga. Chi ha cliccato un nome
-        // non deve ritrovarselo in mezzo a venti.
-        return `<a class="j-li" href="/admin/reservations?resa=${encodeURIComponent(String(r.id ?? ""))}">` +
+        return `<a class="j-li" data-id="${esc(String(r.id ?? ""))}" href="/admin/reservations?resa=${encodeURIComponent(String(r.id ?? ""))}">` +
           `<span class="h">${ora}</span>` +
           `<span class="tx"><span class="j-nome">${esc(nome)}</span>` +
           `<small>${doveHtml}</small>${notaHtml}</span>` +
@@ -2979,6 +2561,90 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         ev.preventDefault();
         ev.stopPropagation();
         apriStMenu(b, b.dataset.stId ?? "");
+      });
+
+      /** La risposta del giorno diventa la colonna: all'apertura, e di nuovo
+       *  quando un modale cambia qualcosa. */
+      function accogliResa(jr: any): void {
+        const tutte = ((jr.reservations ?? []) as ResaRow[])
+          .filter((r) => r.status !== "cancelled")
+          .sort((a, b) => (String(a.heure) < String(b.heure) ? -1 : 1));
+        const capienza = Number(jr.config?.capacity ?? 0);
+        tavoliNomi = (jr.tables_map ?? {}) as Record<string, string>;
+        // ⚠️ La durata dei tavoli serve alla PASTIGLIA, non ai numeri: e'
+        // lei che dice quando una confermata diventa «Fini ?». Arriva con
+        // la giornata, quindi non costa una richiesta in piu'.
+        resaServizi = ((jr.config?.services ?? []) as ServizioHold[]).filter((x) => x && x.key);
+        resaHold = Number(jr.hold_minutes) || HOLD_RIPIEGO;
+
+        const box = document.getElementById("j-resa");
+        if (box) box.style.display = "";
+        pastigliaGiorno("j-resa-cnt", tutte.length);
+
+        // ⚠️ Le righe restano in memoria: cambiando uno stato dalla
+        // pastiglia si ridisegna la colonna senza richiedere di nuovo la
+        // giornata — e i numeri sotto si rifanno con lei.
+        reseOggi = tutte;
+        resaCapienza = capienza;
+        disegnaResa();
+
+        // ---- I servizi di oggi ----
+        // ⚠️ `serviziDelGiorno` e' LA regola, la stessa della pagina
+        // Réservations: giorni della settimana, giorno speciale «aperto»
+        // che li scavalca, ordine di orario. Qui si filtrava solo per
+        // `days`: un lunedi' di chiusura aperto per un'occasione mostrava
+        // la scatola dei servizi VUOTA mentre il sito prendeva
+        // prenotazioni — e dentro quella scatola c'e' l'interruttore per
+        // chiudere un servizio. Niente scatola, niente comando, nessun
+        // errore da nessuna parte.
+        servData = dayKeyBrussels(new Date().toISOString());
+        const dow = new Date(servData + "T12:00:00").getDay();
+        servOggi = serviziDelGiorno(jr.config?.services, {
+          dow,
+          speciale: Boolean(jr.special_open),
+          serviziSpeciali: (jr.special_services ?? null) as string[] | null,
+        }).map((sv) => ({
+          key: String(sv.key),
+          label: nomeServizio(String(sv.key), LANG),
+          da: String(sv.from).slice(0, 5),
+          a: String(sv.to).slice(0, 5),
+        }));
+        // I giorni della settimana in cui non apre nessun servizio: il
+        // calendario li segna. ⚠️ Lo CHIEDE a `serviziDelGiorno`, la stessa
+        // regola della scatola qui sopra: scritta a mano era la terza copia
+        // di «days vuoto = tutti i giorni», e un calendario che segna
+        // aperto un giorno in cui la scatola dei servizi e' vuota manda in
+        // sala qualcuno a cercare un interruttore che non c'e'.
+        chiusiSettimana.clear();
+        for (let d = 0; d <= 6; d++) {
+          if (!serviziDelGiorno(jr.config?.services, { dow: d }).length) {
+            chiusiSettimana.add(((d + 6) % 7) + 1);
+          }
+        }
+        servChiusi.clear();
+        for (const c of (jr.closures ?? []) as { service_key: string; reason: string }[]) {
+          servChiusi.set(String(c.service_key), String(c.reason || "full"));
+        }
+        disegnaServizi();
+      }
+
+      // ⚠️ Una riga apre la SUA prenotazione qui, col modale di tutti: prima
+      // portava a Réservations, e per tornare bisognava rifare la strada.
+      // L'indirizzo nella riga resta vero: serve a ⌘-clic e alla rotellina.
+      document.getElementById("j-resa-lista")?.addEventListener("click", (ev) => {
+        const m = ev as MouseEvent;
+        if (m.defaultPrevented || m.metaKey || m.ctrlKey || m.shiftKey || m.button !== 0) return;
+        const id = (ev.target as HTMLElement).closest<HTMLElement>(".j-li")?.dataset.id ?? "";
+        const r = reseOggi.find((x) => String(x.id ?? "") === id);
+        if (!r) return;
+        ev.preventDefault();
+        void apriPrenotazione(r as unknown as Resa);
+      });
+      quandoPrenotazioniCambiano(async () => {
+        try {
+          const res = await fetch("/api/admin/reservations?date=" + dayKeyBrussels(new Date().toISOString()), { headers: await authFresh() });
+          if (res.ok) accogliResa(await res.json());
+        } catch { /* la colonna resta com'era: si rilegge alla prossima */ }
       });
 
       function disegnaResa(): void {
@@ -3255,31 +2921,9 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
       }
 
       // ---------- Notes: i bigliettini nella colonna + il modale «nuova nota» ----------
-      async function avviaNote(headers: Record<string, string>) {
+      async function avviaNote() {
         const preview = document.getElementById("notes-preview") as HTMLElement;
         const addBtn = document.getElementById("notes-add") as HTMLButtonElement;
-        const overlay = document.getElementById("notes-overlay") as HTMLElement;
-        const input = document.getElementById("notes-input") as HTMLTextAreaElement;
-        const saveBtn = document.getElementById("nc-save") as HTMLButtonElement;
-        const msgEl = document.getElementById("notes-msg") as HTMLElement;
-        const tagNew = document.getElementById("nc-tag-new") as HTMLInputElement;
-        const tagAdd = document.getElementById("nc-tag-add") as HTMLButtonElement;
-        const tagPiu = document.getElementById("nc-tag-piu") as HTMLButtonElement;
-        const rigaNew = document.getElementById("nc-new") as HTMLElement;
-        const boxChi = document.getElementById("nc-chi") as HTMLElement;
-        const panQuando = document.getElementById("nc-quando") as HTMLElement;
-        const panRipeti = document.getElementById("nc-ripeti") as HTMLElement;
-        const campoDue = document.getElementById("nc-due") as HTMLInputElement;
-        const campoDueOra = document.getElementById("nc-due-ora") as HTMLInputElement;
-        // Il calendario del marchio sul campo della scadenza. Niente passato:
-        // una scadenza di ieri non e' una scadenza, e il calendario lo dice
-        // spegnendo i giorni invece di accettarli e poi colorare di rosso.
-        dp.collega(campoDue);
-        const selOgni = document.getElementById("nc-ogni") as HTMLSelectElement;
-        const selDow = document.getElementById("nc-dow") as HTMLSelectElement;
-        const selDom = document.getElementById("nc-dom") as HTMLSelectElement;
-        const selMese = document.getElementById("nc-mese") as HTMLSelectElement;
-        const campoOra = document.getElementById("nc-ora") as HTMLInputElement;
         let notes: Note[] = [];
         // ⚠️ Lo dice l'API, non il browser: e' la stessa risposta che decide
         // se la cancellazione passera'. Finche' non si sa, il cestino non
@@ -3288,12 +2932,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         let puoCancellare = false;
         /** L'etichetta per cui si sta filtrando. Vuota = tutte. */
         let filtro = "";
-        /** La nota che si sta MODIFICANDO, o `null` se se ne sta scrivendo una
-         *  nuova. ⚠️ E' l'unica cosa che distingue i due usi della stessa
-         *  finestra: tutto il resto — campo, etichette, scadenza — e' lo
-         *  stesso, ed era gia' tutto li'. Una seconda finestra «modifica»
-         *  sarebbe stata la stessa finestra scritta due volte. */
-        let modificaId: string | null = null;
 
         async function erroreDa(res: Response, fallback: string): Promise<string> {
           try { return ((await res.json()) as { error?: string }).error || fallback; } catch { return `${fallback} (HTTP ${res.status})`; }
@@ -3346,7 +2984,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
             // ritratti vecchi di un anno, e un indirizzo che un giorno non
             // risponde piu'. Se la persona non e' piu' in rubrica restano le
             // iniziali, che dal nome si ricavano sempre.
-            const p = squadra.find((x) => x.id === n.assigned_to);
+            const p = squadra().find((x) => x.id === n.assigned_to);
             const dentro = esc(iniziali(n.assigned_name)) +
               (p?.foto ? `<img src="${esc(p.foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" />` : "");
             pezzi.unshift(
@@ -3549,11 +3187,10 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
           const n = notes.find((x) => x.id === id);
           if (!n) return;
           const nuovo = !n.done;
-          msgEl.textContent = "";
           try {
             const res = await fetch("/api/admin/notes", {
               method: "PUT",
-              headers: { ...headers, "Content-Type": "application/json" },
+              headers: await authFresh(),
               body: JSON.stringify({ id, done: nuovo }),
             });
             if (res.ok) {
@@ -3579,114 +3216,25 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
               }
               render();
             }
-            else { msgEl.textContent = await erroreDa(res, tr("home.editFailed")); }
-          } catch { msgEl.textContent = tr("common.netErr"); }
+            else toast(await erroreDa(res, tr("home.editFailed")), true);
+          } catch { toast(tr("common.netErr"), true); }
         }
 
-        const titolo = document.getElementById("notes-title") as HTMLElement | null;
+        // Le etichette gia' usate si ripropongono, e il calendario segna i
+        // giorni di chiusura: la finestra le chiede a noi, che le sappiamo.
+        const perNota = () => ({ note: notes, chiuso: giornoChiuso });
 
-        /** Accende le pastiglie che stanno in `tagSel`, spegne le altre.
-         *  ⚠️ Da fare DOPO `disegnaTagUsati()`: le pastiglie delle etichette
-         *  scritte a mano non esistono finche' non le disegna, e accese prima
-         *  sarebbero rimaste spente. */
-        function mostraTagSel(): void {
-          tagsBox?.querySelectorAll<HTMLButtonElement>(".nc-tag[data-tag]").forEach((b) => {
-            b.classList.toggle("is-on", tagSel.has(b.dataset.tag ?? ""));
-          });
-        }
+        // ⚠️ Una nota corretta resta AL SUO POSTO, una nuova va in FONDO:
+        // l'elenco e' in ordine di scrittura, e al ricaricamento tornerebbe
+        // comunque li'.
+        quandoNoteCambiano((nota, nuova) => {
+          const i = nuova ? -1 : notes.findIndex((x) => x.id === nota.id);
+          if (i >= 0) notes[i] = nota; else notes.push(nota);
+          render();
+          if (nota.assigned_to) void leggiSquadra().then(render);
+        });
 
-        /**
-         * Apre la finestra: vuota per una nota nuova, piena per modificarne una.
-         *
-         * ⚠️ Riempirla NON basta: va anche SVUOTATA quando si passa da una
-         * nota all'altra, o da una nota a una nuova. Senza, la nota nuova
-         * nascerebbe con la scadenza e le etichette dell'ultima aperta —
-         * campi che nessuno ha toccato e che si salvano lo stesso.
-         */
-        /** La rubrica, letta una volta sola e tenuta.
-         *  ⚠️ Non al caricamento della pagina: chi non apre mai il modale non
-         *  deve pagare una chiamata in piu' a ogni visita della Accueil. */
-        let squadraLetta = false;
-        async function leggiSquadra(): Promise<void> {
-          if (squadraLetta) return;
-          squadraLetta = true;
-          try {
-            const res = await fetch("/api/admin/team", { headers });
-            if (!res.ok) return;
-            const j = (await res.json()) as { team?: unknown[]; rows?: unknown[]; people?: unknown[] };
-            const righe = (j.team ?? j.rows ?? j.people ?? []) as { id: string; name: string; photo_url?: string }[];
-            squadra = assegnabili(righe as { id: string; name: string; photo_url?: string }[])
-              .map((p) => ({ id: String(p.id), name: String(p.name), foto: String(p.photo_url ?? "") }));
-          } catch { /* niente rubrica: la finestra mostra la via d'uscita */ }
-        }
-
-        function openModal(focus: boolean, n?: Note) {
-          msgEl.textContent = "";
-          modificaId = n?.id ?? null;
-
-          input.value = n?.content ?? "";
-          tagSel.clear();
-          for (const t of Array.isArray(n?.tags) ? n!.tags! : []) tagSel.add(String(t));
-
-          // La scadenza torna nei due campi da cui era uscita: il giorno nel
-          // calendario (in `data-iso`), l'ora nel suo.
-          if (n?.due_at) {
-            const d = new Date(n.due_at);
-            dp.metti(campoDue, dayKey(d));
-            campoDueOra.value = `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
-          } else {
-            dp.metti(campoDue, "");
-            campoDueOra.value = "12:00";
-          }
-
-          const r = n?.repeat;
-          selOgni.value = String(r?.ogni ?? "giorno");
-          campoOra.value = String(r?.ora ?? "09:00");
-
-          disegnaTagUsati();
-          mostraTagSel();
-          // ⚠️ Anche i pannelli, non solo le pastiglie: chi chiude la finestra
-          // con la × invece di salvare lascia le etichette accese, e
-          // riaprendola avrebbe trovato «Importante» premuto e il campo della
-          // scadenza sparito — due cose che si contraddicono.
-          aggiornaPannelli();
-          // ⚠️ Le scelte della ricorrenza si rimettono DOPO `aggiornaPannelli`:
-          // e' li' che le caselle vengono riempite la prima volta, e scrivere
-          // in una `<select>` ancora vuota non lascia niente.
-          if (r) {
-            if (r.dow) selDow.value = String(r.dow);
-            if (r.dom) selDom.value = String(r.dom);
-            if (r.mese) selMese.value = String(r.mese);
-          }
-
-          rigaNew.hidden = true;
-          tagNew.value = "";
-          // ⚠️ Prima col poco che si ha, poi di nuovo quando la rubrica
-          // arriva: aspettando la risposta, la finestra si aprirebbe dopo il
-          // click invece che con il click.
-          chiSel = String(n?.assigned_to ?? "");
-          // Aprendo una nota gia' assegnata l'interruttore e' acceso e la sua
-          // faccia e' quella scelta: la finestra mostra com'e' la nota, non
-          // come si comincia.
-          swChi.checked = !!chiSel;
-          boxChi.hidden = !chiSel;
-          disegnaChi();
-          void leggiSquadra().then(() => { if (!boxChi.hidden) disegnaChi(); });
-          if (titolo) titolo.textContent = tr(modificaId ? "home.editNote" : "home.newNote");
-          saveBtn.textContent = tr(modificaId ? "common.save" : "common.add");
-          overlay.hidden = false;
-          if (focus) input.focus();
-        }
-        function closeModal() { overlay.hidden = true; }
-
-        // ⚠️ Il bottone «Agrandir» non c'e' piu', e questa riga se n'e' andata
-        // con lui. Lasciata, `getElementById` avrebbe reso `null` e
-        // `addEventListener` sarebbe morto subito: dentro `avviaNote`, cioe'
-        // prima che si agganciassero il «+», la spunta e il caricamento —
-        // tutta la lavagnetta spenta per un bottone tolto dal markup.
-        // Il «+» apre sempre una finestra vuota, anche se l'ultima volta si
-        // stava correggendo una nota.
-        addBtn.addEventListener("click", () => openModal(true));
+        addBtn.addEventListener("click", () => apriNuovaNota(perNota()));
         document.getElementById("j-note-filtri")?.addEventListener("click", (e) => {
           const b = (e.target as HTMLElement).closest(".rh-filter") as HTMLButtonElement | null;
           if (!b) return;
@@ -3719,7 +3267,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
           // scriverne un'altra — e trovarsi davanti un foglio bianco al posto
           // della propria nota fa credere di averla persa.
           const sua = riga?.dataset.id ? notes.find((x) => x.id === riga.dataset.id) : undefined;
-          openModal(false, sua);
+          if (sua) modificaNota(sua, perNota()); else apriNuovaNota(perNota());
         });
 
         /** Cancella, in due tempi: il primo tocco CHIEDE, il secondo fa.
@@ -3738,333 +3286,17 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
           try {
             const res = await fetch("/api/admin/notes", {
               method: "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
+              headers: await authFresh(),
               body: JSON.stringify({ delete_id: id }),
             });
-            // ⚠️ L'esito si legge. Qui il messaggio d'errore vive nel modale,
-            // che in questo momento e' chiuso: senza il toast, una
-            // cancellazione rifiutata sarebbe un bottone premuto due volte e
-            // una nota che resta dov'e', senza una parola.
+            // ⚠️ L'esito si legge: senza, una cancellazione rifiutata sarebbe
+            // un bottone premuto due volte e una nota che resta dov'e'.
             if (res.ok) { notes = notes.filter((x) => x.id !== id); render(); }
             else toast(await erroreDa(res, tr("home.deleteFailed")), true);
           } catch { toast(tr("common.netErr"), true); }
         }
-        // Sfondo e × del guscio condiviso: un solo aggancio, [data-md-close].
-        overlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", closeModal));
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
-
-        const tagSel = new Set<string>();
-        const tagsBox = document.getElementById("nc-tags") as HTMLElement | null;
-        tagsBox?.addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest(".nc-tag") as HTMLButtonElement | null;
-          if (!b || !b.dataset.tag) return;
-          const t = b.dataset.tag;
-          if (tagSel.has(t)) tagSel.delete(t); else tagSel.add(t);
-          b.classList.toggle("is-on", tagSel.has(t));
-          aggiornaPannelli();
-        });
-        /** Svuota la finestra dopo un salvataggio riuscito.
-         *  ⚠️ `dp.metti(el, "")` e non `el.value = ""`: il valore vero sta in
-         *  `data-iso`, e svuotando solo il testo la nota dopo si sarebbe
-         *  portata dietro la scadenza di quella prima, con il campo in
-         *  apparenza vuoto. */
-        const azzeraTag = () => {
-          tagSel.clear();
-          tagsBox?.querySelectorAll(".nc-tag").forEach((b) => b.classList.remove("is-on"));
-          dp.metti(campoDue, "");
-          tagNew.value = "";
-          rigaNew.hidden = true;
-          chiSel = "";
-          swChi.checked = false;
-          boxChi.hidden = true;
-          modificaId = null;
-          aggiornaPannelli();
-        };
-
-        // ---------- Assegna a ----------
-        /** Le persone a cui si puo' assegnare. Vuoto finche' la rubrica non
-         *  arriva — e se non arriva, resta vuoto e la finestra lo dice. */
-        let squadra: { id: string; name: string; foto: string }[] = [];
-        /** Chi e' scelto nella griglia. ⚠️ Una variabile e non il DOM: la
-         *  griglia si ridisegna quando la rubrica arriva, e leggere la scelta
-         *  da un elemento che nel frattempo e' stato buttato via vorrebbe dire
-         *  perderla proprio nel momento in cui l'elenco si riempie. */
-        let chiSel = "";
-
-        /**
-         * Il menu' «Assegna a», o la via d'uscita quando non c'e' nessuno.
-         *
-         * ⚠️ `team` e' una RUBRICA: dentro ci sono anche fornitori, tecnici e
-         * consulenti. Il filtro e' `assegnabili()`, la stessa regola che
-         * applica il server quando salva e quando manda l'email — se qui ne
-         * mostrassi uno in piu', il salvataggio lo rifiuterebbe in silenzio.
-         */
-        /**
-         * LE FACCE, non un menu' a tendina.
-         *
-         * ⚠️ In cucina le persone si riconoscono in faccia, non leggendo un
-         * elenco: una griglia di volti si scorre con l'occhio, una `<select>`
-         * va aperta, letta e chiusa. E il cerchio col colore ricavato dal nome
-         * e' lo STESSO che il pannello usa per chi scrive una recensione —
-         * stesso componente (`.j-av`), stesse iniziali, stesso colore.
-         *
-         * ⚠️ «Personne» e' la PRIMA casella e non l'assenza di una scelta: e'
-         * cosi' che si toglie un'assegnazione fatta per sbaglio. Senza, per
-         * disfare bisognerebbe cancellare la nota.
-         */
-        function disegnaChi(): void {
-          if (!squadra.length) {
-            boxChi.innerHTML =
-              `<p class="nc-vuoto">${esc(tr("home.noteTeamNone"))}</p>` +
-              `<a class="btn btn-sm" href="/admin/settings?tab=team">${esc(tr("home.noteTeamAdd"))}</a>`;
-            return;
-          }
-          const cella = (id: string, nome: string, foto: string) => {
-            // ⚠️ `referrerpolicy` e un `onerror` che torna alle iniziali: una
-            // foto che non carica lascerebbe un cerchio vuoto, che non dice
-            // niente e sembra un guasto.
-            // ⚠️ Le iniziali ci sono SEMPRE, e la foto ci sta sopra: cosi'
-            // `onerror` deve solo togliere l'immagine, e sotto c'e' gia' da
-            // vedere. Un cerchio vuoto non dice niente e sembra un guasto.
-            const dentro = esc(iniziali(nome)) +
-              (foto ? `<img src="${esc(foto)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" />` : "");
-            return `<button type="button" class="nc-p${id === chiSel ? " is-on" : ""}" data-chi="${esc(id)}">` +
-              `<span class="j-av" style="background:${id ? coloreDi(nome) : "transparent"}">${dentro}</span>` +
-              `<span class="n">${esc(nome)}</span></button>`;
-          };
-          boxChi.innerHTML =
-            `<div class="nc-chi-grid">` +
-            squadra.map((p) => cella(p.id, p.name, p.foto)).join("") +
-            `</div>`;
-        }
-
-        const swChi = document.getElementById("nc-chi-on") as HTMLInputElement;
-        swChi.addEventListener("change", () => {
-          boxChi.hidden = !swChi.checked;
-          // ⚠️ Spegnendo si DIMENTICA la scelta, non la si nasconde: una
-          // faccia ancora selezionata sotto un interruttore spento verrebbe
-          // salvata lo stesso, e la nota partirebbe assegnata a chi si era
-          // deciso di non assegnare.
-          if (!swChi.checked) chiSel = "";
-          else { disegnaChi(); void leggiSquadra().then(() => { if (!boxChi.hidden) disegnaChi(); }); }
-        });
-
-        boxChi.addEventListener("click", (e) => {
-          const b = (e.target as HTMLElement).closest(".nc-p") as HTMLButtonElement | null;
-          if (!b) return;
-          chiSel = b.dataset.chi ?? "";
-          disegnaChi();
-        });
-
-        const chiScelto = (): string => chiSel;
-
-        // ---------- Scadenza e ricorrenza ----------
-        /** I nomi dei giorni e dei mesi nella lingua dell'admin, dal browser.
-         *  ⚠️ `Intl` e non diciannove chiavi tradotte cinque volte: sono parole
-         *  che ogni browser conosce gia', e una traduzione nostra sarebbe
-         *  novantacinque occasioni di scriverne una storta.
-         *  2024 e' bisestile: serve per avere un 29 febbraio da nominare. */
-        const nomeGiorno = (dow: number) =>
-          new Intl.DateTimeFormat(LOC, { weekday: "long" }).format(new Date(Date.UTC(2024, 0, 1 + ((dow - 1) % 7))));
-        const nomeMese = (m: number) =>
-          new Intl.DateTimeFormat(LOC, { month: "long" }).format(new Date(Date.UTC(2024, m - 1, 15)));
-
-        function riempiScelte(): void {
-          if (selDow.options.length) return;
-          for (let g = 1; g <= 7; g++) selDow.add(new Option(nomeGiorno(g), String(g)));
-          for (let d = 1; d <= 31; d++) selDom.add(new Option(String(d), String(d)));
-          for (let m = 1; m <= 12; m++) selMese.add(new Option(nomeMese(m), String(m)));
-        }
-
-        /** Quali caselle servono alla regola scelta: il giorno della settimana
-         *  per «ogni settimana», il numero per «ogni mese», mese e numero per
-         *  «ogni anno». Le altre non si svuotano — si nascondono: chi cambia
-         *  idea e torna indietro ritrova quello che aveva scelto. */
-        function aggiornaRipeti(): void {
-          const o = selOgni.value;
-          selDow.hidden = o !== "settimana";
-          selDom.hidden = o !== "mese" && o !== "anno";
-          selMese.hidden = o !== "anno";
-        }
-        selOgni.addEventListener("change", aggiornaRipeti);
-
-        /** I pannelli seguono le due etichette. */
-        function aggiornaPannelli(): void {
-          panQuando.hidden = !tagSel.has("important");
-          panRipeti.hidden = !tagSel.has("recurrent");
-          if (!panRipeti.hidden) { riempiScelte(); aggiornaRipeti(); }
-        }
-
-        /** La regola da mandare al server, o `null` se «Ricorrente» e' spenta. */
-        function regolaScelta(): Record<string, unknown> | null {
-          if (panRipeti.hidden) return null;
-          const ora = campoOra.value || "09:00";
-          const o = selOgni.value;
-          if (o === "settimana") return { ogni: o, ora, dow: Number(selDow.value) };
-          if (o === "mese") return { ogni: o, ora, dom: Number(selDom.value) };
-          if (o === "anno") return { ogni: o, ora, dom: Number(selDom.value), mese: Number(selMese.value) };
-          return { ogni: "giorno", ora };
-        }
-
-        /** I tag gia' usati nelle altre note, come pastiglie da premere.
-         *  ⚠️ Si leggono dalle NOTE, senza una tabella dei tag da tenere
-         *  pulita: il giorno in cui l'ultima nota con «metro» viene
-         *  cancellata, «metro» smette di proporsi da solo. Un elenco a parte
-         *  avrebbe continuato a offrirlo per sempre.
-         *  I tre noti sono gia' nel markup e non si ripetono. */
-        function disegnaTagUsati(): void {
-          if (!tagsBox) return;
-          const noti = new Set(Object.keys(TAG_LABEL));
-          const visti = new Map<string, string>();
-          for (const n of notes) {
-            for (const t of Array.isArray(n.tags) ? n.tags : []) {
-              const x = String(t).trim();
-              if (!x || noti.has(x)) continue;
-              if (!visti.has(x.toLowerCase())) visti.set(x.toLowerCase(), x);
-            }
-          }
-          tagsBox.querySelectorAll(".nc-tag[data-usato]").forEach((b) => b.remove());
-          // ⚠️ PRIMA del «+ etichetta», non in coda alla riga: quello e' il
-          // bottone che apre il campo, e messo in mezzo alle etichette
-          // diventa una quarta etichetta che non si accende.
-          for (const x of visti.values()) tagsBox.insertBefore(bottoneTag(x), tagPiu);
-        }
-
-        /** Una pastiglia da premere. Lo stesso elemento dei tre del markup —
-         *  stessa classe, stesso `data-tag` — cosi' il gestore del click non
-         *  sa nemmeno che ne esistono di due provenienze. */
-        function bottoneTag(x: string): HTMLButtonElement {
-          const b = document.createElement("button");
-          b.type = "button";
-          b.className = "nc-tag";
-          b.dataset.tag = x;
-          b.dataset.usato = "1";
-          b.textContent = x;
-          if (tagSel.has(x)) b.classList.add("is-on");
-          return b;
-        }
-
-        /** Le etichette scritte a mano, UNA O PIU' separate da virgola.
-         *  ⚠️ Scriverle non basta: senza questa funzione, chi scrive «metro» e
-         *  preme «Ajouter» salva una nota senza quel tag — ha fatto tutto
-         *  giusto e la parola sparisce.
-         *  ⚠️ Il campo si svuota SOLO dopo aver letto tutto: svuotandolo in
-         *  cima al giro, una virgola di troppo o un nome tutto spazi
-         *  porterebbero via anche quelli buoni scritti accanto. */
-        function aggiungiTagScritto(): void {
-          const scritti = tagNew.value.split(",");
-          let qualcosa = false;
-          for (const grezzo of scritti) {
-            const x = grezzo.replace(/\s+/g, " ").trim().slice(0, 24);
-            if (x) { metteTag(x); qualcosa = true; }
-          }
-          if (qualcosa) tagNew.value = "";
-        }
-
-        /** Quante etichette stanno su una nota.
-         *  ⚠️ Lo stesso numero di `MAX_TAG` in `api/admin/notes.ts`, che e'
-         *  quello che DECIDE: il server taglia le eccedenti. Qui si ferma
-         *  prima e lo si dice, perche' scriverne otto, vederne otto accese e
-         *  poi ritrovarne cinque e' la stessa parola persa in silenzio che
-         *  abbiamo appena tolto dall'API. */
-        const MAX_TAG = 5;
-
-        /** Una sola etichetta: la pastiglia che c'e' gia', o una nuova. */
-        function metteTag(x: string): void {
-          if (!x || !tagsBox) return;
-          const nota = x.toLowerCase();
-          const gia2 = [...tagSel].some((t) => t.toLowerCase() === nota);
-          if (!gia2 && tagSel.size >= MAX_TAG) {
-            msgEl.textContent = tr("home.noteTagMax").replace("{n}", String(MAX_TAG));
-            return;
-          }
-          const gia = [...tagsBox.querySelectorAll<HTMLButtonElement>(".nc-tag")]
-            .find((b) => (b.dataset.tag ?? "").toLowerCase() === x.toLowerCase());
-          const b = gia ?? tagsBox.insertBefore(bottoneTag(x), tagPiu);
-          const chiave = b.dataset.tag ?? x;
-          tagSel.add(chiave);
-          b.classList.add("is-on");
-        }
-        tagAdd.addEventListener("click", aggiungiTagScritto);
-        tagPiu.addEventListener("click", () => {
-          rigaNew.hidden = false;
-          tagNew.focus();
-        });
-        // Invio: si sta scrivendo in un campo di una riga, e l'invio li' vuol
-        // dire «questo e' finito» — non «salva la nota».
-        tagNew.addEventListener("keydown", (e) => {
-          if (e.key !== "Enter") return;
-          e.preventDefault();
-          aggiungiTagScritto();
-        });
-
-        saveBtn.addEventListener("click", async () => {
-          const content = input.value.trim();
-          if (!content) { input.focus(); return; }
-          msgEl.textContent = "";
-          saveBtn.disabled = true;
-          try {
-            // La stessa finestra scrive e corregge: cambia il verbo e un id.
-            const res = await fetch("/api/admin/notes", {
-              method: modificaId ? "PUT" : "POST",
-              headers: { ...headers, "Content-Type": "application/json" },
-              body: JSON.stringify({
-                ...(modificaId ? { id: modificaId } : {}),
-                content, tags: [...tagSel],
-                // ⚠️ L'orologio del campo viaggia COM'E' SCRITTO, senza fuso:
-                // «10/03 alle 9» e' il server a metterlo nel fuso del locale.
-                // Convertito qui, due telefoni su due fusi fisserebbero due
-                // ore diverse per la stessa frase.
-                // ⚠️ `dataset.iso` (2026-03-10), non `.value` (10/03/2026):
-                // il testo e' per l'occhio, e mandato al server diventa una
-                // data che nessuno rilegge — o, peggio, marzo letto come
-                // ottobre.
-                assigned_to: (swChi.checked && chiScelto()) || null,
-                due_at: panQuando.hidden || !campoDue.dataset.iso
-                  ? null
-                  : `${campoDue.dataset.iso}T${campoDueOra.value || "12:00"}`,
-                repeat: regolaScelta(),
-              }),
-            });
-            if (res.ok) {
-              const salvata = (await res.json()).note as Note;
-              if (modificaId) {
-                // ⚠️ Si SOSTITUISCE al suo posto, non si sposta: l'elenco e'
-                // in ordine di scrittura, e togliere e rimettere in fondo
-                // avrebbe fatto saltare in coda una nota di tre settimane fa
-                // solo perche' le si e' corretta una parola.
-                const i = notes.findIndex((x) => x.id === modificaId);
-                if (i >= 0) notes[i] = salvata;
-              } else {
-                // ⚠️ In FONDO, non in cima: l'elenco va dalla piu' vecchia alla
-                // piu' nuova, e `unshift` la metteva in testa — al ricaricamento
-                // della pagina sarebbe saltata in fondo, cioe' la nota appena
-                // scritta cambiava posto da sola.
-                notes.push(salvata);
-              }
-              input.value = "";
-              tagNew.value = "";
-              azzeraTag();
-              render();
-              // ⚠️ Si chiude. Prima restava aperta perche' sotto c'era
-              // l'elenco e si vedeva la nota comparire; adesso sotto non c'e'
-              // niente, e una finestra vuota che resta aperta dopo aver fatto
-              // il suo lavoro fa dubitare che l'abbia fatto. La nota si vede
-              // comparire nella colonna dietro.
-              closeModal();
-            } else {
-              msgEl.textContent = await erroreDa(res, tr("home.addFailed"));
-            }
-          } catch {
-            msgEl.textContent = tr("common.netErr");
-          } finally {
-            saveBtn.disabled = false;
-          }
-        });
-
-
         try {
-          const res = await fetch("/api/admin/notes", { headers });
+          const res = await fetch("/api/admin/notes", { headers: await authFresh() });
           if (!res.ok) { preview.innerHTML = `<p class="np-empty">${tr("home.notesUnavailable")}</p>`; return; }
           const j = (await res.json()) as { notes?: Note[]; canDelete?: boolean };
           notes = j.notes ?? [];
@@ -4088,18 +3320,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         const userEmail = document.getElementById("user-email") as HTMLSpanElement;
         const logoutBtn = document.getElementById("logout-btn") as HTMLButtonElement;
         const stateEl = document.getElementById("state") as HTMLDivElement;
-        const cardsEl = document.getElementById("cards") as HTMLDivElement;
-
-        /** Colonne ATTUALI della griglia delle tile: unica fonte = --cols,
-         *  impostata dalle media query di .cards. Ripiego a 4 se il CSS non
-         *  e' ancora applicato (non dovrebbe mai capitare). */
-        function colonne(): number {
-          const v = parseInt(getComputedStyle(cardsEl).getPropertyValue("--cols"), 10);
-          return Number.isFinite(v) && v >= 1 ? v : 4;
-        }
-        /** Larghezza "stretta": una colonna sola, quindi niente riordino. */
-        const stretto = () => colonne() === 1;
-
         collegaLogout(logoutBtn);
 
         // Sblocco IMMEDIATO con la sessione locale (nessuna rete). getUser()
@@ -4141,7 +3361,9 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         });
 
         const oggi = new Date();
-        const oggiKey = dayKey(oggi);
+        // Nel fuso del LOCALE: da un telefono su un altro fuso, di notte, la
+        // colonna chiedeva le prenotazioni del giorno sbagliato.
+        const oggiKey = dayKeyBrussels(oggi.toISOString());
 
         const token = session.access_token ?? "";
         let headers = { Authorization: `Bearer ${token}` };
@@ -4168,7 +3390,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
 
         // Cards visibili subito; Notes e tile si popolano in parallelo.
         stateEl.hidden = true;
-        cardsEl.style.display = "grid";
         // La fascia della giornata compare col resto: le sue tre colonne si
         // accendono una per una, quando i loro dati arrivano.
         const jourEl = document.getElementById("jour");
@@ -4201,38 +3422,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
           window.setTimeout(() => { aSinistra.disconnect(); jourEl.removeEventListener("pointerdown", miaMano); jourEl.removeEventListener("wheel", miaMano); jourEl.removeEventListener("keydown", miaMano); }, 15000);
         }
 
-        // Organiser: solo su schermi larghi (su mobile le tuiles sono impilate)
-        // ⚠️ E solo se c'e' almeno un'ISOLA da organizzare. Da quando tutto e'
-        // salito nella fascia la griglia e' vuota, e tre bottoni che aprono
-        // una finestra vuota sono tre bottoni che fanno perdere tempo.
-        const isole = cardsEl?.querySelectorAll(".tile[data-tile]").length ?? 0;
-        const fabOrg = document.getElementById("organiser-btn");
-        const petit = stretto();
-        if (fabOrg && !petit && isole) fabOrg.style.display = "flex";
-        // Sur mobile : pas de réorganisation, mais on garde le choix des tuiles
-        const fabTui = document.getElementById("organiser-tuiles");
-        if (fabTui && petit && isole) fabTui.style.display = "flex";
-        posizionaIsole();
-
-        // ---- Allineamento isole (SOLO home): ingranaggio Admin subito a sinistra
-        // dell'isola dei link; FAB Organiser a sinistra, centrato con l'isola.
-        function posizionaIsole() {
-          const nav = document.querySelector(".admin-nav") as HTMLElement | null;
-          if (!nav) return;
-          // Deve combaciare con fab.css (641): sotto, i FAB stanno sopra la barra.
-          const largo = window.matchMedia("(min-width: 641px)").matches;
-          const r = nav.getBoundingClientRect();
-          const base = window.innerHeight - r.bottom + (r.height - 52) / 2;
-          const STEP = 66; // spaziatura verticale tra i FAB impilati
-          const off: Record<string, number> = { "organiser-btn": 0, "organiser-reset": STEP, "organiser-tuiles": STEP * 2 };
-          for (const id of ["organiser-btn", "organiser-reset", "organiser-tuiles"]) {
-            const el = document.getElementById(id) as HTMLElement | null;
-            if (el) el.style.bottom = largo ? `${base + (off[id] ?? 0)}px` : "";
-          }
-        }
-        window.addEventListener("resize", posizionaIsole);
-
-        avviaNote(headers);
+        void avviaNote();
 
         // ---------- Visibilité: Search Console, 28 giorni ----------
         // ⚠️ Fuori dal giro degli altri dati: la risposta passa da Google e
@@ -4276,18 +3466,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         // qui: stavano scritte a mano e erano quelle belghe, quindi un cliente
         // francese vedeva il 21 luglio e non il 14. Adesso vengono da
         // `festivitaRegole.ts`, che e' puro e ha la sua rete di prove.
-        let eventiLocali: { date: string; label: string; yearly: boolean }[] = [];
-        let paeseEventi = "";
-        async function caricaEventiLocali(): Promise<void> {
-          try {
-            const res = await fetch("/api/admin/events", { headers });
-            if (res.ok) {
-              const j = (await res.json()) as { events?: typeof eventiLocali; paese?: string };
-              eventiLocali = j.events ?? [];
-              paeseEventi = j.paese ?? "";
-            }
-          } catch { /* niente eventi locali */ }
-        }
         /* ============================================================
            JOURS SPÉCIAUX — una colonna, una linea del tempo
            ------------------------------------------------------------
@@ -4345,11 +3523,11 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
           const out: Festa[] = [];
           const anno = Number(oggi.slice(0, 4));
           for (const a of [anno, anno + 1]) {
-            for (const f of [...festivita(paeseEventi, a), ...ricorrenze(paeseEventi, a)]) {
+            for (const f of [...festivita(paeseEventi(), a), ...ricorrenze(paeseEventi(), a)]) {
               out.push({ iso: f.data, nome: f.nome[LANG] ?? f.nome.fr });
             }
           }
-          for (const ev of eventiLocali) {
+          for (const ev of eventiLocali()) {
             if (ev.yearly) {
               const mmdd = ev.date.slice(5);
               out.push({ iso: `${anno}-${mmdd}`, nome: ev.label, locale: true });
@@ -4570,9 +3748,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
           if (nums) nums.style.display = "";
         }
 
-        /** ⚠️ Il nome resta `renderEventi` perche' lo chiama il modale degli
-         *  eventi locali dopo ogni aggiunta e cancellazione: li' vuol dire «le
-         *  date sono cambiate, ridisegna», ed e' esattamente questo. */
+        /** Le date sono cambiate: si rifonde tutto e si ridisegna. */
         async function renderEventi(): Promise<void> {
           const oggi = new Intl.DateTimeFormat("en-CA", { timeZone: TZ_LOCALE }).format(new Date());
           const fino = piuGiorni(oggi, 90);
@@ -4599,10 +3775,10 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
          *  ⚠️ Non basta la data: un evento «ogni anno» e' scritto UNA volta e
          *  la colonna lo disegna in due anni diversi, quindi la riga del 2027
          *  ha una data che nella lista non esiste. Si confronta il giorno e il
-         *  mese, e il nome. `-1` = non e' suo, e allora non si cancella niente:
-         *  meglio un cestino che non fa nulla di una riga cancellata a caso. */
-        function indiceEventoLocale(iso: string, nome: string): number {
-          return eventiLocali.findIndex((ev) =>
+         *  mese, e il nome. Se non e' suo non si cancella niente: meglio un
+         *  cestino che non fa nulla di una riga cancellata a caso. */
+        function eventoDellaRiga(iso: string, nome: string) {
+          return eventiLocali().find((ev) =>
             ev.label === nome && (ev.yearly ? ev.date.slice(5) === iso.slice(5) : ev.date === iso));
         }
 
@@ -4627,21 +3803,24 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
               window.setTimeout(() => { del.classList.remove("confirm"); del.innerHTML = TRASH_ICON; }, 3000);
               return;
             }
-            // Un giorno speciale lo cancella il form (che possiede l'elenco e
-            // sa rileggerlo); un evento locale lo cancella il modale, che
-            // possiede la sua lista. La colonna dice solo QUALE riga.
+            // Un giorno speciale lo cancella il suo form (che possiede
+            // l'elenco e sa rileggerlo), un evento del locale `eventi.ts`.
             const sid = del.dataset.sid ?? "";
             if (sid) {
               document.dispatchEvent(new CustomEvent("spf:cancella", { detail: { id: sid } }));
               return;
             }
-            const i = indiceEventoLocale(a.dataset.iso ?? "", a.dataset.nome ?? "");
-            if (i >= 0) document.dispatchEvent(new CustomEvent("evt:cancella", { detail: { i } }));
+            const suo = eventoDellaRiga(a.dataset.iso ?? "", a.dataset.nome ?? "");
+            if (suo) void togliEvento(suo).then((ok) => {
+              if (ok) return;
+              void renderEventi();
+              toast(tr("home.deleteFailed"), true);
+            });
             return;
           }
 
           ev.preventDefault();
-          document.dispatchEvent(new CustomEvent("spx:apri", { detail: { iso: a.dataset.iso ?? "" } }));
+          apriGiorniSpeciali(a.dataset.iso ?? "");
         });
 
         document.getElementById("j-spx-filtri")?.addEventListener("click", (ev) => {
@@ -4664,7 +3843,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         });
 
         void (async () => {
-          await caricaEventiLocali();
+          await caricaEventi();
           try {
             const res = await fetch("/api/admin/special-days", { headers });
             if (res.ok) spxDays = ((await res.json()) as { days?: SpxDay[] }).days ?? [];
@@ -4676,250 +3855,8 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
           void renderEventi();
         })();
 
-
-        // ---------- Modale Evenements locaux (il bottone in fondo alla colonna) ----------
-        (() => {
-          const evtOverlay = document.getElementById("evt-overlay") as HTMLDivElement | null;
-          const evtBtn = document.getElementById("spx-add") as HTMLButtonElement | null;
-          if (!evtOverlay || !evtBtn) return;
-          const evtNom = document.getElementById("evt-nom") as HTMLInputElement;
-          const evtDate = document.getElementById("evt-date") as HTMLInputElement;
-          const evtYear = document.getElementById("evt-yearly") as HTMLInputElement;
-          const evtAdd = document.getElementById("evt-add") as HTMLButtonElement;
-          const evtList = document.getElementById("evt-list") as HTMLDivElement;
-          // ⚠️ Una FUNZIONE, non una copia: `headers` viene riscritto a ogni
-          //    rinnovo del token, e una copia presa all'avvio resterebbe
-          //    quella vecchia per sempre.
-          const headersJson = () => ({ ...headers, "Content-Type": "application/json" });
-
-          const fdFr = (iso: string) => { const [y, m, d] = iso.split("-"); return `${d}/${m}/${y}`; };
-
-          function renderListaEvt() {
-            evtList.innerHTML = eventiLocali.length
-              ? eventiLocali
-                  .map((ev, i) =>
-                    `<div class="evm-row"><span class="d">${fdFr(ev.date)}</span><span class="n">${esc(ev.label)}</span>${ev.yearly ? `<span class="y">${tr("home.yearlyShort")}</span>` : ""}<button type="button" class="ibtn ibtn-danger evm-del" data-i="${i}" title="${tr("common.delete")}" aria-label="${tr("common.delete")}">${TRASH_ICON}</button></div>`
-                  )
-                  .join("")
-              : `<div class="evm-vide">${tr("home.noLocalEvents")}</div>`;
-          }
-          async function salvaEvt(): Promise<boolean> {
-            try {
-              const res = await fetch("/api/admin/events", {
-                method: "PUT",
-                headers: headersJson(),
-                body: JSON.stringify({ events: eventiLocali }),
-              });
-              return res.ok;
-            } catch {
-              return false;
-            }
-          }
-          // Tab del modale: Événement local | Fermeture / ouverture
-          const evtTabs = document.getElementById("evt-tabs") as HTMLDivElement | null;
-          evtTabs?.addEventListener("click", (e) => {
-            const b = (e.target as HTMLElement).closest<HTMLElement>(".m-tab");
-            if (!b || !b.dataset.p) return;
-            const p = b.dataset.p;
-            evtTabs.querySelectorAll<HTMLElement>(".m-tab").forEach((x) => x.classList.toggle("is-on", x.dataset.p === p));
-            evtOverlay.querySelectorAll<HTMLElement>(".evm-pane").forEach((x) => { x.hidden = x.dataset.p !== p; });
-            // ⚠️ Anche il piede: senza, si vedrebbe «Aggiungi» dell'altra
-            // linguetta — cioe' un bottone che crea la cosa che non si sta
-            // guardando.
-            evtOverlay.querySelectorAll<HTMLElement>(".evm-ok").forEach((x) => { x.hidden = x.dataset.p !== p; });
-          });
-
-          /** La colonna chiede di cancellare un evento locale.
-           *  ⚠️ La cancellazione vive QUI, dove sta il resto della vita di
-           *  `eventiLocali` (il salvataggio, il rinfresco dell'elenco, il
-           *  ripiego quando il server dice di no): due posti che salvano la
-           *  stessa lista diventano due liste il giorno che uno dei due
-           *  sbaglia. La colonna dice COSA, non COME. */
-          document.addEventListener("evt:cancella", async (e) => {
-            const i = Number((e as CustomEvent<{ i?: number }>).detail?.i ?? -1);
-            if (!Number.isInteger(i) || i < 0 || i >= eventiLocali.length) return;
-            eventiLocali.splice(i, 1);
-            if (await salvaEvt()) {
-              renderListaEvt();
-            } else {
-              // Il server ha detto di no: si rilegge la verita' invece di
-              // tenere a schermo una cancellazione che non c'e' stata.
-              await caricaEventiLocali();
-              renderListaEvt();
-              toast(tr("us.editErr"), true);
-            }
-            void renderEventi();
-          });
-
-          document.getElementById("evt-add-cl")?.addEventListener("click", () => {
-            document.dispatchEvent(new CustomEvent("spf:aggiungi"));
-          });
-
-          const apriEvt = () => { renderListaEvt(); evtOverlay.hidden = false; };
-          /** La colonna «Jours spéciaux» apre QUESTO modale: il modulo delle
-           *  chiusure e' la sua seconda linguetta, ed e' gia' in pagina.
-           *  Mandare in Réglages per una cosa che si fa qui vorrebbe dire far
-           *  perdere il posto in cui si era — e tornare indietro a mano.
-           *  ⚠️ Un evento e non una funzione esportata: i due pezzi stanno in
-           *  due chiusure diverse di questo stesso script, e il modale si
-           *  monta DOPO la colonna. */
-          document.addEventListener("spx:apri", (e) => {
-            const iso = String((e as CustomEvent<{ iso?: string }>).detail?.iso ?? "");
-            apriEvt();
-            if (!iso) return;
-            evtTabs?.querySelector<HTMLElement>('.m-tab[data-p="cl"]')?.click();
-            document.dispatchEvent(new CustomEvent("spf:data", { detail: { iso } }));
-          });
-          const chiudiEvt = () => { evtOverlay.hidden = true; dpChiudi(); };
-          evtBtn.addEventListener("click", (e) => { e.preventDefault(); e.stopPropagation(); apriEvt(); });
-          // Sfondo e × del guscio condiviso: un solo aggancio, [data-md-close].
-          evtOverlay.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", chiudiEvt));
-
-          evtAdd.addEventListener("click", async () => {
-            const label = evtNom.value.trim();
-            const iso = evtDate.dataset.iso ?? "";
-            if (!label || !iso) return;
-            eventiLocali.push({ date: iso, label, yearly: evtYear.checked });
-            eventiLocali.sort((a, b) => (a.date < b.date ? -1 : 1));
-            if (await salvaEvt()) {
-              evtNom.value = "";
-              evtDate.value = "";
-              delete evtDate.dataset.iso;
-              evtYear.checked = false;
-              renderListaEvt();
-              void renderEventi();
-            } else {
-              await caricaEventiLocali();
-              renderListaEvt();
-            }
-          });
-
-          evtList.addEventListener("click", async (e) => {
-            const b = (e.target as HTMLElement).closest(".evm-del") as HTMLButtonElement | null;
-            if (!b) return;
-            if (!b.classList.contains("confirm")) {
-              b.classList.add("confirm");
-              b.textContent = tr("home.deleteQ");
-              window.setTimeout(() => { b.classList.remove("confirm"); b.innerHTML = TRASH_ICON; }, 3000);
-              return;
-            }
-            eventiLocali.splice(Number(b.dataset.i), 1);
-            if (await salvaEvt()) {
-              renderListaEvt();
-              void renderEventi();
-            } else {
-              await caricaEventiLocali();
-              renderListaEvt();
-            }
-          });
-
-          // ----- Datepicker brand (copia locale, un solo campo) -----
-          // Mesi e iniziali dei giorni calcolati dalla lingua admin (lunedì → domenica).
-          const MESI_DP = Array.from({ length: 12 }, (_, i) => new Date(2021, i, 1).toLocaleDateString(LOC, { month: "long" }));
-          const DOW_DP = Array.from({ length: 7 }, (_, i) => new Date(2021, 2, 1 + i).toLocaleDateString(LOC, { weekday: "narrow" }));
-          let dpAnno = 0;
-          let dpMese = 0;
-          const dpPanel = document.createElement("div");
-          dpPanel.className = "dp-panel";
-          dpPanel.style.position = "absolute";
-          dpPanel.style.display = "none";
-          document.body.appendChild(dpPanel);
-
-          const isoOggiDp = (): string => {
-            const d = new Date();
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-          };
-          const isoDiDp = (y: number, m: number, g: number): string =>
-            `${y}-${String(m + 1).padStart(2, "0")}-${String(g).padStart(2, "0")}`;
-
-          function dpRender() {
-            const oggi = isoOggiDp();
-            const sel = evtDate.dataset.iso ?? "";
-            const offset = (new Date(dpAnno, dpMese, 1).getDay() + 6) % 7;
-            const nGiorni = new Date(dpAnno, dpMese + 1, 0).getDate();
-            const oy = Number(oggi.slice(0, 4));
-            const om = Number(oggi.slice(5, 7)) - 1;
-            const prevOff = dpAnno < oy || (dpAnno === oy && dpMese <= om);
-            let celle = "";
-            for (let i = 0; i < offset; i++) celle += '<span class="dp-cell dp-vuota"></span>';
-            for (let g = 1; g <= nGiorni; g++) {
-              const iso = isoDiDp(dpAnno, dpMese, g);
-              const cls = ["dp-cell"];
-              if (iso < oggi) cls.push("dp-off");
-              if (iso === oggi) cls.push("dp-today");
-              if (iso === sel) cls.push("dp-sel");
-              celle += `<button type="button" class="${cls.join(" ")}" data-iso="${iso}" ${iso < oggi ? "disabled" : ""}>${g}</button>`;
-            }
-            dpPanel.innerHTML = `
-              <div class="dp-head">
-                <button type="button" class="dp-nav" data-nav="-1" ${prevOff ? "disabled" : ""}>‹</button>
-                <span class="dp-title">${MESI_DP[dpMese]} ${dpAnno}</span>
-                <button type="button" class="dp-nav" data-nav="1">›</button>
-              </div>
-              <div class="dp-dow">${DOW_DP.map((g) => `<span>${g}</span>`).join("")}</div>
-              <div class="dp-grid">${celle}</div>`;
-          }
-          function dpApri() {
-            document.querySelectorAll<HTMLElement>(".dp-panel").forEach((x) => { if (x !== dpPanel) x.style.display = "none"; });
-            const base = evtDate.dataset.iso || isoOggiDp();
-            dpAnno = Number(base.slice(0, 4));
-            dpMese = Number(base.slice(5, 7)) - 1;
-            dpRender();
-            dpPanel.style.maxHeight = "";
-            dpPanel.style.overflowY = "";
-            dpPanel.style.display = "block";
-            const r = evtDate.getBoundingClientRect();
-            const pw = dpPanel.offsetWidth || 308;
-            const ph = dpPanel.offsetHeight || 360;
-            const gap = 6;
-            const navReserve = window.innerWidth <= 900 ? 90 : 12;
-            const headerReserve = 72;
-            const spaceBelow = window.innerHeight - r.bottom - gap - navReserve;
-            const spaceAbove = r.top - gap - headerReserve;
-            let topVp: number;
-            if (ph <= spaceBelow) {
-              topVp = r.bottom + gap;
-            } else if (ph <= spaceAbove) {
-              topVp = r.top - gap - ph;
-            } else if (spaceBelow >= spaceAbove) {
-              topVp = r.bottom + gap;
-              dpPanel.style.maxHeight = `${Math.max(220, spaceBelow)}px`;
-              dpPanel.style.overflowY = "auto";
-            } else {
-              const h = Math.max(220, spaceAbove);
-              topVp = r.top - gap - h;
-              dpPanel.style.maxHeight = `${h}px`;
-              dpPanel.style.overflowY = "auto";
-            }
-            const leftVp = Math.max(8, Math.min(r.left, window.innerWidth - pw - 8));
-            dpPanel.style.left = `${leftVp + window.scrollX}px`;
-            dpPanel.style.top = `${topVp + window.scrollY}px`;
-          }
-          function dpChiudi() {
-            dpPanel.style.display = "none";
-          }
-          dpPanel.addEventListener("click", (e) => {
-            e.stopPropagation();
-            const t = e.target as HTMLElement;
-            if (t.classList.contains("dp-nav")) {
-              dpMese += Number(t.dataset.nav);
-              if (dpMese < 0) { dpMese = 11; dpAnno--; }
-              if (dpMese > 11) { dpMese = 0; dpAnno++; }
-              dpRender();
-              return;
-            }
-            if (t.classList.contains("dp-cell") && t.dataset.iso) {
-              evtDate.dataset.iso = t.dataset.iso;
-              evtDate.value = fdFr(t.dataset.iso);
-              dpChiudi();
-            }
-          });
-          evtDate.addEventListener("click", (e) => { e.stopPropagation(); dpApri(); });
-          document.addEventListener("click", (e) => {
-            if (dpPanel.style.display !== "none" && !dpPanel.contains(e.target as Node) && e.target !== evtDate) dpChiudi();
-          });
-          document.addEventListener("keydown", (e) => { if (e.key === "Escape") dpChiudi(); });
-        })();
+        document.getElementById("spx-add")?.addEventListener("click", () => apriGiorniSpeciali());
+        quandoEventiCambiano(() => void renderEventi());
 
         try {
           // SSR (Fase 2): 5 isole pre-caricate dal server (ssr-home). Se
@@ -5020,69 +3957,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
           }
 
           // ---------- Réservations : la colonna di mezzo ----------
-          if (resResa.ok) {
-            const jr = await resResa.json();
-            const tutte = ((jr.reservations ?? []) as ResaRow[])
-              .filter((r) => r.status !== "cancelled")
-              .sort((a, b) => (String(a.heure) < String(b.heure) ? -1 : 1));
-            const capienza = Number(jr.config?.capacity ?? 0);
-            tavoliNomi = (jr.tables_map ?? {}) as Record<string, string>;
-            // ⚠️ La durata dei tavoli serve alla PASTIGLIA, non ai numeri: e'
-            // lei che dice quando una confermata diventa «Fini ?». Arriva con
-            // la giornata, quindi non costa una richiesta in piu'.
-            resaServizi = ((jr.config?.services ?? []) as ServizioHold[]).filter((x) => x && x.key);
-            resaHold = Number(jr.hold_minutes) || HOLD_RIPIEGO;
-
-            const box = document.getElementById("j-resa");
-            if (box) box.style.display = "";
-            pastigliaGiorno("j-resa-cnt", tutte.length);
-
-            // ⚠️ Le righe restano in memoria: cambiando uno stato dalla
-            // pastiglia si ridisegna la colonna senza richiedere di nuovo la
-            // giornata — e i numeri sotto si rifanno con lei.
-            reseOggi = tutte;
-            resaCapienza = capienza;
-            disegnaResa();
-
-            // ---- I servizi di oggi ----
-            // ⚠️ `serviziDelGiorno` e' LA regola, la stessa della pagina
-            // Réservations: giorni della settimana, giorno speciale «aperto»
-            // che li scavalca, ordine di orario. Qui si filtrava solo per
-            // `days`: un lunedi' di chiusura aperto per un'occasione mostrava
-            // la scatola dei servizi VUOTA mentre il sito prendeva
-            // prenotazioni — e dentro quella scatola c'e' l'interruttore per
-            // chiudere un servizio. Niente scatola, niente comando, nessun
-            // errore da nessuna parte.
-            const dow = new Date(oggiKey + "T12:00:00").getDay();
-            servData = oggiKey;
-            servOggi = serviziDelGiorno(jr.config?.services, {
-              dow,
-              speciale: Boolean(jr.special_open),
-              serviziSpeciali: (jr.special_services ?? null) as string[] | null,
-            }).map((sv) => ({
-              key: String(sv.key),
-              label: nomeServizio(String(sv.key), LANG),
-              da: String(sv.from).slice(0, 5),
-              a: String(sv.to).slice(0, 5),
-            }));
-            // I giorni della settimana in cui non apre nessun servizio: il
-            // calendario li segna. ⚠️ Lo CHIEDE a `serviziDelGiorno`, la stessa
-            // regola della scatola qui sopra: scritta a mano era la terza copia
-            // di «days vuoto = tutti i giorni», e un calendario che segna
-            // aperto un giorno in cui la scatola dei servizi e' vuota manda in
-            // sala qualcuno a cercare un interruttore che non c'e'.
-            chiusiSettimana.clear();
-            for (let d = 0; d <= 6; d++) {
-              if (!serviziDelGiorno(jr.config?.services, { dow: d }).length) {
-                chiusiSettimana.add(((d + 6) % 7) + 1);
-              }
-            }
-            servChiusi.clear();
-            for (const c of (jr.closures ?? []) as { service_key: string; reason: string }[]) {
-              servChiusi.set(String(c.service_key), String(c.reason || "full"));
-            }
-            disegnaServizi();
-          }
+          if (resResa.ok) accogliResa(await resResa.json());
 
           // ⚠️ Qui si contavano le colonne accese per decidere la forma della
           // fascia: una sola funzione, tutte e due, nessuna. Serviva perche'
@@ -5443,140 +4318,12 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         a.quand || (a.quand_iso ? new Date(a.quand_iso).toLocaleDateString(LOC, { timeZone: TZ }) : "");
 
       (async () => {
-        const cards = document.getElementById("cards") as HTMLElement;
-        if (!cards) return;
-        const btn = document.getElementById("organiser-btn") as HTMLButtonElement | null;
-        const btnReset = document.getElementById("organiser-reset") as HTMLButtonElement | null;
-        const btnTuiles = document.getElementById("organiser-tuiles") as HTMLButtonElement | null;
-
-        type Item = { key: string; w?: number; minH?: number; hidden?: boolean };
-        const KEYS = ["visibilite"];
-        // ⚠️ `orders`, `reservations`, `google`, `settings` (gli orari),
-        // `cuisine` (préparation e chiusura online), `notes`, `menu` e `assets` non sono piu' qui: il
-        // loro contenuto e' salito nella fascia della giornata, che e' FISSA. Una gerarchia che si puo' trascinare torna
-        // a essere una griglia di riquadri uguali, cioe' il difetto da cui
-        // siamo partiti.
-        const DEFAULT_LAYOUT: Item[] = [
-          { key: "visibilite", w: 2 },
-        ];
-
-        let editing = false;
-
+        // ⚠️ Il token si rinnova da solo: qui si ascolta e si riscrive.
         const { data: sd } = await supabaseBrowser.auth.getSession();
-        const token = sd.session?.access_token ?? "";
-        let headers = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
-        // Secondo blocco di codice, suo scope, stesso difetto: il token scade e
-        // il salvataggio del layout tornava «Non autorisé» su un tab aperto da
-        // ore. supabase-js lo rinnova da solo: qui si ascolta e si riscrive.
+        let headers = { Authorization: `Bearer ${sd.session?.access_token ?? ""}`, "Content-Type": "application/json" };
         supabaseBrowser.auth.onAuthStateChange((_evento, sessione) => {
           if (sessione?.access_token) headers = { Authorization: `Bearer ${sessione.access_token}`, "Content-Type": "application/json" };
         });
-
-        const mappa = () => {
-          const m = new Map<string, HTMLElement>();
-          cards.querySelectorAll<HTMLElement>(".tile[data-tile]").forEach((t) => m.set(t.dataset.tile as string, t));
-          return m;
-        };
-        // Le SOGLIE non sono ripetute qui: il numero di colonne si legge da
-        // --cols, che le media query di .cards impostano nel CSS. Cambiando
-        // le soglie la' dentro, drag & drop e ridimensionamento seguono da
-        // soli. (Questo e' un secondo blocco <script>, con il suo scope: il
-        // lettore e' tre righe, le soglie restano una sola volta nel CSS.)
-        const colonne = (): number => {
-          const v = parseInt(getComputedStyle(cards).getPropertyValue("--cols"), 10);
-          return Number.isFinite(v) && v >= 1 ? v : 4;
-        };
-        // MOBILE: una tuile par ligne, hauteur = contenu. Pas de masonry,
-        // pas de largeurs, pas de hauteurs minimales : tout est remis à zéro.
-        const isMobile = () => colonne() === 1;
-
-        function applicaSpans() {
-          const mob = isMobile();
-          const c = colonne();
-          cards.querySelectorAll<HTMLElement>(".tile[data-tile]").forEach((t) => {
-            if (mob) {
-              t.style.gridColumn = "";
-              t.style.gridRowEnd = "";
-              t.style.minHeight = "";
-              return;
-            }
-            const w = Math.min(c, Math.max(1, Number(t.dataset.w || 1)));
-            t.style.gridColumn = "span " + w;
-            const mh = Number(t.dataset.minh || 0);
-            t.style.minHeight = mh > 0 ? mh + "px" : "";
-          });
-        }
-        window.addEventListener("resize", applicaSpans);
-
-        // Masonry: span verticale = altezza reale della tile in micro-righe.
-        // Un ResizeObserver lo tiene aggiornato quando il contenuto cambia
-        // (note caricate, liste, minHeight trascinato con la maniglia).
-        const MICRO = 2, GAPPX = 12; // righe da 2px, spazio sotto = margin-bottom 12px
-        const spanAltezza = (t: HTMLElement) => {
-          if (isMobile()) { t.style.gridRowEnd = ""; return; }
-          const h = t.getBoundingClientRect().height;
-          const n = Math.max(1, Math.ceil((h + GAPPX) / MICRO));
-          const nuovo = "span " + n;
-          if (t.style.gridRowEnd !== nuovo) t.style.gridRowEnd = nuovo;
-        };
-        const roTile = new ResizeObserver((voci) => {
-          for (const v of voci) spanAltezza(v.target as HTMLElement);
-        });
-        cards.querySelectorAll<HTMLElement>(".tile[data-tile]").forEach((t) => roTile.observe(t));
-
-        // ⚠️ Qui due tile salivano dalla griglia nella fascia, quando il
-        // locale non aveva ne' prenotazioni ne' ordini: senza quelle due
-        // colonne restava un terzo di schermo con due terzi di niente, e
-        // qualcuno doveva riempirlo. Era una tile spostata a mano fuori dal
-        // suo posto — niente maniglie, fuori dal modale «Tuiles», e un
-        // `resize` che riprovava a ogni trascinamento della finestra.
-        // La fascia adesso e' una griglia di sezioni e il buco non si forma:
-        // le sezioni che restano scorrono nelle caselle libere da sole.
-
-        function applicaLayout(layout: Item[]) {
-          const m = mappa();
-          const usati = new Set<string>();
-          for (const it of layout) {
-            const t = m.get(it.key);
-            if (!t) continue;
-            usati.add(it.key);
-            t.dataset.w = String(Math.min(4, Math.max(1, Number(it.w) || 1)));
-            if (!isMobile() && it.minH && it.minH > 0) t.dataset.minh = String(it.minH);
-            else delete t.dataset.minh;
-            t.classList.toggle("is-off", it.hidden === true);
-            cards.appendChild(t);
-          }
-          for (const key of KEYS) {
-            if (usati.has(key)) continue;
-            const t = m.get(key);
-            if (!t) continue;
-            t.dataset.w = String(DEFAULT_LAYOUT.find((d) => d.key === key)?.w ?? 1);
-            delete t.dataset.minh;
-            t.classList.remove("is-off");
-            cards.appendChild(t);
-          }
-          applicaSpans();
-        }
-
-        function layoutCorrente(): Item[] {
-          const out: Item[] = [];
-          cards.querySelectorAll<HTMLElement>(".tile[data-tile]").forEach((t) => {
-            const w = Math.min(4, Math.max(1, Number(t.dataset.w || 1)));
-            const mh = Number(t.dataset.minh || 0);
-            const voce: Item = mh > 0 ? { key: t.dataset.tile as string, w, minH: mh } : { key: t.dataset.tile as string, w };
-            if (t.classList.contains("is-off")) voce.hidden = true;
-            out.push(voce);
-          });
-          return out;
-        }
-
-        let salvaTimer: number | undefined;
-        function salva() {
-          window.clearTimeout(salvaTimer);
-          salvaTimer = window.setTimeout(() => {
-            fetch("/api/admin/home-layout", { method: "PUT", headers, body: JSON.stringify({ layout: layoutCorrente() }) }).catch(() => {});
-          }, 400);
-        }
 
         // --- Google: la nota, il carosello degli avis, i numeri della scheda ---
         // ⚠️ SOLA LETTURA. Rispondere a una recensione si fa dalla pagina
@@ -5920,279 +4667,6 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
             }
           } catch { /* i numeri non sono arrivati: la nota e gli avis restano */ }
         })();
-
-        // Carica il layout salvato (o default)
-        try {
-          const res = await fetch("/api/admin/home-layout", { headers });
-          const j = await res.json();
-          applicaLayout(Array.isArray(j.layout) && j.layout.length ? (j.layout as Item[]) : DEFAULT_LAYOUT);
-        } catch {
-          applicaLayout(DEFAULT_LAYOUT);
-        }
-        // Maniglie iniettate in ogni isola
-        const GRIP =
-          '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/><circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/><circle cx="9" cy="18" r="1.5"/><circle cx="15" cy="18" r="1.5"/></svg>';
-        cards.querySelectorAll<HTMLElement>(".tile[data-tile]").forEach((t) => {
-          const mv = document.createElement("div");
-          mv.className = "tile-move";
-          mv.title = tr("home.move");
-          mv.innerHTML = GRIP;
-          const rz = document.createElement("div");
-          rz.className = "tile-resize";
-          rz.title = tr("home.resize");
-          t.appendChild(mv);
-          t.appendChild(rz);
-
-          // Trascinamento (riordino) — Pointer Events: funziona con mouse,
-          // trackpad, dito (iPad/iPhone) e Apple Pencil.
-          // REGOLA D'ORO: durante il trascinamento NON si tocca il DOM della
-          // tile trascinata. Spostarla nel DOM annulla il pointer capture e il
-          // drag si interrompe. Quindi la tile esce dal flusso (position:fixed)
-          // e nella griglia si muove un SEGNAPOSTO; alla fine la tile prende
-          // il posto del segnaposto.
-          mv.addEventListener("pointerdown", (e: PointerEvent) => {
-            if (!editing) return;
-            e.preventDefault();
-            e.stopPropagation();
-            try { mv.setPointerCapture(e.pointerId); } catch { /* ok */ }
-
-            const r0 = t.getBoundingClientRect();
-            const startX = e.clientX, startY = e.clientY;
-            let px = startX, py = startY;
-            let bersaglio: HTMLElement | null = null;
-
-            // Segnaposto: occupa esattamente la cella lasciata libera
-            const ph = document.createElement("div");
-            ph.className = "tile-ph";
-            ph.style.gridColumn = t.style.gridColumn || "";
-            ph.style.gridRowEnd = t.style.gridRowEnd || "";
-            t.parentElement?.insertBefore(ph, t);
-
-            t.classList.add("dragging");
-            t.style.position = "fixed";
-            t.style.left = r0.left + "px";
-            t.style.top = r0.top + "px";
-            t.style.width = r0.width + "px";
-            t.style.height = r0.height + "px";
-            t.style.margin = "0";
-            t.style.transition = "none";
-            t.style.transform = "translate(0px, 0px)";
-            document.body.style.userSelect = "none";
-
-            // position:fixed → lo scorrimento della pagina non sposta la tile:
-            // basta lo scarto del puntatore rispetto al punto di partenza.
-            const segui = () => {
-              t.style.transform = `translate(${px - startX}px, ${py - startY}px)`;
-            };
-
-            // Auto-scroll vicino ai bordi alto/basso
-            let raf = requestAnimationFrame(function ciclo() {
-              const h = window.innerHeight;
-              let d = 0;
-              if (py < 100) d = -Math.min(22, (100 - py) / 3);
-              else if (py > h - 100) d = Math.min(22, (py - (h - 100)) / 3);
-              if (d) window.scrollBy(0, d);
-              raf = requestAnimationFrame(ciclo);
-            });
-
-            // Posizione REALE (senza la traslazione dell'animazione in corso)
-            const posReale = (o: HTMLElement): DOMRect => {
-              const r = o.getBoundingClientRect();
-              const tr = getComputedStyle(o).transform;
-              if (!tr || tr === "none") return r;
-              try {
-                const m = new DOMMatrixReadOnly(tr);
-                return new DOMRect(r.left - m.m41, r.top - m.m42, r.width, r.height);
-              } catch {
-                return r;
-              }
-            };
-
-            // FLIP: le altre isole scivolano al nuovo posto invece di saltare
-            const anima = (prima: Map<HTMLElement, DOMRect>) => {
-              const altre = Array.from(cards.querySelectorAll<HTMLElement>(".tile[data-tile]")).filter((o) => o !== t);
-              for (const o of altre) { o.style.transition = "none"; o.style.transform = "none"; }
-              const dopo = altre.map((o) => o.getBoundingClientRect());
-              altre.forEach((o, i2) => {
-                const p0 = prima.get(o);
-                if (!p0) return;
-                const dx = p0.left - dopo[i2].left, dy = p0.top - dopo[i2].top;
-                if (!dx && !dy) return;
-                o.style.transform = `translate(${dx}px, ${dy}px)`;
-              });
-              requestAnimationFrame(() => {
-                for (const o of altre) {
-                  o.style.transition = "transform 0.2s cubic-bezier(0.2, 0.7, 0.3, 1)";
-                  o.style.transform = "";
-                }
-              });
-            };
-
-            const onMove = (ev: PointerEvent) => {
-              px = ev.clientX; py = ev.clientY;
-              segui();
-
-              let b: HTMLElement | null = null;
-              for (const o of Array.from(cards.querySelectorAll<HTMLElement>(".tile[data-tile]"))) {
-                if (o === t) continue;
-                const r = posReale(o);
-                if (r.width && px >= r.left && px <= r.right && py >= r.top && py <= r.bottom) { b = o; break; }
-              }
-              if (!b) { bersaglio = null; return; }
-              if (b === bersaglio) return; // già scambiata: niente tremolio
-              bersaglio = b;
-
-              const prima = new Map<HTMLElement, DOMRect>();
-              cards.querySelectorAll<HTMLElement>(".tile[data-tile]").forEach((o) => prima.set(o, o.getBoundingClientRect()));
-              const r = posReale(b);
-              const sotto = py - r.top > r.height / 2 || px - r.left > r.width / 2;
-              if (sotto) b.after(ph); else b.before(ph);
-              anima(prima);
-            };
-
-            const fine = (ev: PointerEvent) => {
-              cancelAnimationFrame(raf);
-              try { mv.releasePointerCapture(ev.pointerId); } catch { /* ok */ }
-              mv.removeEventListener("pointermove", onMove);
-              mv.removeEventListener("pointerup", fine);
-              mv.removeEventListener("pointercancel", fine);
-              document.body.style.userSelect = "";
-
-              // La tile prende il posto del segnaposto
-              ph.parentElement?.insertBefore(t, ph);
-              ph.remove();
-              t.classList.remove("dragging");
-              for (const k of ["position", "left", "top", "width", "height", "margin", "transform", "transition"]) {
-                t.style.removeProperty(k);
-              }
-              cards.querySelectorAll<HTMLElement>(".tile[data-tile]").forEach((o) => {
-                o.style.transition = ""; o.style.transform = "";
-              });
-              applicaSpans();
-              cards.querySelectorAll<HTMLElement>(".tile[data-tile]").forEach((o) => spanAltezza(o));
-              salva();
-            };
-
-            mv.addEventListener("pointermove", onMove);
-            mv.addEventListener("pointerup", fine);
-            mv.addEventListener("pointercancel", fine);
-          });
-
-          // Ridimensionamento — maniglia in basso a destra (larghezza + altezza)
-          rz.addEventListener("pointerdown", (e) => {
-            if (!editing) return;
-            e.preventDefault();
-            e.stopPropagation();
-            rz.setPointerCapture(e.pointerId);
-            const startX = e.clientX, startY = e.clientY;
-            const startW = Math.min(4, Math.max(1, Number(t.dataset.w || 1)));
-            const startH = t.getBoundingClientRect().height;
-            const c = colonne();
-            const cellW = (cards.clientWidth - 12 * (c - 1)) / c;
-            const onMove = (ev: PointerEvent) => {
-              // Larghezza: già a scatti di colonna
-              const w = Math.min(c, Math.max(1, startW + Math.round((ev.clientX - startX) / cellW)));
-              t.dataset.w = String(w);
-              t.style.gridColumn = "span " + w;
-              let nh = Math.round(Math.min(900, Math.max(140, startH + (ev.clientY - startY))));
-              // SNAP DI RIGA: se il fondo arriva vicino (±16px) al fondo di
-              // un'altra tile, si aggancia per allinearsi con quella riga.
-              const mioTop = t.getBoundingClientRect().top;
-              let aggancio: number | null = null;
-              cards.querySelectorAll<HTMLElement>(".tile[data-tile]").forEach((o) => {
-                if (o === t) return;
-                const cand = o.getBoundingClientRect().bottom - mioTop;
-                if (cand < 140) return;
-                if (Math.abs(cand - nh) < 16 && (aggancio === null || Math.abs(cand - nh) < Math.abs(aggancio - nh))) aggancio = cand;
-              });
-              if (aggancio !== null) nh = Math.round(aggancio);
-              t.dataset.minh = String(nh);
-              t.style.minHeight = nh + "px";
-            };
-            const onUp = (ev: PointerEvent) => {
-              rz.releasePointerCapture(ev.pointerId);
-              rz.removeEventListener("pointermove", onMove);
-              rz.removeEventListener("pointerup", onUp);
-              salva();
-            };
-            rz.addEventListener("pointermove", onMove);
-            rz.addEventListener("pointerup", onUp);
-          });
-        });
-
-        // In modalità edit i link delle isole non navigano
-        cards.addEventListener("click", (e) => {
-          if (!editing) return;
-          if ((e.target as HTMLElement).closest("a.tile")) e.preventDefault();
-        }, true);
-
-        function setEditing(on: boolean) {
-          editing = on;
-          cards.classList.toggle("editing", on);
-          btn?.classList.toggle("is-on", on);
-          if (btn) btn.title = on ? tr("home.done") : tr("home.organizeTiles");
-          if (btnReset) btnReset.style.display = on ? "flex" : "none";
-          if (btnTuiles && !isMobile()) btnTuiles.style.display = on ? "flex" : "none";
-        }
-        btn?.addEventListener("click", () => setEditing(!editing));
-        btnReset?.addEventListener("click", () => { applicaLayout(DEFAULT_LAYOUT); salva(); });
-
-        // ---- Modale « Tuiles » : ogni isola ha un interruttore ----
-        // ⚠️ Solo le tile che ESISTONO. Commandes, Réservations, Google,
-        // Horaires e Notes sono salite nella fascia della giornata, che e' fissa:
-        // lasciarle in elenco voleva dire proporre nel modale «Tuiles»
-        // interruttori che non accendono niente.
-        const NOMI: Record<string, string> = {
-          special: tr("home.specialDays"), menu: tr("nav.menu"),
-          visibilite: tr("home.visibility"), assets: tr("home.photos"),
-        };
-        const ovTuiles = document.getElementById("tuiles-overlay") as HTMLElement | null;
-        const listaTuiles = document.getElementById("tuiles-list") as HTMLElement | null;
-
-        function costruisciLista() {
-          if (!listaTuiles) return;
-          const m = mappa();
-          listaTuiles.innerHTML = "";
-          for (const key of KEYS) {
-            const t = m.get(key);
-            if (!t) continue;
-            const spenta = t.classList.contains("is-off");
-            // Isola non disponibile — Google senza Place ID, o funzione spenta
-            // dal super in Pages visibles — : non la proponiamo. `getComputedStyle`
-            // perche' la seconda e' una regola CSS, non uno stile inline: una
-            // tile «Commandes» da riaccendere in un locale che non prende
-            // ordini e' un interruttore che non accende niente.
-            if (!spenta && getComputedStyle(t).display === "none") continue;
-
-            const riga = document.createElement("div");
-            riga.className = "tm-row";
-            const nome = document.createElement("span");
-            nome.className = "tm-nom";
-            nome.textContent = NOMI[key] ?? key;
-            const sw = document.createElement("label");
-            sw.className = "switch";
-            const inp = document.createElement("input");
-            inp.type = "checkbox";
-            inp.checked = !spenta;
-            const track = document.createElement("span");
-            track.className = "track";
-            inp.addEventListener("change", () => {
-              t.classList.toggle("is-off", !inp.checked);
-              applicaSpans();
-              spanAltezza(t);
-              salva();
-            });
-            sw.appendChild(inp);
-            sw.appendChild(track);
-            riga.appendChild(nome);
-            riga.appendChild(sw);
-            listaTuiles.appendChild(riga);
-          }
-        }
-        const chiudiTuiles = () => { if (ovTuiles) ovTuiles.hidden = true; };
-        btnTuiles?.addEventListener("click", () => { costruisciLista(); if (ovTuiles) ovTuiles.hidden = false; });
-        ovTuiles?.querySelectorAll("[data-md-close]").forEach((el) => el.addEventListener("click", chiudiTuiles));
-        document.addEventListener("keydown", (e) => { if (e.key === "Escape") chiudiTuiles(); });
       })();
     </script>
   </body>

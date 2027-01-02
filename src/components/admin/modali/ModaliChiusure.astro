@@ -1,0 +1,21 @@
+---
+/**
+ * CHIUDERE QUALCOSA, in un tag solo (2/1/2027, roadmap M12): servizi, sezioni,
+ * e la domanda sulle prenotazioni di una sezione che chiude.
+ *
+ * Una pagina che li vuole mette questo tag in fondo al `<body>` e chiama
+ * `apriServizi(data?)` o `apriSezioni(data?)` (`lib/admin/resa/`).
+ */
+import ModaleServizi from "./ModaleServizi.astro";
+import ModaleSezioni from "./ModaleSezioni.astro";
+import ModaleImpatto from "./ModaleImpatto.astro";
+import type { AdminLang } from "../../../i18n/admin";
+
+interface Props { lang?: AdminLang }
+const { lang } = Astro.props;
+---
+
+<ModaleServizi lang={lang} />
+<ModaleSezioni lang={lang} />
+{/* Per ultimo: si apre SOPRA quello delle sezioni. */}
+<ModaleImpatto lang={lang} />

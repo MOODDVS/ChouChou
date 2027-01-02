@@ -1,0 +1,33 @@
+---
+/**
+ * /order PER LE PROVE. Il motore non ha una pagina d'ordine sua: ogni sito ha
+ * la propria, attorno allo stesso modulo (`OrderApp`) e alle stesse API. Qui
+ * c'e' il modulo nudo. ⚠️ Entra solo nella build delle prove
+ * (`prove/astro.config.mjs`), mai in quella vera.
+ */
+import OrderApp from "../../src/components/OrderApp";
+import "../../src/components/TableOrder.css";
+import { getMenuOrderable } from "../../src/lib/db";
+import { ambitoPubblicoChiesto } from "../../src/lib/admin/sede";
+import { modiDiPagamento } from "../../src/lib/ordiniOpzioni";
+import { useTranslations } from "../../src/i18n/ui";
+
+export const prerender = false;
+const ambito = await ambitoPubblicoChiesto(Astro.request);
+const [menu, pagamento] = await Promise.all([getMenuOrderable(ambito), modiDiPagamento(ambito)]);
+const tr = useTranslations("fr") as (k: string) => string;
+// I testi non contano: le prove guardano bottoni, soldi e database.
+const t = new Proxy({} as Record<string, string>, { get: (_, k) => String(k) });
+const chiavi = ["cartTitle", "cartEmpty", "recap", "yourInfo", "pickupTime", "notes", "notesPlaceholder", "coupon", "couponPlaceholder", "couponApply", "couponRemove", "couponInvalid", "subtotal", "discount", "total", "items", "toCheckout", "pay", "paying", "backToMenu", "seeCart", "errPayment", "errConnection"];
+const testi = {
+  ...Object.fromEntries(chiavi.map((k) => [k, tr(`order.${k}`)])),
+  couponAsk: "Code promo ?", fillAll: t.fillAll, firstName: "Prénom", lastName: "Nom", phone: "Téléphone", email: "Email",
+  ariaIncrease: "+", ariaDecrease: "-", ariaRemove: "x", ariaAdd: "ajouter", tabBoissons: "Boissons", closedToday: "Fermé", reopenInfo: "",
+  consentPre: "J'accepte ", consentLink: "la politique", privacyHref: "/privacy", emailWhyRequired: "",
+} as unknown as Parameters<typeof OrderApp>[0]["t"];
+---
+
+<html lang="fr">
+  <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Prova ordine</title></head>
+  <body><OrderApp client:load menu={menu} t={testi} lang="fr" pagamento={pagamento} sceltaFormato="modale" /></body>
+</html>

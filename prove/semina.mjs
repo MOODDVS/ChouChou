@@ -21,12 +21,16 @@ export async function semina(db) {
       ('reservation_zones', ${j([{ name: "Sala", seats: 20 }, { name: "Terrazza", seats: 10 }])}),
       ('reservation_plan_mode', '1'),
       ('reservation_auto_tables', '1'),
+      ('orders_pay_onsite', '1'),
+      ('orders_future_days', '7'),
       ('orders_table', '1'),
       ('orders_table_tab', '1'),
       ('orders_table_counter', '1'),
       ('kitchen_email', 'cucina@prova.test'),
       ('reservation_notify_email', 'cucina@prova.test')
     on conflict (key) do update set value = excluded.value;
+
+    insert into coupons (code, code_norm, discount_type, discount_value) values ('PROVA10', 'prova10', 'percent', 10);
 
     insert into restaurant_tables (zone, name, seats, shape, x, y, w, h) values
       ('Sala', 'S1', 2, 'square', 40, 40, 100, 100), ('Sala', 'S2', 4, 'square', 200, 40, 100, 100),

@@ -1,0 +1,16 @@
+---
+/**
+ * I MODALI NATI SULLA ACCUEIL, in un tag solo (2/1/2027, roadmap M12): una
+ * nota della lavagnetta, e i giorni speciali. Le funzioni che li aprono
+ * stanno in `lib/admin/accueil/`.
+ */
+import ModaleNota from "./ModaleNota.astro";
+import ModaleGiorniSpeciali from "./ModaleGiorniSpeciali.astro";
+import type { AdminLang } from "../../../i18n/admin";
+
+interface Props { lang?: AdminLang }
+const { lang } = Astro.props;
+---
+
+<ModaleNota lang={lang} />
+<ModaleGiorniSpeciali lang={lang} />

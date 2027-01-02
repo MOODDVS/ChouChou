@@ -17,7 +17,8 @@ coupons), assets, documents con scadenze contratti, permessi per pagina e tab.
 `npm run prova` costruisce il motore, lo accende contro un Postgres in memoria
 (lo schema vero, `supabase/TUTTO.sql`) e clicca come un ristoratore: accesso,
 tutte le pagine su PC / iPad / telefono, ordini, incassi, rimborsi, clienti,
-prenotazioni, palmare, Sala. Un minuto e mezzo.
+prenotazioni, palmare, Sala; e dal sito ordine, prenotazione e QR al tavolo.
+Un paio di minuti.
 
 - Non tocca nessun database vero, non manda email, non muove soldi: le chiavi
   del `.env` si coprono, Stripe e Resend sono finti (`prove/senza-rete.mjs`).

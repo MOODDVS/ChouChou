@@ -37,6 +37,8 @@ mkdirSync(FOTO, { recursive: true });
    aspettarla: PROVA_FUSO=Asia/Tokyo npm run prova */
 const FUSO = (process.env.PROVA_FUSO ||= "Europe/Brussels");
 process.chdir(RADICE);
+// Il messaggio e basta: PGlite, a lasciarlo fare, stampa tutto il suo codice.
+process.on("uncaughtException", (e) => { console.log(`\n✗ ${e.message}\n${String(e.stack).split("\n").filter((r) => r.includes("/prove/")).slice(0, 4).join("\n")}`); process.exit(1); });
 
 /* ---------- gia' provato? ----------
    L'impronta di tutto quello che decide l'esito. Non il commit: si prova
@@ -110,7 +112,7 @@ if (!veloce || !existsSync(join(BUILD, "server/entry.mjs"))) {
   process.stdout.write("• Costruisco il motore… ");
   const t0 = Date.now();
   try {
-    execFileSync("npx", ["astro", "build", "--outDir", BUILD], { env: ambiente, stdio: "pipe", maxBuffer: 1 << 28 });
+    execFileSync("npx", ["astro", "build", "--config", "prove/astro.config.mjs", "--outDir", BUILD], { env: ambiente, stdio: "pipe", maxBuffer: 1 << 28 });
   } catch (e) {
     console.log("✗\n" + String(e.stdout).slice(-3000) + String(e.stderr).slice(-3000));
     process.exit(1);
@@ -163,9 +165,14 @@ async function finestra({ misura = "pc", chi = "capo@prova.test" } = {}) {
   }
   const p = await ctx.newPage();
   p.errori = [];
-  p.on("pageerror", (e) => p.errori.push(`errore JS: ${e.message.slice(0, 200)}`));
+  p.rifiuti = []; // le API che hanno detto no: si leggono solo se un passo fallisce
+  p.on("pageerror", (e) => p.tollera?.test(e.message) || p.errori.push(`errore JS: ${e.message.slice(0, 200)}`));
   p.on("console", (m) => { if (m.type() === "error" && /Content Security Policy|Refused to/.test(m.text())) p.errori.push(m.text().slice(0, 200)); });
   p.on("response", (r) => { if (r.url().startsWith(B) && r.status() >= 500) p.errori.push(`${r.status()} ${r.request().method()} ${new URL(r.url()).pathname}`); });
+  p.on("response", async (r) => {
+    const u = new URL(r.url());
+    if (r.url().startsWith(B) && u.pathname.startsWith("/api/") && r.status() >= 400) p.rifiuti.push(`${r.status()} ${r.request().method()} ${u.pathname}: ${(await r.text().catch(() => "")).slice(0, 160)}`);
+  });
   return p;
 }
 
@@ -177,6 +184,7 @@ for (const f of giri) {
   const passo = async (cosa, fn) => {
     fatti++;
     const prima = db.uscite.length;
+    if (p) p.rifiuti.length = 0;
     try {
       await fn();
       if (p?.errori.length) throw new Error(p.errori.splice(0).join(" · "));
@@ -188,7 +196,7 @@ for (const f of giri) {
       await p?.screenshot({ path: foto }).catch(() => {});
       if (p) p.errori.length = 0;
       rotti.push({ nome, cosa, foto });
-      console.log(`  ✗ ${cosa}\n      ${String(e.message).replace(/\x1b\[\d+m/g, "").split("\n").slice(0, 6).join("\n      ")}\n      foto: ${foto}`);
+      console.log(`  ✗ ${cosa}\n      ${String(e.message).replace(/\x1b\[\d+m/g, "").split("\n").slice(0, 6).join("\n      ")}${p?.rifiuti.length ? `\n      le API hanno risposto: ${p.rifiuti.join(" · ")}` : ""}\n      foto: ${foto}`);
     }
   };
   await giro({

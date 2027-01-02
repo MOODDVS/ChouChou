@@ -1,0 +1,105 @@
+---
+/**
+ * UNA NOTA della lavagnetta, nuova o da correggere. Lo aprono
+ * `apriNuovaNota()` e `modificaNota(nota)` (`lib/admin/accueil/nota.ts`).
+ */
+import Modal from "../Modal.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/datepicker.css";
+import "../../../styles/avatar.css";
+import "../../../styles/note.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="nt-overlay" title={t("home.newNote")} titleId="nt-title" width="560px">
+  <textarea id="nt-testo" class="fld nt-testo" maxlength="1000" placeholder={t("home.notesPlaceholder")}></textarea>
+
+  <span class="f-label nt-lab">{t("home.noteTags")}</span>
+  {/* I tre di sempre, piu' quelli gia' usati nelle altre note (li aggiunge
+      lo script) e il campo per scriverne uno nuovo. */}
+  <div class="nt-tags" id="nt-tags">
+    <button type="button" class="nt-tag" data-tag="important">{t("tag.important")}</button>
+    <button type="button" class="nt-tag" data-tag="recurrent">{t("tag.recurrent")}</button>
+    <button type="button" class="nt-tag" data-tag="fournisseur">{t("tag.fournisseur")}</button>
+    {/* ⚠️ «+ etichetta» e' l'ULTIMA pastiglia della riga, e il campo per
+        scriverla si apre solo premendola. Prima il campo stava sempre li'
+        sotto, grande come la riga delle pastiglie: chiedeva di scrivere a
+        tutti, anche a chi le tre etichette gia' pronte bastano — che e'
+        quasi sempre. Il bottone resta in coda anche quando lo script
+        aggiunge quelle gia' usate: e' il «e altro», e l'altro viene dopo. */}
+    <button type="button" class="nt-tag nt-piu" id="nt-tag-piu">{t("home.noteTagAdd")}</button>
+  </div>
+  <div class="nt-new" id="nt-new" hidden>
+    <input id="nt-tag-new" class="fld" type="text" maxlength="120" placeholder={t("home.noteTagNew")} />
+    {/* ⚠️ Il bottone sta DENTRO il campo, non accanto: e' la chiusura di
+        quello che si sta scrivendo li', non un comando a parte. Fuori,
+        una riga di due cose chiedeva di scegliere fra due; dentro, e'
+        evidente che finisce la frase cominciata nel campo. */}
+    <button type="button" class="nt-ok" id="nt-tag-add" aria-label={t("common.add")}>+</button>
+  </div>
+
+  {/* ⚠️ Una DOMANDA con un interruttore, e i volti solo se la risposta e'
+      si'. Qui c'era una casella «Personne» in testa alla griglia: faceva
+      il suo lavoro, ma metteva «nessuno» in mezzo alle persone — una
+      scelta che non e' una persona, disegnata come se lo fosse. E
+      costringeva a guardare tutta la squadra anche quando la nota non e'
+      di nessuno, che e' il caso piu' comune: una lavagnetta serve prima
+      di tutto a dire una cosa a tutti.
+      ⚠️ Spegnere l'interruttore TOGLIE l'assegnazione: e' cosi' che si
+      disfa, e senza bisogno di una casella apposta. */}
+  <div class="nt-ask">
+    <label class="switch"><input type="checkbox" id="nt-chi-on" /><span class="track"></span></label>
+    <span class="nt-ask-t">{t("home.noteAssignQ")}</span>
+  </div>
+  <div id="nt-chi" hidden></div>
+
+  {/* ⚠️ I due pannelli compaiono con la LORO etichetta e non sono sempre
+      li'. «Importante» e «Ricorrente» non sono due caselle in piu' da
+      riempire: sono due scelte che, fatte, portano una domanda ciascuna —
+      per quando, e ogni quanto. Mostrarle sempre vorrebbe dire chiedere a
+      tutti due cose che riguardano una nota su dieci. */}
+  <div class="nt-extra" id="nt-quando" hidden>
+    <span class="f-label">{t("home.noteWhen")}</span>
+    {/* ⚠️ Il CALENDARIO DEL MARCHIO, non il `datetime-local` del browser:
+        quello cambia faccia su ogni sistema, non sa niente dei giorni di
+        chiusura e scrive la data nel formato del computer. Il valore vero
+        sta in `data-iso`, il testo e' solo per l'occhio (vedi
+        lib/admin/datepicker.ts). La data e l'ora sono due campi perche'
+        sono due scelte: il giorno si sceglie da un calendario, l'ora si
+        scrive. */}
+    <div class="nt-rip">
+      <input id="nt-due" class="fld" type="text" readonly placeholder="--/--/----" />
+      <input id="nt-due-ora" class="fld" type="time" value="12:00" />
+    </div>
+  </div>
+
+  <div class="nt-extra" id="nt-ripeti" hidden>
+    <span class="f-label">{t("home.noteEvery")}</span>
+    <div class="nt-rip">
+      <select id="nt-ogni" class="fld">
+        <option value="giorno">{t("home.everyDay")}</option>
+        <option value="settimana">{t("home.everyWeek")}</option>
+        <option value="mese">{t("home.everyMonth")}</option>
+        <option value="anno">{t("home.everyYear")}</option>
+      </select>
+      {/* ⚠️ I nomi dei giorni e dei mesi NON sono stringhe da tradurre: li
+          riempie lo script con `Intl`, nella lingua dell'admin. Scritti a
+          mano sarebbero diciannove chiavi per cinque lingue, cioe'
+          novantacinque parole che il browser conosce gia'. */}
+      <select id="nt-dow" class="fld" hidden></select>
+      <select id="nt-dom" class="fld" hidden></select>
+      <select id="nt-mese" class="fld" hidden></select>
+      <input id="nt-ora" class="fld" type="time" value="09:00" />
+    </div>
+  </div>
+
+  <Fragment slot="foot">
+    <span class="nt-msg" id="nt-msg"></span>
+    <button type="button" class="md-btn" data-md-close>{t("common.cancel")}</button>
+    <button type="button" class="md-btn md-btn-primary" id="nt-save">{t("common.add")}</button>
+  </Fragment>
+</Modal>
