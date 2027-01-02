@@ -116,6 +116,35 @@ const VETRO_CSS =
   "html.glass .ah-header{-webkit-backdrop-filter:blur(20px) saturate(150%);backdrop-filter:blur(20px) saturate(150%)}" +
   "html.glass .admin-nav{-webkit-backdrop-filter:blur(26px) saturate(150%);backdrop-filter:blur(26px) saturate(150%)}" +
   ".ah-footer{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}";
+// IL PANNELLO DI DESTRA DELLA SALA (2/1/2027, Enzo): UN fondo solo per tutto
+// quello che ci si apre (prenotazioni, ordini, QR, asporto, tavolo, carta), a
+// meta' fra la card e la pagina, di vetro: quello che sta sotto si vede molto
+// sfocato. Le pagine dentro sono cornici: diventano trasparenti (`in-vetro`,
+// messa dallo script qui sotto PRIMA di disegnare) e il fondo lo da' il
+// pannello. Dove una sfumatura copriva la lista che scorre c'e' la stessa
+// sfocatura, che svanisce: un colore pieno farebbe una fascia nel vetro.
+// Sta qui per lo stesso motivo del vetro: la costruzione butta `backdrop-filter`.
+const SFUMA = (sel: string, maschera: string) =>
+  `${sel}{background:color-mix(in srgb,color-mix(in srgb,var(--c-card) 30%,var(--c-bg)) 72%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);-webkit-mask-image:${maschera};mask-image:${maschera}}`;
+const IN_SU = "linear-gradient(transparent,#000 45%)";
+const IN_GIU = "linear-gradient(#000 70%,transparent)";
+const PANNELLO_CSS =
+  // Schermo largo: la colonna sta accanto alla sala, sotto non c'e' niente.
+  "#sa-destra{background:color-mix(in srgb,var(--c-card) 30%,var(--c-bg));" +
+  "-webkit-backdrop-filter:blur(44px) saturate(180%);backdrop-filter:blur(44px) saturate(180%);" +
+  "border-color:color-mix(in srgb,var(--c-text) 18%,transparent)}" +
+  // Il cassetto sta sopra il velo nero: il vetro e' piu' chiaro di quanto
+  // serve, cosi' a vista il colore e' lo stesso dello schermo largo.
+  "@media (max-width:1366px){#sa-destra{background:color-mix(in srgb,color-mix(in srgb,var(--c-card) 55%,var(--c-bg)) 70%,transparent)}}" +
+  "#sa-destra .sa-schede::before{content:\"\";position:absolute;inset:0;z-index:-1}" +
+  SFUMA("#sa-destra .sa-schede::before", IN_SU) +
+  // `.in-vetro` due volte: deve vincere su `html.rh-colonna body` di Prenotazioni.
+  "html.in-vetro.in-vetro,html.in-vetro.in-vetro body,html.in-vetro.in-vetro #app{background:transparent!important}" +
+  "html.in-vetro .or,html.in-vetro .ta{padding-top:0.9rem}" +
+  "html.in-vetro :is(.tb-testa,.od-testa,.tb-azioni,.od-barra){background:none}" +
+  "html.in-vetro :is(.tb-testa,.od-testa,.tb-azioni,.od-barra)::before{content:\"\";position:absolute;inset:0;z-index:-1;pointer-events:none}" +
+  SFUMA("html.in-vetro :is(.tb-testa,.od-testa)::before", IN_GIU) +
+  SFUMA("html.in-vetro :is(.tb-azioni,.od-barra)::before,html.in-vetro :is(.or-sfuma,.pal-sfuma)", IN_SU);
 const HIDDEN_CSS = "[hidden]{display:none!important}";
 // ⚠️ L'ISOLA IN BASSO, IN DUE PEZZI E UNA SOMMA. Sta qui accanto a
 // `--h-header` perche' e' la stessa specie di misura: l'altezza che il telaio
@@ -168,7 +197,7 @@ const SPENTE_CSS = boot.hiddenPages
   .filter((k) => /^[a-z]+$/.test(k))
   .map((k) => `[data-admin-page="${k}"]{display:none!important}`)
   .join("");
-const css = cssTema(boot.theme) + PLACEHOLDER_CSS + STATO_CSS + HIDDEN_CSS + LAYOUT_CSS + VETRO_CSS + SPENTE_CSS;
+const css = cssTema(boot.theme) + PLACEHOLDER_CSS + STATO_CSS + HIDDEN_CSS + LAYOUT_CSS + VETRO_CSS + PANNELLO_CSS + SPENTE_CSS;
 
 const hex = (v: string | undefined): string =>
   typeof v === "string" && /^#[0-9a-fA-F]{6}$/.test(v) ? v : "";
@@ -198,6 +227,10 @@ const i18nUrl = urlDizionario((Astro.props as { lang?: AdminLang }).lang ?? (awa
 
 {/* is:inline = Astro NON tocca il tag: resta esattamente qui, in fondo
     al <head>, dopo i :root della pagina => vince nella cascata. */}
+<script is:inline nonce={nonce}>
+  // Dentro il pannello della Sala la pagina e' trasparente (vedi PANNELLO_CSS).
+  try { if (window.frameElement && window.frameElement.closest("#sa-destra")) document.documentElement.classList.add("in-vetro"); } catch (e) { /* altra origine: mai */ }
+</script>
 <script is:inline src={i18nUrl} nonce={nonce}></script>
 {/* I campi del pannello senza la tendina di indirizzi del browser. */}
 <NoAutofill />

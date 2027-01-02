@@ -4,26 +4,40 @@
  * del palmare: titolo, linea di distacco, la riga come nella lista delle
  * prenotazioni e i tavoli nella pillola corallo. Sul tavolo libero sta sopra
  * la lista di oggi, su quello occupato in fondo.
+ * Con `resa` (tavolo libero) la riga SI TOCCA, per farla sedere: e' la stessa
+ * della lista, che percio' non la ripete (2/1/2027, Enzo).
  */
 import { adminT, type AdminLang } from "../../i18n/admin";
 import { ICONA_PERSONE } from "../../lib/iconeSala";
 import type { PrenotazioneDelGiorno } from "../../lib/admin/schedaTavoloRegole";
+import type { ResaDaSedere } from "../../lib/salaInstallaRegole";
+import RigaResaTavolo from "./RigaResaTavolo.astro";
 
-interface Props { prossima: PrenotazioneDelGiorno; tavoli: string; lang: AdminLang }
-const { prossima, tavoli, lang } = Astro.props;
+interface Props { prossima: PrenotazioneDelGiorno; tavoli: string; lang: AdminLang; resa?: ResaDaSedere; tavolo?: string }
+const { prossima, tavoli, lang, resa, tavolo = "" } = Astro.props;
 const t = adminT(lang);
 ---
 
-<section class="tb-card">
+<section class="tb-card pt-card" id="tb-prossima">
   <p class="tb-titolo pt-linea">{t("sal.sr.next")}</p>
-  <div class="tb-riga pt-riga">
-    <span class="tb-resa-ora">{prossima.heure}</span>
-    <span class="tb-resa-chi"><span class="tb-prop-nomi">{prossima.nome || "—"}{prossima.persone > 0 && <span class="tb-pers"><span set:html={ICONA_PERSONE} />{prossima.persone}</span>}</span></span>
-    <span class="tb-pill is-corallo">{tavoli}</span>
-  </div>
+  {resa ? <RigaResaTavolo resa={resa} tavolo={tavolo} lang={lang} /> : (
+    <div class="tb-riga pt-riga">
+      <span class="tb-resa-ora">{prossima.heure}</span>
+      <span class="tb-resa-chi"><span class="tb-lista-nome"><span class="tb-lista-testo">{prossima.nome || "—"}</span></span></span>
+      {prossima.persone > 0 && <span class="tb-pers"><span set:html={ICONA_PERSONE} />{prossima.persone}</span>}
+      <span class="tb-pill is-corallo">{tavoli}</span>
+    </div>
+  )}
 </section>
 
 <style>
-  .pt-linea { padding-bottom: 0.7rem; border-bottom: 1px solid var(--c-line); }
-  .pt-riga { align-items: center; gap: 0.8rem; }
+  /* Piu' chiara delle altre: lo stesso tono della riga scelta nella lista dei
+     clienti (Enzo, 2/1/2027). */
+  .pt-card { background: color-mix(in srgb, var(--c-text) 8%, var(--c-card)); }
+  .pt-card .pt-linea { border-bottom-color: color-mix(in srgb, var(--c-text) 16%, transparent); }
+  .pt-linea { padding-bottom: 0.4rem; border-bottom: 1px solid var(--c-line); }
+  .pt-riga { align-items: center; gap: 0.6rem; }
+  .pt-riga .tb-resa-ora { width: 3rem; font-size: 0.9rem; }
+  .pt-riga .tb-lista-nome { font-weight: 800; }
+  .pt-riga .tb-pers { flex: none; margin-left: 0; color: var(--c-text); }
 </style>

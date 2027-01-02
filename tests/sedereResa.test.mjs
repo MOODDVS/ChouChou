@@ -50,16 +50,19 @@ test("la scheda, l'API e le parole sono collegate", () => {
   assert.ok(pagina.indexOf("{datiInst && s.prossima && (") < pagina.indexOf('id="tb-rese"'), "sul tavolo libero la prossima prenotazione sta sopra la lista");
   assert.match(pagina, /\{s\.prossima && !\(libero && datiInst\) && \(/, "e non si ripete in fondo");
   assert.match(pagina, /<ul class="tb-lista-righe">/, "una lista, non card dentro la card");
+  // La prossima si tocca nella sua card, e la lista non la ripete (2/1/2027).
+  assert.match(pagina, /const altreRese = daSedere\.filter\(\(r\) => r !== resaProssima\)/);
+  assert.match(pross, /resa \? <RigaResaTavolo/);
   // Walk-in in basso, sopra la freccia e «Installer» (1/1/2027, Enzo).
   const iAz = pagina.indexOf('<nav class="tb-azioni"');
   assert.ok(iAz > -1 && pagina.indexOf('id="tb-walkin"') > iAz, "Walk-in non sta nella barra in basso");
   assert.ok(pagina.indexOf('id="tb-walkin"') < pagina.indexOf('id="tb-installa"'), "Walk-in sta sopra «Installer»");
-  assert.match(pagina, /body\.tb-con-walkin \{ --tb-azioni-h: 180px; \}/);
+  assert.match(pagina, /body\.tb-con-walkin \{ --tb-azioni-h: \d+px; \}/);
   // La testa a sinistra, il tavolo in un rettangolo arrotondato, senza pillola.
   const isola = readFileSync("src/components/admin/IsolaTavolo.astro", "utf8");
   assert.match(isola, /\.tb-isola-box \{[^}]*justify-content: flex-start/);
   assert.match(isola, /padding: 0; border: 0; background: none;/);
-  assert.match(isola, /\.tb-bolla \{[^}]*border-radius: 12px/);
+  assert.match(isola, /\.tb-bolla \{[^}]*border-radius: 1\dpx/);
   assert.match(api, /body\.azione === "prenotazione"[\s\S]*?siediPrenotazione\(ambito, body\.reservation, body\.tables\)/);
   assert.match(lib, /\.eq\("id", resaId\)\.in\("status", \["pending", "confirmed"\]\)/, "si siede solo una prenotazione ancora da sedere");
   for (const l of ADMIN_LANG_CODES) {

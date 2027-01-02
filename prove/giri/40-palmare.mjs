@@ -42,4 +42,20 @@ export default async function ({ B, db, apri, passo }) {
     assert.equal(o.payment_method, "cash");
     assert.equal(await seduta(), undefined, "pagato tutto, ma il tavolo resta occupato");
   });
+  await passo("la prossima del tavolo sta una volta sola, e si siede con un tocco", async () => {
+    const S4 = (await db.sql("select id from restaurant_tables where name = 'S4'"))[0].id;
+    const oggi = (await db.sql(`select (now() at time zone '${process.env.PROVA_FUSO}')::date::text d`))[0].d;
+    await db.esegui(`insert into reservations (date, heure, service_key, people, first_name, last_name, phone, email, status, tables) values
+      ('${oggi}', '23:55', 'soir', 5, 'Nora', 'Prossima', '1', 'n@prova.test', 'confirmed', '["${S4}"]'),
+      ('${oggi}', '23:55', 'soir', 2, 'Otto', 'Altro', '2', 'o@prova.test', 'confirmed', null)`);
+    await p.goto(`${B}/admin/salle/table?id=${S4}`);
+    await p.locator("#tb-prossima", { hasText: "Nora Prossima" }).waitFor();
+    assert.equal(await p.locator("#tb-rese", { hasText: "Nora" }).count(), 0, "ripetuta nella lista");
+    assert.equal(await p.locator("#tb-rese .tb-lista-riga", { hasText: "Otto" }).count(), 1);
+    await p.click("#tb-prossima [data-resa]");
+    await p.click("#tb-installa-resa");
+    await p.waitForTimeout(1200);
+    assert.equal((await db.sql("select status from reservations where first_name = 'Nora'"))[0].status, "seated");
+    await db.esegui("delete from reservations where first_name in ('Nora', 'Otto')");
+  });
 }

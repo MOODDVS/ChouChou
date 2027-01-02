@@ -1,0 +1,31 @@
+---
+/**
+ * UNA PRENOTAZIONE DI OGGI da far sedere, nella scheda di un tavolo: ora (col
+ * ritardo sotto), nome, persone, tavoli. Un tocco la apre (lo script di
+ * `salle/table.astro` ascolta `[data-resa]`). La usano la lista di oggi e la
+ * prossima prenotazione del tavolo.
+ */
+import { adminT, type AdminLang } from "../../i18n/admin";
+import { ICONA_PERSONE } from "../../lib/iconeSala";
+import type { ResaDaSedere } from "../../lib/salaInstallaRegole";
+
+interface Props { resa: ResaDaSedere; tavolo: string; lang: AdminLang }
+const { resa: r, tavolo, lang } = Astro.props;
+const t = adminT(lang);
+const sotto = [r.stato === "pending" ? t("sala.toConfirm") : "", r.nota || r.etichette.join(" · ")].filter(Boolean).join(" · ");
+---
+
+<button type="button" class="tb-lista-riga" data-resa={r.id}>
+  <span class="tb-resa-sx">
+    <span class="tb-resa-ora">{r.ora}</span>
+    {r.ritardo > 0 && <span class="tb-prop-tag is-stretto">{t("sal.sr.late").replace("{n}", String(r.ritardo))}</span>}
+  </span>
+  <span class="tb-resa-chi">
+    <span class="tb-lista-nome"><span class="tb-lista-testo">{r.nome || "—"}</span></span>
+    {sotto && <span class="tb-prop-posti">{sotto}</span>}
+  </span>
+  <span class="tb-pers"><span set:html={ICONA_PERSONE} />{r.persone}</span>
+  {r.nomiTavoli
+    ? <span class:list={["tb-pill", r.tavoli.includes(tavolo) && "is-corallo"]}>{r.nomiTavoli}</span>
+    : <span class="tb-pill is-senza">{t("sala.noTable")}</span>}
+</button>

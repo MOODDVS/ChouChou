@@ -11,7 +11,7 @@
  *  - chi e' seduto: icona walk-in (o il nome della prenotazione), icona delle
  *    persone col numero, «depuis 11:54» — le icone del MOTORE
  *    (`lib/iconeSala.ts`), mai inventate;
- *    libero: la sala e i posti;
+ *    libero: la sala e i posti, in linea: «Interno (2 places)»;
  *  - il TIMER coi soli minuti, il colore dice lo stato.
  *
  * Lo `<slot />` sta accanto all'isola, nello stesso riquadro: e' li' che la
@@ -57,7 +57,7 @@ const Isola = cliccabile ? "button" : "div";
   <Isola class="tb-isola" id="tb-isola"
     {...(cliccabile ? { type: "button", "aria-expanded": "false", "aria-controls": "tb-pannello", "aria-haspopup": "true", title: t("sal.tb.edit") } : {})}>
     {s && <span class="tb-bolla" id="tb-titolo" data-base={nomiTavoli} title={titolo}>{nomiTavoli}</span>}
-    <span class="tb-chi">
+    <span class:list={["tb-chi", s && !stato && "is-riga"]}>
       {!s ? (
         <span class="tb-tit"><span class="tb-tit-testo">{t("sal.title")}</span></span>
       ) : stato ? (
@@ -98,29 +98,35 @@ const Isola = cliccabile ? "button" : "div";
   .tb-isola-box { position: relative; display: flex; justify-content: flex-start; max-width: 100%; width: 100%; }
   .tb-isola {
     display: flex; align-items: center; gap: 0.75rem;
-    min-height: 46px; width: 100%; max-width: 480px; min-width: 0;
+    min-height: 32px; width: 100%; max-width: 480px; min-width: 0;
     padding: 0; border: 0; background: none; color: var(--c-text);
   }
   /* Un tavolo occupato nella scheda: l'isola e' un BOTTONE che apre il modale. */
   button.tb-isola { font: inherit; cursor: pointer; }
   .tb-chi { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 1px; text-align: left; }
+  /* Tavolo libero: sala e posti sulla stessa riga (Enzo, 2/1/2027). Le
+     parentesi le mette il CSS: lo script riscrive solo il testo dei posti. */
+  .tb-chi.is-riga { flex-direction: row; align-items: baseline; gap: 0.4rem; }
+  .tb-chi.is-riga .tb-sub { font-size: 0.85rem; }
+  .tb-chi.is-riga .tb-sub::before { content: "("; }
+  .tb-chi.is-riga .tb-sub::after { content: ")"; }
   /* Il timer: lo stato col suo colore, e da quanto. */
   .tb-timer {
     flex-shrink: 0; display: inline-flex; flex-direction: column; align-items: center; justify-content: center;
-    min-width: 64px; height: 46px; padding: 0 0.7rem; border-radius: 12px; line-height: 1.05;
+    min-width: 54px; height: 32px; padding: 0 0.6rem; border-radius: 10px; line-height: 1.05;
   }
-  .tb-timer b { font-size: 1rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .tb-timer b { font-size: 0.85rem; font-weight: 800; font-variant-numeric: tabular-nums; }
   .tb-timer.is-aperto { background: #4cc38a; color: #0b1f14; }
   .tb-timer.is-attesa { background: #ff9f43; color: #241200; }
   /* La bolla del tavolo: a sinistra, un rettangolo arrotondato alto quanto
      il timer a destra. Piu' tavoli: si allunga. */
   .tb-bolla {
     flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center;
-    min-width: 46px; height: 46px; padding: 0 0.8rem; border-radius: 12px;
-    background: var(--c-text); color: var(--c-bg); font-weight: 800; font-size: 1.05rem; white-space: nowrap;
+    min-width: 36px; height: 32px; padding: 0 0.6rem; border-radius: 10px;
+    background: var(--c-text); color: var(--c-bg); font-weight: 800; font-size: 0.88rem; white-space: nowrap;
     max-width: 45vw; overflow: hidden; text-overflow: ellipsis;
   }
-  .tb-tit { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-family: var(--font-body); font-weight: 700; font-size: 1.05rem; line-height: 1.2; color: var(--c-text); }
+  .tb-tit { display: flex; align-items: center; gap: 0.5rem; min-width: 0; font-family: var(--font-body); font-weight: 700; font-size: 0.95rem; line-height: 1.2; color: var(--c-text); }
   .tb-tit-testo { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* Le icone ALTE QUANTO IL NUMERO, e le due della stessa misura (Enzo,
      23/10/2026). In em, cosi' seguono il testo. */
@@ -129,7 +135,7 @@ const Isola = cliccabile ? "button" : "div";
   /* Un po' piu' d'aria fra il walk-in e le persone. */
   .tb-ico-walk { margin-right: 0.3rem; }
   .tb-pers { display: inline-flex; align-items: center; gap: 0.15rem; flex-shrink: 0; font-variant-numeric: tabular-nums; }
-  .tb-sub { min-width: 0; font-size: 0.8rem; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tb-sub { min-width: 0; font-size: 0.75rem; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>
 
 <script>
