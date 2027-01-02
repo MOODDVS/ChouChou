@@ -39,23 +39,22 @@ export default async function ({ B, db, apri, passo }) {
     await p.locator("#tv-overlay").waitFor();
     assert.deepEqual((await tessere()).sort(), ["S2", "S3", "T2"]);
     assert.deepEqual(await tessere(".tv-q.is-on"), ["S2"]);
+    await p.click("#tv-altri"); // gli altri, a richiesta
+    assert.ok((await tessere()).length > 3);
     await p.locator("#tv-lista .tv-q", { hasText: "S3" }).click();
     await p.locator("#tv-overlay").waitFor({ state: "hidden" });
     assert.deepEqual(await riga(), ["S3"]);
     await salva();
     assert.equal(await tavoli("Quattro"), "S3");
   });
-  await passo("nessun perfetto: lo dice, poi quelli a un posto; quello preso e' spento", async () => {
+  await passo("nessun perfetto: lo dice, e mostra subito quelli a un posto; quello preso e' spento", async () => {
     await nuova("Tre", 3);
     await ora();
     await p.click("#nm-cambia");
     await p.locator("#tv-lista .tv-zero").waitFor();
-    assert.equal((await tessere()).length, 0);
-    await p.click("#tv-altri");
     assert.deepEqual((await tessere()).sort(), ["S1", "S2", "S3", "T1", "T2"]);
     assert.ok(await p.locator("#tv-lista .tv-q", { hasText: "S3" }).isDisabled(), "S3 e' di Quattro");
     await p.locator('#tv-zone [data-z="Terrazza"]').click();
-    await p.click("#tv-altri");
     await p.locator("#tv-lista .tv-q", { hasText: "T1" }).click();
     await p.locator("#nm-tavolo .tv-d.is-meno").waitFor(); // «−1»: serve una sedia
     await salva();
@@ -65,7 +64,7 @@ export default async function ({ B, db, apri, passo }) {
     await nuova("Otto", 8);
     await ora("15:00");
     await p.click("#nm-cambia");
-    await p.click("#tv-altri");
+    // Ne' perfetti ne' a un posto: si aprono da soli quelli a due.
     await p.locator("#tv-lista .tv-q", { hasText: "S1 + S2" }).click();
     await salva();
     assert.equal(await tavoli("Otto"), "S1+S2");

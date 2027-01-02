@@ -82,19 +82,26 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       html.rh-colonna body > .fab, html.rh-colonna body > .fab-serv, html.rh-colonna .admin-nav { display: none !important; }
       /* In fondo l'aria per i tab della Sala che galleggiano sopra la lista. */
       html.rh-colonna main { padding: 0.9rem 1rem 6rem; }
-      html.rh-colonna .res { border-radius: 18px; overflow: hidden; }
+      html.rh-colonna .res { border-radius: 14px; overflow: hidden; }
       html.rh-colonna .r-state-col { flex-wrap: nowrap; gap: 0.4rem; }
-      /* Tutto un po' piu' piccolo TRANNE il nome (Enzo, 31/12/2026): nella
-         colonna stretta il nome e' cio' che si cerca. */
-      html.rh-colonna .res { padding: 0.75rem 0.95rem; }
-      html.rh-colonna .r-heure { font-size: 1.25rem; }
-      html.rh-colonna .r-time-src svg { width: 14px; height: 14px; }
-      html.rh-colonna .r-tag { font-size: 0.56rem; padding: 0.05rem 0.45rem; }
-      html.rh-colonna .r-pers b, html.rh-colonna .r-tav-nom { font-size: 1.15rem; }
-      html.rh-colonna .r-pers span, html.rh-colonna .r-tav-sez { font-size: 0.56rem; }
-      html.rh-colonna .r-badge, html.rh-colonna .b-fini { width: 100px; height: 30px; font-size: 0.6rem; }
-      html.rh-colonna .i-btn.r-cbtn, html.rh-colonna .b-edit, html.rh-colonna .b-annule { width: 30px; height: 30px; }
-      html.rh-colonna .r-cbtn svg, html.rh-colonna .b-edit .k-ico, html.rh-colonna .b-annule .k-ico { width: 13px; height: 13px; }
+      /* Card BASSE (Enzo, 2/1/2027): se ne devono vedere tante. Persone e tavolo
+         stanno su una riga sola, con la loro parola accanto e non sotto. */
+      html.rh-colonna .res { padding: 0.42rem 0.8rem; gap: 0.1rem 0.8rem; margin-bottom: 0.4rem; }
+      html.rh-colonna .r-closed { gap: 0; }
+      html.rh-colonna .r-closed-head { margin: 1rem 0 0.4rem; font-size: 0.64rem; }
+      html.rh-colonna .r-time { align-self: center; }
+      html.rh-colonna .r-heure { font-size: 1.05rem; }
+      html.rh-colonna .r-time-src svg { width: 13px; height: 13px; }
+      html.rh-colonna .r-main { margin-top: 0; }
+      html.rh-colonna .r-name { font-size: 0.95rem; line-height: 1.3; }
+      html.rh-colonna .r-tag { font-size: 0.54rem; padding: 0 0.4rem; }
+      html.rh-colonna .r-pers, html.rh-colonna .r-zone { display: flex; align-items: baseline; gap: 0.3rem; align-self: center; min-width: 0; }
+      html.rh-colonna .r-pers b, html.rh-colonna .r-tav-nom { font-size: 0.98rem; }
+      html.rh-colonna .r-pers span, html.rh-colonna .r-tav-sez { font-size: 0.56rem; margin-top: 0; white-space: nowrap; }
+      html.rh-colonna .r-del { align-self: center; gap: 0.35rem; }
+      html.rh-colonna .r-badge, html.rh-colonna .b-fini { width: 90px; height: 28px; font-size: 0.58rem; }
+      html.rh-colonna .i-btn.r-cbtn, html.rh-colonna .b-edit, html.rh-colonna .b-annule { width: 28px; height: 28px; }
+      html.rh-colonna .r-cbtn svg, html.rh-colonna .b-edit .k-ico, html.rh-colonna .b-annule .k-ico { width: 12px; height: 12px; }
       /* `.i-btn.r-cbtn`: `.i-btn` (trasparente) sta piu' in basso e vincerebbe. */
       .i-btn.r-cbtn { width: 34px; padding: 0; background: color-mix(in srgb, var(--c-card) 80%, #000); }
       .r-cbtn svg { width: 15px; height: 15px; flex: none; fill: none; stroke: var(--c-accent); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

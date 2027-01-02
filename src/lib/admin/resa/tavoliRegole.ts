@@ -80,6 +80,16 @@ export function statoTavoli(ids: string[], impegni: Map<string, Impegno[]>, arri
 }
 
 /**
+ * Quanti gradini mostrare all'apertura: fino al primo che ha un tavolo che si
+ * puo' dare (Enzo, 2/1/2027). Con dei perfetti liberi, solo quelli; senza, o
+ * tutti occupati, si vedono subito quelli a un posto, e cosi' via.
+ */
+export function gradiniAperti(passi: Gradino[], sipuo: (o: Opzione) => boolean): number {
+  const i = passi.findIndex((g) => g.opzioni.some(sipuo));
+  return i < 0 ? passi.length : i + 1;
+}
+
+/**
  * Il tavolo scelto a mano vale ancora, dopo aver cambiato ora, persone o
  * sezione? Se no, si torna alla proposta automatica.
  * `persone` allora: con lo stesso numero la scelta non si discute (in 3 a un

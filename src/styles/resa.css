@@ -146,7 +146,8 @@
   font-family: var(--font-body);
 }
 .nm-ta-item:last-child { border-bottom: none; }
-.nm-ta-item:hover, .nm-ta-item.is-active { background: color-mix(in srgb, var(--c-accent) 14%, transparent); }
+/* La riga scelta: lo stesso tono, piu' chiaro. Col corallo diventava grigia. */
+.nm-ta-item:hover, .nm-ta-item.is-active { background: color-mix(in srgb, var(--c-text) 8%, var(--c-card)); }
 .nm-ta-name { font-size: 0.92rem; font-weight: 700; display: flex; align-items: center; gap: 0.4rem; }
 .nm-ta-sub { font-size: 0.76rem; color: var(--c-muted); margin-top: 1px; }
 .nm-ta-block { font-size: 0.6rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--c-ko-chiaro); border: 1px solid rgba(237,28,36,0.4); border-radius: 999px; padding: 0.05rem 0.4rem; }

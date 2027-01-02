@@ -3,8 +3,9 @@
  *
  *     const r = await scegliTavolo({ … });   // null = ci ha ripensato
  *
- * Si apre sopra il modale della prenotazione. Prima i tavoli perfetti; un
- * bottone mostra quelli a 1 posto, poi a 2 (`tavoliRegole.ts`). Un tocco su
+ * Si apre sopra il modale della prenotazione. Prima i tavoli perfetti (se non
+ * ce ne sono di liberi, subito quelli a 1 posto); un bottone mostra gli altri
+ * (`tavoliRegole.ts`). Un tocco su
  * un tavolo lo assegna e chiude. Il guscio e'
  * `components/admin/modali/ModaleTavoli.astro`.
  */
@@ -12,7 +13,7 @@ import { esc } from "../../esc";
 import { ICONA_OROLOGIO, ICONA_PERSONE, ICONA_TAVOLO } from "../../iconeSala";
 import { collegaChiusura, mostraModale } from "../modale";
 import { hhmm, resa, tr } from "./dati";
-import { gradini, opzioniTavoli, statoTavoli, stessiTavoli, type Gradino, type Impegno, type Opzione, type Tavolo } from "./tavoliRegole";
+import { gradini, gradiniAperti, opzioniTavoli, statoTavoli, stessiTavoli, type Gradino, type Impegno, type Opzione, type Tavolo } from "./tavoliRegole";
 
 export interface DomandaTavolo {
   persone: number;
@@ -55,8 +56,8 @@ function avvia(): (d: DomandaTavolo) => Promise<RispostaTavolo | null> {
   let caso: DomandaTavolo | null = null;
   let rispondi: ((r: RispostaTavolo | null) => void) | null = null;
   let zona = "";
-  /** Quanti gradini sono aperti: si comincia dai soli perfetti. */
-  let aperti = 1;
+  /** Quanti gradini sono aperti. 0 = da decidere (`gradiniAperti`). */
+  let aperti = 0;
 
   const fine = (r: RispostaTavolo | null) => {
     overlay.hidden = true;
@@ -100,9 +101,10 @@ function avvia(): (d: DomandaTavolo) => Promise<RispostaTavolo | null> {
     filtri.innerHTML = ["", ...zone].map((z) =>
       `<button type="button" class="rh-filter${z === zona ? " is-on" : ""}" data-z="${esc(z)}">${esc(z || tr("sala.all"))}</button>`).join("");
     const passi = gradini(opzioniTavoli(tavoli.filter((t) => !zona || t.zone === zona), resa.piano.legami), d.persone);
+    aperti ||= gradiniAperti(passi, (o) => statoTavoli(o.ids, d.impegni, d.arrivo, d.durata).tipo !== "occupato");
     const prossimo = passi[aperti];
     const altri = !prossimo ? "" : `<button type="button" class="tv-altri" id="tv-altri">${
-      esc(tr(aperti === 1 && passi[0].opzioni.length ? "res.tab.other" : prossimo.distanza === 1 ? "res.tab.see1" : "res.tab.see2"))}${ICO_GIU}</button>`;
+      esc(tr(aperti === 1 ? "res.tab.other" : "res.tab.see2"))}${ICO_GIU}</button>`;
     lista.innerHTML = passi.slice(0, aperti).map((g) => gruppo(g, d)).join("") + altri;
   }
 
@@ -111,7 +113,7 @@ function avvia(): (d: DomandaTavolo) => Promise<RispostaTavolo | null> {
     const b = (e.target as HTMLElement).closest<HTMLElement>(".rh-filter");
     if (!b) return;
     zona = b.dataset.z ?? "";
-    aperti = 1;
+    aperti = 0;
     disegna();
   });
   lista.addEventListener("click", (e) => {
@@ -132,7 +134,7 @@ function avvia(): (d: DomandaTavolo) => Promise<RispostaTavolo | null> {
     rispondi?.(null);
     caso = d;
     zona = d.zona;
-    aperti = 1;
+    aperti = 0;
     info.innerHTML = `<span>${ICONA_PERSONE}<b>${d.persone} ${esc(tr("res.pers"))}</b></span>` +
       `<span>${ICONA_OROLOGIO}<b>${hhmm(d.arrivo)}–${hhmm((d.arrivo + d.durata) % 1440)}</b></span>`;
     disegna();

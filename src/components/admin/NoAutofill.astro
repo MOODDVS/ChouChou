@@ -7,11 +7,15 @@
  * gia' (prenotazioni, ordini).
  *
  * ⚠️ `autocomplete="off"` NON BASTA: Chrome, Brave ed Edge lo ignorano nei
- * campi che sembrano un nome, un'email o un telefono. Una parola che non
- * conoscono («rh-no») invece spegne gli indirizzi (provato in Chromium).
- * ⚠️ Quella parola pero' riaccende la memoria di cio' che si e' gia' scritto
- * nello stesso campo, che `off` spegneva. Il browser la tiene per NOME del
- * campo: con un nome nuovo a ogni tocco non trova mai niente.
+ * campi che sembrano un nome, un'email o un telefono. Una parola inventata li
+ * ferma al tocco, ma dalla QUARTA lettera gli indirizzi tornano («Vinc…»,
+ * visto da Enzo in Brave). Regge solo `one-time-code`: un campo di quel tipo
+ * non riceve ne' indirizzi ne' carte (provate undici parole in Chromium 159).
+ * Safari e Firefox rispettano `off`, e li' `one-time-code` proporrebbe i
+ * codici arrivati per SMS: per loro resta `off`.
+ * ⚠️ Resta la memoria di cio' che si e' gia' scritto nello stesso campo. Il
+ * browser la tiene per NOME del campo: con un nome nuovo a ogni tocco non
+ * trova mai niente.
  * I `data-*` sono per 1Password, LastPass, Bitwarden e Dashlane.
  *
  * ⚠️ Mai sulle password e sul login: li' il gestore di password serve. Un
@@ -24,10 +28,12 @@ const nonce = Astro.locals.cspNonce;
   (function () {
     var SEL = "input:not([type]),input[type=text],input[type=email],input[type=tel],input[type=search],input[type=url],input[type=number],textarea";
     var TIENI = /password|username|one-time-code/;
+    var PAROLA = /Chrome\//.test(navigator.userAgent) ? "one-time-code" : "off";
     var n = 0;
     var spegni = function (el) {
-      if (el.hasAttribute("data-suggerisci") || TIENI.test(el.getAttribute("autocomplete") || "")) return;
-      el.setAttribute("autocomplete", "rh-no");
+      if (el.hasAttribute("data-niente-auto") || el.hasAttribute("data-suggerisci") || TIENI.test(el.getAttribute("autocomplete") || "")) return;
+      el.setAttribute("data-niente-auto", "");
+      el.setAttribute("autocomplete", PAROLA);
       el.setAttribute("data-1p-ignore", "");
       el.setAttribute("data-bwignore", "");
       el.setAttribute("data-lpignore", "true");
@@ -45,7 +51,7 @@ const nonce = Astro.locals.cspNonce;
     }).observe(document.documentElement, { childList: true, subtree: true });
     document.addEventListener("focusin", function (e) {
       var el = e.target;
-      if (el.getAttribute && el.getAttribute("autocomplete") === "rh-no") el.setAttribute("name", "rh-" + Date.now().toString(36) + "-" + n++);
+      if (el.hasAttribute && el.hasAttribute("data-niente-auto")) el.setAttribute("name", "rh-" + Date.now().toString(36) + "-" + n++);
     }, true);
   })();
 </script>

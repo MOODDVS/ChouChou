@@ -147,7 +147,7 @@ try {
       @media (max-width: 1366px) {
         .sa-griglia { grid-template-columns: minmax(0, 1fr); }
         .sa-destra {
-          position: fixed; z-index: 150; right: 0.75rem; top: calc(var(--h-header, 81px) + 0.75rem); bottom: 4.6rem;
+          position: fixed; z-index: 150; right: 0.75rem; top: calc(var(--h-header, 81px) + 0.75rem); bottom: 0.75rem; /* fino in fondo, sopra il «+» (Enzo, 2/1/2027) */
           width: min(var(--sa-dx, 440px), calc(100vw - 1.5rem));
           box-shadow: -12px 0 40px rgba(0, 0, 0, 0.35);
           transform: translateX(calc(100% + 1.5rem)); transition: transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -172,6 +172,9 @@ try {
         .sa-maniglia svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
         .sa-maniglia b { min-width: 1.6rem; padding: 0.15rem 0.45rem; border-radius: 999px; background: var(--c-accent); color: var(--c-bg); font-size: 0.85rem; line-height: 1.2; text-align: center; }
         .sa-griglia.is-aperta .sa-maniglia { display: none; }
+        /* Il cassetto arriva sopra il «+»: ne spuntava una fetta. */
+        .sa-piu { transition: opacity 0.2s; }
+        body:has(.sa-griglia.is-aperta) .sa-piu { opacity: 0; pointer-events: none; }
         /* Il «+» in basso a destra, SOTTO la linguetta; le pillole non gli
            passano sotto. */
         .sa-piu { right: 0.75rem; }
