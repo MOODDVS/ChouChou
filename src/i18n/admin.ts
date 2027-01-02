@@ -750,6 +750,7 @@ const DIZIONARIO: Dizionario = {
   "sal.sr.walkin": { fr: "Walk-in", en: "Walk-in", it: "Walk-in", nl: "Walk-in", es: "Walk-in" },
   "sal.sr.walkinHint": { fr: "Sans réservation", en: "Without a booking", it: "Senza prenotazione", nl: "Zonder reservering", es: "Sin reserva" },
   "sal.sr.today": { fr: "Réservations d'aujourd'hui", en: "Today's bookings", it: "Prenotazioni di oggi", nl: "Reserveringen van vandaag", es: "Reservas de hoy" },
+  "sal.sr.others": { fr: "Autres réservations d'aujourd'hui", en: "Other bookings today", it: "Altre prenotazioni di oggi", nl: "Andere reserveringen van vandaag", es: "Otras reservas de hoy" },
   "sal.sr.empty": { fr: "Plus aucune réservation à installer aujourd'hui.", en: "No more bookings to seat today.", it: "Nessuna prenotazione da far sedere oggi.", nl: "Vandaag geen reserveringen meer om te plaatsen.", es: "No quedan reservas por sentar hoy." },
   "sal.sr.late": { fr: "+{n} min", en: "+{n} min", it: "+{n} min", nl: "+{n} min", es: "+{n} min" },
   "sal.sr.change": { fr: "Changer", en: "Change", it: "Cambia", nl: "Wijzigen", es: "Cambiar" },

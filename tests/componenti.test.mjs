@@ -206,3 +206,16 @@ test("il vetro del telaio sta dove la costruzione non lo tocca", () => {
       `${f}: la sfocatura e' tornata nel CSS del componente, da dove la costruzione la toglie in silenzio`);
   }
 });
+
+test("il pannello di destra della Sala ha UN fondo solo, di vetro", () => {
+  // 2/1/2027 (Enzo): Résa. era piu' chiara di Comm., QR e tavolo, perche' ogni
+  // pagina nella cornice portava il suo fondo. Il fondo lo da' il pannello; le
+  // pagine dentro sono trasparenti, e vincono anche su `html.rh-colonna body`.
+  const head = readFileSync("src/components/admin/AdminHead.astro", "utf8");
+  assert.match(head, /#sa-destra\{background:/);
+  assert.match(head, /backdrop-filter:blur\(44px\)/);
+  assert.match(head, /html\.in-vetro\.in-vetro body[^"]*\{background:transparent!important\}/);
+  assert.match(head, /closest\("#sa-destra"\)[\s\S]{0,80}classList\.add\("in-vetro"\)/);
+  const sala = readFileSync("src/pages/admin/sala.astro", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.doesNotMatch(sala, /backdrop-filter\s*:/, "la costruzione la toglie in silenzio: sta in AdminHead");
+});

@@ -43,8 +43,9 @@ import type { ResaDaSedere } from "../../../lib/salaInstallaRegole";
 import { letturaSala, cronometro } from "../../../lib/admin/letturaSala";
 import IsolaTavolo from "../../../components/admin/IsolaTavolo.astro";
 import PillolaConto from "../../../components/admin/PillolaConto.astro";
+import RigaResaTavolo from "../../../components/admin/RigaResaTavolo.astro";
 import ProssimaTavolo from "../../../components/admin/ProssimaTavolo.astro";
-import { ICONA_WALKIN, ICONA_PERSONE, ICONA_TAVOLO, ICONA_MATITA, ICONA_STAMPA, ICONA_NOTA, ICONA_CESTINO, ICONA_MONETE, ICONA_CARTA, ICONA_QR } from "../../../lib/iconeSala";
+import { ICONA_WALKIN, ICONA_TAVOLO, ICONA_MATITA, ICONA_STAMPA, ICONA_NOTA, ICONA_CESTINO, ICONA_MONETE, ICONA_CARTA, ICONA_QR } from "../../../lib/iconeSala";
 
 export const prerender = false;
 
@@ -99,6 +100,10 @@ const datiInst = inst && s
   : "";
 const NUMERI = [1, 2, 3, 4, 5, 6, 7, 8];
 const tavoloQui = s?.tavolo.id ?? "";
+/* La prossima di QUESTO tavolo sta nella sua card in alto, da toccare: la lista
+   sotto porta solo le altre (2/1/2027, Enzo). */
+const resaProssima = daSedere.find((r) => r.ora === s?.prossima?.heure && r.tavoli.includes(tavoloQui));
+const altreRese = daSedere.filter((r) => r !== resaProssima);
 const datiRese = inst && s ? JSON.stringify({ tavoloId: s.tavolo.id, rese: daSedere }).replace(/</g, "\\u003c") : "";
 /* IL MODALE DELL'ISOLA (23/10/2026, Enzo): toccando l'isola di un tavolo
    occupato si cambiano le persone e si SPOSTA la tavolata (cambiare tavolo,
@@ -126,9 +131,9 @@ const personeIsola = personeAdesso;
   <head>
     <PalmareHead titolo={titolo} />
     <style is:global>
-      :root { --tb-azioni-h: 110px; }
+      :root { --tb-azioni-h: 104px; }
       /* Con Walk-in in basso la barra e' piu' alta: la lista lascia il posto. */
-      body.tb-con-walkin { --tb-azioni-h: 180px; }
+      body.tb-con-walkin { --tb-azioni-h: 146px; }
       body { min-height: 100vh; min-height: 100dvh; }
 
       /* ---------- la testa: un'ISOLA ferma, come la pillola del cameriere
@@ -137,7 +142,7 @@ const personeIsola = personeAdesso;
       .tb-testa {
         position: sticky; top: 0; z-index: 20;
         display: flex; justify-content: flex-start;
-        padding: max(0.75rem, env(safe-area-inset-top)) 1rem 0.75rem;
+        padding: max(0.6rem, env(safe-area-inset-top)) 1rem 0.5rem;
         background: linear-gradient(var(--c-bg) 70%, transparent);
       }
 
@@ -193,7 +198,7 @@ const personeIsola = personeAdesso;
       .tb-libera { flex: none; width: 100%; height: 52px; }
       .tb-libera-nota { padding: 0 4px; font-size: 0.78rem; line-height: 1.4; color: var(--c-muted); }
 
-      .tb { display: flex; flex-direction: column; gap: 0.75rem; padding: 0.15rem 1rem calc(var(--tb-azioni-h) + env(safe-area-inset-bottom) + 1rem); }
+      .tb { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.15rem 1rem calc(var(--tb-azioni-h) + env(safe-area-inset-bottom) + 1rem); }
 
       /* ---------- gli avvisi ---------- */
       .tb-avvisi { display: flex; flex-wrap: wrap; gap: 0.5rem; }
@@ -205,8 +210,9 @@ const personeIsola = personeAdesso;
       /* «Conto richiesto»: `components/admin/PillolaConto.astro` (28/11/2026). */
       .tb-avviso svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 
-      /* ---------- le schede ---------- */
-      .tb-card { border-radius: 18px; background: var(--c-card); border: 1px solid var(--c-line); padding: 0.95rem 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+      /* ---------- le schede: BASSE (2/1/2027, Enzo: «recuperare spazio in
+         altezza»), come le card delle prenotazioni nella colonna. ---------- */
+      .tb-card { border-radius: 14px; background: var(--c-card); border: 1px solid var(--c-line); padding: 0.6rem 0.8rem; display: flex; flex-direction: column; gap: 0.4rem; }
       .tb-riga { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; }
       .tb-stato { align-self: flex-start; display: inline-flex; align-items: center; height: 28px; padding: 0 0.7rem; border-radius: 999px; font-size: 0.78rem; font-weight: 800; }
       .tb-stato.is-attesa { background: #ff9f43; color: #241200; }
@@ -221,7 +227,7 @@ const personeIsola = personeAdesso;
       .tb-cifre .is-resto strong { color: var(--c-accent); }
       .tb-libero { font-family: var(--font-title); font-size: 1.5rem; }
 
-      .tb-titolo { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-muted); margin-top: 0; }
+      .tb-titolo { font-size: 0.64rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-muted); margin-top: 0; }
       .tb-invio-stato { font-size: 0.78rem; font-weight: 800; }
       .tb-invio-stato.is-partito { color: #4fbe8c; }
       .tb-invio-stato.is-attesa { color: #f0a040; }
@@ -247,30 +253,34 @@ const personeIsola = personeAdesso;
          distacco, la riga come nella lista e i tavoli nella pillola corallo. */
 
       /* ---------- TAVOLO LIBERO: Walk-in e le prenotazioni di oggi (31/12/2026) ---------- */
-      .tb-walkin { justify-content: flex-start; min-height: 56px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
+      .tb-walkin { justify-content: flex-start; min-height: 42px; padding-top: 0.3rem; padding-bottom: 0.3rem; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3); }
       .tb-walkin[aria-expanded="true"] { border-color: var(--c-accent); }
-      .tb-walkin-ico, .tb-walkin-ico svg { width: 26px; height: 26px; color: var(--c-accent); display: inline-flex; flex: none; }
-      .tb-walkin .tb-prop-nomi { font-size: 1.05rem; }
+      .tb-walkin-ico, .tb-walkin-ico svg { width: 20px; height: 20px; color: var(--c-accent); display: inline-flex; flex: none; }
+      .tb-walkin .tb-resa-chi { flex-direction: row; align-items: baseline; gap: 0.6rem; }
+      .tb-walkin .tb-prop-nomi { font-size: 0.95rem; }
       .tb-chev { width: 20px; height: 20px; flex: none; margin-left: auto; fill: none; stroke: var(--c-muted); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.15s; }
       .tb-walkin[aria-expanded="true"] .tb-chev { transform: rotate(90deg); stroke: var(--c-accent); }
       /* La lista delle prenotazioni: righe separate da una linea, l'ora in
          una colonna di larghezza fissa (con o senza «+25 min»). */
       /* La prenotazione scelta: le sue due card, con lo stesso spazio delle altre. */
-      .tb-resa-box { display: flex; flex-direction: column; gap: 0.75rem; }
+      .tb-resa-box { display: flex; flex-direction: column; gap: 0.5rem; }
       .tb-resa-box[hidden] { display: none; }
       .tb-lista-righe { list-style: none; margin: 0; padding: 0; }
       .tb-lista-righe li + li { border-top: 1px solid var(--c-line); }
-      .tb-lista-riga { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.6rem 0; border: 0; background: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+      .tb-lista-riga { display: flex; align-items: center; gap: 0.45rem; width: 100%; min-height: 36px; padding: 0.25rem 0; border: 0; background: none; color: var(--c-text); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
       /* Leggera (1/1/2027, Enzo: «tutto in grassetto troppo forte»): il nome
          intero, anche su due righe, prima di tutto. */
-      .tb-lista-riga .tb-resa-sx { width: 3.7rem; min-width: 0; }
-      .tb-lista-riga .tb-resa-ora { font-weight: 600; font-size: 0.9rem; }
-      .tb-lista-riga .tb-pers { font-size: 0.8rem; font-weight: 600; }
-      .tb-lista-riga .tb-pers svg { width: 13px; height: 13px; }
-      .tb-lista-riga .tb-pill { height: 28px; min-width: 40px; padding: 0 0.55rem; font-size: 0.8rem; font-weight: 700; }
-      .tb-lista-riga .tb-prop-posti { font-size: 0.78rem; }
-      .tb-lista-riga .tb-prop-tag { font-size: 0.62rem; white-space: nowrap; }
-      .tb-lista-nome { display: flex; align-items: center; min-width: 0; font-weight: 600; font-size: 0.92rem; }
+      .tb-lista-riga .tb-resa-sx { width: 2.75rem; min-width: 0; }
+      .tb-lista-riga .tb-resa-ora { font-weight: 600; font-size: 0.86rem; }
+      /* Le persone accanto ai tavoli, col numero in chiaro: «quanti e dove» si
+         leggono insieme (Enzo, 2/1/2027). */
+      .tb-lista-riga .tb-pers { flex: none; margin-left: 0; font-size: 0.84rem; font-weight: 700; color: var(--c-text); }
+      .tb-lista-riga .tb-pers svg { width: 13px; height: 13px; color: var(--c-muted); }
+      .tb-lista-riga .tb-pill { height: 24px; min-width: 36px; padding: 0 0.5rem; font-size: 0.75rem; font-weight: 700; }
+      .tb-lista-riga .tb-prop-posti { font-size: 0.74rem; }
+      .tb-lista-riga .tb-resa-sx { gap: 1px; }
+      .tb-lista-riga .tb-prop-tag { font-size: 0.54rem; line-height: 1.3; white-space: nowrap; margin-left: 0; padding: 0.02rem 0.32rem; }
+      .tb-lista-nome { display: flex; align-items: center; min-width: 0; font-weight: 600; font-size: 0.88rem; line-height: 1.25; }
       .tb-lista-testo { white-space: normal; overflow-wrap: anywhere; }
       .tb-resa-sx { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 52px; flex: none; }
       .tb-resa-ora { font-weight: 800; font-variant-numeric: tabular-nums; }
@@ -279,17 +289,17 @@ const personeIsola = personeAdesso;
       .tb-pers { display: inline-flex; align-items: center; gap: 3px; margin-left: 0.3rem; color: var(--c-muted); font-weight: 700; font-size: 0.85rem; }
       .tb-pers svg { width: 15px; height: 15px; display: block; }
       /* La pillola dei tavoli, come la bolla dell'isola; corallo = questo tavolo. */
-      .tb-pill { flex: none; min-width: 48px; height: 34px; padding: 0 0.7rem; border-radius: 999px; background: var(--c-text); color: var(--c-bg); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
+      .tb-pill { flex: none; min-width: 40px; height: 26px; padding: 0 0.6rem; border-radius: 999px; font-size: 0.8rem; background: var(--c-text); color: var(--c-bg); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; }
       .tb-pill.is-corallo { background: var(--c-accent); color: var(--c-bg); }
       .tb-pill.is-senza { background: transparent; color: var(--c-muted); border: 1px dashed var(--c-line); font-size: 0.78rem; font-weight: 700; }
       .tb-pill.is-vecchio { background: transparent; color: var(--c-muted); border: 1px dashed var(--c-line); text-decoration: line-through; }
       .tb-resa-testa { align-items: center; gap: 0.8rem; }
-      .tb-resa-grande { font-size: 1.4rem; color: var(--c-accent); }
-      .tb-resa-nome { font-size: 1.1rem; }
-      .tb-cambia { flex: none; height: 34px; padding: 0 0.9rem; border-radius: 999px; border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-text); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
+      .tb-resa-grande { font-size: 1.05rem; color: var(--c-accent); }
+      .tb-resa-nome { font-size: 0.95rem; }
+      .tb-cambia { flex: none; height: 30px; padding: 0 0.8rem; border-radius: 999px; border: 1px solid var(--c-line); background: var(--c-bg); color: var(--c-text); font: inherit; font-size: 0.82rem; font-weight: 700; cursor: pointer; }
       .tb-etichette { display: flex; gap: 0.35rem; flex-wrap: wrap; }
       .tb-etichetta { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.05em; border: 1px solid var(--c-accent); color: var(--c-accent); border-radius: 999px; padding: 0.12rem 0.55rem; }
-      .tb-scambio { display: flex; align-items: center; gap: 0.8rem; font-size: 1.15rem; font-weight: 800; }
+      .tb-scambio { display: flex; align-items: center; gap: 0.6rem; font-size: 0.95rem; font-weight: 800; }
       .tb-scambio-freccia { color: var(--c-accent); }
 
       /* ---------- i bottoni del cameriere: FLOTTANTI, sotto il pollice ----------
@@ -299,8 +309,8 @@ const personeIsola = personeAdesso;
          non ci arriva. */
       .tb-azioni {
         position: fixed; left: 0; right: 0; bottom: 0; z-index: 10;
-        display: flex; flex-direction: column; gap: 0.5rem;
-        padding: 1.5rem 1rem calc(env(safe-area-inset-bottom) + 0.6rem);
+        display: flex; flex-direction: column; gap: 0.4rem;
+        padding: 1.2rem 1rem calc(env(safe-area-inset-bottom) + 0.6rem);
         background: linear-gradient(transparent, var(--c-bg) 40%);
         pointer-events: none;
       }
@@ -309,10 +319,10 @@ const personeIsola = personeAdesso;
       .tb-azioni .tb-riga { display: flex; align-items: center; justify-content: flex-start; gap: 0.5rem; }
       .tb-azioni .tb-riga > .tb-btn { flex: 1; min-width: 0; }
       /* Una riga sola: tutti alti come la freccia, il testo non va a capo. */
-      .tb-riga-una > .tb-btn { height: 52px; padding: 0 0.4rem; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .tb-riga-una > .tb-btn { height: 46px; padding: 0 0.4rem; font-size: 0.8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       .tb-riga-una > .tb-btn.is-primo { flex: 1.35; font-size: 0.92rem; }
       .tb-indietro {
-        width: 52px; height: 52px; border-radius: 50%; flex-shrink: 0;
+        width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
         display: flex; align-items: center; justify-content: center;
         background: var(--c-card); color: var(--c-text); border: 1px solid var(--c-line);
       }
@@ -322,7 +332,7 @@ const personeIsola = personeAdesso;
         background: var(--c-card); color: var(--c-text); font: inherit; font-size: 0.88rem; font-weight: 700;
         cursor: pointer;
       }
-      .tb-btn.is-primo { flex: 1; height: 52px; background: var(--c-accent); color: var(--c-bg); border-color: transparent; font-size: 1rem; font-weight: 800; }
+      .tb-btn.is-primo { flex: 1; height: 46px; background: var(--c-accent); color: var(--c-bg); border-color: transparent; font-size: 1rem; font-weight: 800; }
       .tb-btn:disabled { opacity: 0.45; }
       /* Annuler e Refuser: lo stesso ROSSO del cestino e di «Disconnetti». */
       .tb-btn.is-annulla, #tb-rifiuta { background: #a3320f; color: #fff; border-color: transparent; }
@@ -391,7 +401,7 @@ const personeIsola = personeAdesso;
       /* Corallo, come «Récap» nella pagina dei piatti: «Total» a sinistra, la
          cifra a destra (Enzo, 25/10/2026). */
       .tb-riga-una > .tb-totale {
-        flex: 1.3; min-width: 0; height: 52px; align-items: center; justify-content: space-between; padding: 0 1.25rem; gap: 0.5rem;
+        flex: 1.3; min-width: 0; height: 46px; align-items: center; justify-content: space-between; padding: 0 1.25rem; gap: 0.5rem;
         background: var(--c-accent); color: var(--c-bg); border-color: transparent;
       }
       .tb-riga-una > .tb-totale span { color: var(--c-bg); font-size: 1rem; font-weight: 800; }
@@ -509,7 +519,7 @@ const personeIsola = personeAdesso;
          menu del cameriere (Enzo, 23/10/2026). Vale anche per «quanti siete?». */
       /* I colori e la scritta sono quelli di `.pal-tasto` (PalmareHead,
          30/11/2026: meno scuri, la stessa scritta degli altri bottoni). */
-      .tb-n { height: 48px; border-radius: 12px; }
+      .tb-n { height: 40px; border-radius: 10px; }
       .tb-n[aria-pressed="true"] { background: var(--c-accent); color: var(--c-bg); border-color: transparent; }
       .tb-piu { display: flex; align-items: center; justify-content: center; gap: 0.75rem; }
       .tb-piu[hidden] { display: none; }
@@ -518,20 +528,20 @@ const personeIsola = personeAdesso;
       .tb-proposte { display: flex; flex-direction: column; gap: 0.5rem; }
       .tb-prop {
         display: flex; align-items: center; justify-content: space-between; gap: 0.75rem;
-        min-height: 56px; padding: 0.6rem 1rem; border-radius: 16px; text-align: left;
+        min-height: 44px; padding: 0.35rem 0.85rem; border-radius: 12px; text-align: left;
         /* Fondo pieno come i bottoni del palmare (`.pal-tasto`, Enzo 30/11/2026);
            il bordo trasparente tiene il posto a quello della scelta. */
         border: 2px solid transparent; background: var(--pal-tasto); color: var(--c-text); font: inherit; cursor: pointer;
         -webkit-tap-highlight-color: transparent;
       }
-      .tb-prop-nomi { font-weight: 800; font-size: 1rem; }
-      .tb-prop-posti { font-size: 0.82rem; color: var(--c-muted); white-space: nowrap; }
+      .tb-prop-nomi { font-weight: 800; font-size: 0.92rem; }
+      .tb-prop-posti { font-size: 0.78rem; color: var(--c-muted); white-space: nowrap; }
       /* Stretti di una sedia: arancione, si puo' ma va detto. */
       .tb-prop-tag.is-stretto { background: #ff9f43; color: #241200; }
       .tb-prop-tag { display: inline-block; margin-left: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.7rem; font-weight: 800; background: #4cc38a; color: #0b1f14; }
       .tb-prop.is-forzata { border-style: dashed; border-color: var(--c-line); }
       .tb-prop[aria-pressed="true"] { border-color: var(--c-accent); }
-      .tb-nessuna { font-size: 0.88rem; color: var(--c-muted); line-height: 1.5; }
+      .tb-nessuna { font-size: 0.82rem; color: var(--c-muted); line-height: 1.4; }
       .tb-errore { color: #ff8a80; font-size: 0.85rem; text-align: center; }
       /* Vuoto non occupa posto: i bottoni stanno giu', vicino al pollice. */
       .tb-errore:empty { display: none; }
@@ -753,33 +763,17 @@ const personeIsola = personeAdesso;
                 </section>
               )}
               {/* Prima la prossima prenotazione di QUESTO tavolo (se c'e'), poi
-                  tutte quelle di oggi (31/12/2026, Enzo). */}
+                  le ALTRE di oggi: non si ripete (2/1/2027, Enzo). */}
               {datiInst && s.prossima && (
-                <ProssimaTavolo prossima={s.prossima} tavoli={s.prossimaTavoli || s.tavolo.name} lang={lang} />
+                <ProssimaTavolo prossima={s.prossima} tavoli={s.prossimaTavoli || s.tavolo.name} lang={lang} resa={resaProssima} tavolo={tavoloQui} />
               )}
               {/* Una LISTA, non card dentro la card (31/12/2026, Enzo). */}
-              {datiInst && (
+              {datiInst && !(resaProssima && altreRese.length === 0) && (
                 <section class="tb-card" id="tb-rese">
-                  <p class="tb-titolo">{t("sal.sr.today")}</p>
-                  {daSedere.length === 0 ? <p class="tb-nessuna">{t("sal.sr.empty")}</p> : (
+                  <p class="tb-titolo">{t(resaProssima ? "sal.sr.others" : "sal.sr.today")}</p>
+                  {altreRese.length === 0 ? <p class="tb-nessuna">{t("sal.sr.empty")}</p> : (
                     <ul class="tb-lista-righe">
-                      {daSedere.map((r) => (
-                        <li><button type="button" class="tb-lista-riga" data-resa={r.id}>
-                          <span class="tb-resa-sx">
-                            <span class="tb-resa-ora">{r.ora}</span>
-                            {r.ritardo > 0 && <span class="tb-prop-tag is-stretto">{t("sal.sr.late").replace("{n}", String(r.ritardo))}</span>}
-                          </span>
-                          <span class="tb-resa-chi">
-                            <span class="tb-lista-nome"><span class="tb-lista-testo">{r.nome || "—"}</span><span class="tb-pers"><span set:html={ICONA_PERSONE} />{r.persone}</span></span>
-                            {(r.stato === "pending" || r.nota || r.etichette.length > 0) && (
-                              <span class="tb-prop-posti">{[r.stato === "pending" ? t("sala.toConfirm") : "", r.nota || r.etichette.join(" · ")].filter(Boolean).join(" · ")}</span>
-                            )}
-                          </span>
-                          {r.nomiTavoli
-                            ? <span class:list={["tb-pill", r.tavoli.includes(tavoloQui) && "is-corallo"]}>{r.nomiTavoli}</span>
-                            : <span class="tb-pill is-senza">{t("sala.noTable")}</span>}
-                        </button></li>
-                      ))}
+                      {altreRese.map((r) => <li><RigaResaTavolo resa={r} tavolo={tavoloQui} lang={lang} /></li>)}
                     </ul>
                   )}
                 </section>
@@ -1453,6 +1447,7 @@ const personeIsola = personeAdesso;
         const walkin = document.getElementById("tb-walkin") as HTMLButtonElement | null;
         const inst = document.getElementById("tb-inst");
         const lista = document.getElementById("tb-rese");
+        const prossima = document.getElementById("tb-prossima");
         const box = document.getElementById("tb-resa");
         const btnW = document.getElementById("tb-installa") as HTMLButtonElement | null;
         const btnR = document.getElementById("tb-installa-resa") as HTMLButtonElement | null;
@@ -1469,6 +1464,7 @@ const personeIsola = personeAdesso;
           if (box) box.hidden = modo !== "resa";
           if (btnW) btnW.hidden = modo === "resa";
           if (btnR) btnR.hidden = modo !== "resa";
+          if (prossima) prossima.hidden = false;
           if (errore) errore.textContent = "";
           if (modo !== "resa") { resa = null; scelta = null; }
         };
@@ -1541,6 +1537,8 @@ const personeIsola = personeAdesso;
           }));
           vedi("resa");
           resa = r;
+          // Scelta proprio lei: la sua card e' gia' qui sotto.
+          if (prossima) prossima.hidden = prossima.querySelector("[data-resa]")?.getAttribute("data-resa") === r.id;
           scelta = forzata ? null : (proposte[0] ?? null); // `vedi` le ha appena azzerate
           scambio();
           aggiornaBottone();

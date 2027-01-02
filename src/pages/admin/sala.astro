@@ -91,14 +91,13 @@ try {
       .sa-sinistra { border: 0; border-radius: 0; background: none; }
       .sa-destra { display: flex; flex-direction: column; position: relative; }
       /* I tab GALLEGGIANO in fondo alla colonna (31/12/2026, Enzo), come i
-         bottoni del palmare sotto il pollice: le card ci scorrono sotto, in
-         una sfumatura del fondo della colonna. Con la scheda di un tavolo
+         bottoni del palmare sotto il pollice: le card ci scorrono sotto,
+         sfocate (`PANNELLO_CSS` in AdminHead, col fondo di vetro). Con la scheda di un tavolo
          aperta spariscono (la scheda ha i suoi bottoni in fondo; la freccia
          riporta al tab). */
       .sa-schede {
         position: absolute; left: 0; right: 0; bottom: 0; z-index: 5;
         padding: 1.6rem 0.75rem 0.75rem; pointer-events: none;
-        background: linear-gradient(transparent, color-mix(in srgb, var(--c-card) 60%, var(--c-bg)) 45%);
       }
       .sa-schede > * { pointer-events: auto; }
       .sa-destra.is-tavolo .sa-schede { display: none; }
