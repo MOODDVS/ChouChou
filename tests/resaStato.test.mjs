@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { test } from "vitest";
 import { readFileSync } from "node:fs";
 import {
-  fase, statoMostrato, statoDi, holdDi, holdR, minutiDa, HOLD_RIPIEGO,
+  fase, statoMostrato, statoDi, voceStatoDi, minutiRitardo, holdDi, holdR, minutiDa, HOLD_RIPIEGO,
 } from "../src/lib/admin/resaStato.ts";
 
 const SERVIZI = [{ key: "midi", hold: 75 }, { key: "soir", hold: 120 }];
@@ -44,6 +44,26 @@ test("l'arrivo messo A MANO non lo tocca l'orologio", () => {
   const seduto = { ...RESA, status: "seated" };
   assert.equal(statoDi(seduto, ora("18:00"), SERVIZI), "seated", "l'arrivo a mano e' stato cancellato dall'ora");
   assert.equal(statoDi(seduto, ora("21:30"), SERVIZI), "fini");
+});
+
+test("col piano di sala nessuno si siede da solo: ritardo, poi «No-show ?»", () => {
+  // ⚠️ 2/1/2027: la colonna della Sala diceva «En cours» e il tavolo era spento.
+  const st = (h, r = RESA) => statoDi(r, ora(h), SERVIZI, HOLD_RIPIEGO, true);
+  assert.equal(st("19:30"), "confirmed");
+  assert.equal(st("19:34"), "confirmed", "i primi minuti non sono un ritardo");
+  assert.equal(st("19:35"), "ritardo");
+  assert.equal(st("21:29"), "ritardo");
+  assert.equal(st("21:30"), "assente", "mai seduti: «No-show ?», non «Fini ?»");
+  // Chi e' stato fatto sedere segue la regola di sempre.
+  assert.equal(st("20:00", { ...RESA, status: "seated" }), "seated");
+  assert.equal(st("21:30", { ...RESA, status: "seated" }), "fini");
+  assert.equal(st("20:00", { ...RESA, status: "pending" }), "pending");
+  // Nel menu la voce accesa e' quella vera: si deve poterla mettere a tavola.
+  assert.equal(voceStatoDi(RESA, ora("20:00"), SERVIZI, HOLD_RIPIEGO, true), "confirmed");
+  assert.equal(voceStatoDi(RESA, ora("22:00"), SERVIZI, HOLD_RIPIEGO, true), "confirmed");
+  assert.equal(minutiRitardo(RESA, ora("20:03")), 33);
+  assert.equal(minutiRitardo(RESA, ora("18:00")), 0);
+  assert.equal(minutiRitardo(RESA, ora("20:03", "2026-10-08")), 0, "un altro giorno");
 });
 
 test("gli stati che non seguono l'orologio restano quelli che sono", () => {

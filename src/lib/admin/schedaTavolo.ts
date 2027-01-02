@@ -30,6 +30,7 @@ import { piattiVeri } from "./ordiniConti";
 import { riassumiConti, type RiassuntoConto } from "./contiSala";
 import { letturaSala, type LetturaSala } from "./letturaSala";
 import { righeModificabili, ordineModificabile, type RigaModificabile } from "./modificaOrdineRegole";
+import { MARGINE_FINE_MINUTI } from "../salaInstallaRegole";
 import { tavoloDellaRiga, tavoliDelleRiga, prossimaPrenotazione, rigaProssima, type PrenotazioneDelGiorno } from "./schedaTavoloRegole";
 import { fineCassa } from "../cassaTavoloRegole";
 
@@ -199,6 +200,14 @@ export async function schedaTavolo(ambito: Ambito, tavoloId: string, lettura?: L
       }
     : null;
 
+  /* Il tavolo e' vuoto: una confermata in ritardo resta «la prossima» finche'
+     il suo tempo non e' passato, come sulla piantina (2/1/2027). Con qualcuno
+     seduto valgono i 30 minuti di sempre. */
+  const tolleranza = (r: { status?: unknown; service_key?: unknown; extra_minutes?: unknown }) =>
+    !seduta && !conto && r.status === "confirmed"
+      ? (l.durate.perServizio[String(r.service_key ?? "")] ?? l.durate.ripiego)
+        + Math.max(0, Math.floor(Number(r.extra_minutes)) || 0) + MARGINE_FINE_MINUTI
+      : 30;
   const chiamate = l.chiamate.filter((c) => String(c.table_id ?? "") === tavoloId);
   return {
     tavolo: { id: t.id, name: t.name, zone: t.zone, seats: t.seats },
@@ -208,9 +217,9 @@ export async function schedaTavolo(ambito: Ambito, tavoloId: string, lettura?: L
     chiamata: chiamate.some((c) => (c.reason ?? "call") === "call"),
     addizione: chiamate.some((c) => c.reason === "bill") || Boolean(conto?.addizione) || Boolean(deskAt),
     cassa: deskAt,
-    prossima: prossimaPrenotazione(suoi, ora.toFormat("HH:mm")),
+    prossima: prossimaPrenotazione(suoi, ora.toFormat("HH:mm"), tolleranza),
     prossimaTavoli: (() => {
-      const r = rigaProssima(suoi, ora.toFormat("HH:mm"));
+      const r = rigaProssima(suoi, ora.toFormat("HH:mm"), tolleranza);
       if (!r) return "";
       return tavoliDelleRiga(r.tables).map((x) => perId.get(x)?.name ?? "").filter(Boolean)
         .sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).join(" + ");

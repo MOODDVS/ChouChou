@@ -5,7 +5,10 @@
  * le ICONE come si paga:
  *  1. libero ............ nessun colore, nessun bordo;
  *  2. prenotato entro 60 min ... bordo bianco spesso + conto alla rovescia
- *     (anche su un tavolo occupato: va liberato nell'ora);
+ *     (anche su un tavolo occupato: va liberato nell'ora). Passata l'ora
+ *     resta col ritardo («+33 min», arancione) finche' non si siedono, e'
+ *     un no-show o si annulla (2/1/2027, Enzo): prima si spegneva dopo 30
+ *     minuti e il tavolo sembrava libero;
  *  3. conto aperto (QR) . ARANCIONE da convalidare, poi VERDE; icona QR;
  *  4. QR, ognuno paga subito ... VERDE con QR + carta;
  *     seduto dal cameriere ...... VERDE, senza icone;
@@ -40,7 +43,10 @@ export interface StatoTavolo {
 export const FINESTRA_ARRIVO_MINUTI = 60;
 /** Il rosso: la prossima prenotazione inizia entro questi minuti. */
 export const SOGLIA_ROSSO_MINUTI = 15;
-/** Una prenotazione in ritardo resta «in arrivo» per questi minuti. */
+/** Una prenotazione in ritardo resta «in arrivo» per questi minuti se non e'
+ *  confermata, o se intanto al tavolo si e' seduto qualcun altro. Una
+ *  CONFERMATA su un tavolo vuoto resta finche' il suo tempo non e' passato
+ *  (piu' il margine con cui si chiude da sola). */
 export const RITARDO_ATTESO_MINUTI = 30;
 const MARGINE_FINE_MINUTI = 20; // lo stesso di salaInstallaRegole
 
@@ -144,23 +150,26 @@ export function statiTavoli(opz: {
   // 2. Chi deve arrivare: l'inizio di ogni prenotazione non ancora seduta.
   const attese = opz.righe
     .filter((r) => r.status === "pending" || r.status === "confirmed")
-    .map((r) => ({ inizio: minuti(r.heure), tavoli: tavoliDi(r) }))
-    .filter((r): r is { inizio: number; tavoli: string[] } => r.inizio !== null && r.tavoli.length > 0);
+    .map((r) => ({
+      inizio: minuti(r.heure), tavoli: tavoliDi(r),
+      attesa: r.status === "confirmed" ? durata(r) + MARGINE_FINE_MINUTI : RITARDO_ATTESO_MINUTI,
+    }))
+    .filter((r): r is { inizio: number; tavoli: string[]; attesa: number } => r.inizio !== null && r.tavoli.length > 0);
 
   const conto = new Set(opz.chiamate.filter((c) => c.reason === "bill").map((c) => String(c.table_id ?? "")));
 
   for (const id of opz.tavoli) {
     const st = out.get(id)!;
+    const s = sessioni.find((x) => x.tavoli.includes(id));
     // La prossima su QUESTO tavolo, entro l'ora (o in ritardo da poco).
     const prossima = attese
-      .filter((a) => a.tavoli.includes(id) && a.inizio <= adesso + FINESTRA_ARRIVO_MINUTI && a.inizio >= adesso - RITARDO_ATTESO_MINUTI)
+      .filter((a) => a.tavoli.includes(id) && a.inizio <= adesso + FINESTRA_ARRIVO_MINUTI && adesso - a.inizio <= (s ? RITARDO_ATTESO_MINUTI : a.attesa))
       .sort((a, b) => a.inizio - b.inizio)[0];
     if (prossima) {
       st.bordo = true;
       st.arrivo = hhmm(prossima.inizio);
     }
 
-    const s = sessioni.find((x) => x.tavoli.includes(id));
     if (!s) continue;
     // Colore di base e icone.
     if (s.conto === "pending") st.colore = "arancio";

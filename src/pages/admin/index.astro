@@ -1390,7 +1390,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
       import { adminT, ADMIN_LOCALE, type AdminLang } from "../../i18n/adminClient";
       import { festivita, ricorrenze } from "../../lib/festivitaRegole";
       import {
-        statoDi, voceStatoDi, HOLD_RIPIEGO, type ServizioHold, type StatoMostrato,
+        statoDi, voceStatoDi, minutiRitardo, HOLD_RIPIEGO, type ServizioHold, type StatoMostrato,
       } from "../../lib/admin/resaStato";
       import {
         copertiDelGiorno, daConfermare, daFare, riempimento,
@@ -1653,6 +1653,8 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
        *  anticipo in un servizio da due ore. */
       let resaServizi: ServizioHold[] = [];
       let resaHold = HOLD_RIPIEGO;
+      /** Col piano di sala gli arrivi si segnano (`resaStato.ts`). */
+      let resaAMano = false;
       /** Le parole delle pastiglie, compresa la domanda dell'orologio.
        *  ⚠️ Non sta dentro `STATI_RESA` perche' quello e' il MENU: «Fini ?» non
        *  e' uno stato che si possa scegliere, e in mezzo agli altri sarebbe un
@@ -1661,6 +1663,8 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         pending: { cls: "pd", label: tr("res.stPending") },
         confirmed: { cls: "ok", label: tr("res.stConfirmed") },
         seated: { cls: "bl", label: tr("res.stSeated") },
+        ritardo: { cls: "is-ritardo", label: tr("res.late") },
+        assente: { cls: "fin", label: tr("res.noshowQ") },
         fini: { cls: "fin", label: tr("res.finiQ") },
         done: { cls: "gr", label: tr("res.stDone") },
         noshow: { cls: "gr", label: tr("res.stNoshow") },
@@ -1691,11 +1695,12 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
             service_key: r.service_key ?? null,
             extra_minutes: r.extra_minutes ?? null,
           },
-          ora, resaServizi, resaHold,
+          ora, resaServizi, resaHold, resaAMano,
         );
         const v = sm ? PAROLE_STATO[sm] : undefined;
         const cls = v?.cls ?? "gr";
-        const label = v?.label ?? String(r.status ?? "");
+        const label = (v?.label ?? String(r.status ?? ""))
+          .replace("{n}", String(minutiRitardo({ date: String(r.date ?? ora.oggi), heure: String(r.heure ?? "") }, ora)));
         return `<button type="button" class="j-badge ${cls} j-st" data-st-id="${esc(String(r.id ?? ""))}">${esc(label)}</button>`;
       }
       // ============================================================
@@ -2576,6 +2581,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
         // la giornata, quindi non costa una richiesta in piu'.
         resaServizi = ((jr.config?.services ?? []) as ServizioHold[]).filter((x) => x && x.key);
         resaHold = Number(jr.hold_minutes) || HOLD_RIPIEGO;
+        resaAMano = jr.arrivi_a_mano === true;
 
         const box = document.getElementById("j-resa");
         if (box) box.style.display = "";
@@ -2810,7 +2816,7 @@ const ssrHomeJson = ssrHome ? JSON.stringify(ssrHome).replace(/</g, "\\u003c") :
             service_key: r.service_key ?? null,
             extra_minutes: r.extra_minutes ?? null,
           },
-          adessoResa(), resaServizi, resaHold,
+          adessoResa(), resaServizi, resaHold, resaAMano,
         ) : "";
         stMenu.innerHTML = STATI_RESA.map(
           (v) =>

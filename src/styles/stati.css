@@ -46,6 +46,31 @@
    si sta per cambiare, e si evita di riscegliere lo stesso. */
 .st-menu button.is-cur { color: var(--c-accent); }
 
+/* ============================================================
+   «RETARD 33 MIN» (2/1/2027, Enzo) — la prenotazione passata l'ora
+   che nessuno ha ancora fatto sedere. L'arancione e il ritmo sono
+   quelli dell'alone degli ordini in ritardo (`ncAura2` in
+   Commandes): lo stesso avviso, la stessa faccia. Le regole stanno
+   in `lib/admin/resaStato.ts`; sulla piantina e' `.pm-timer`.
+   ============================================================ */
+:root { --c-ritardo: #ff9226; }
+.r-badge.is-ritardo {
+  width: auto; min-width: 118px; padding: 0 0.7rem; font-weight: 700;
+  background: color-mix(in srgb, var(--c-ritardo) 16%, transparent);
+  border: 1px solid var(--c-ritardo); color: color-mix(in srgb, var(--c-ritardo) 75%, var(--c-text));
+  animation: ritardo-alone 1.5s ease-in-out infinite;
+}
+html.rh-colonna .r-badge.is-ritardo { width: auto; min-width: 90px; }
+/* Piene, come le loro sorelle nella Accueil e nei dettagli; li' senza alone. */
+.j-badge.is-ritardo, .dt-badge.is-ritardo { background: var(--c-ritardo); color: #241200; }
+@keyframes ritardo-alone {
+  0%, 100% { box-shadow: 0 0 3px color-mix(in srgb, var(--c-ritardo) 30%, transparent); }
+  50%      { box-shadow: 0 0 14px color-mix(in srgb, var(--c-ritardo) 85%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .r-badge.is-ritardo { animation: none; box-shadow: 0 0 9px color-mix(in srgb, var(--c-ritardo) 55%, transparent); }
+}
+
 .st-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
 
 /* ============================================================

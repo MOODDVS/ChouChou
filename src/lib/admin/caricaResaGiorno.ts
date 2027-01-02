@@ -30,6 +30,9 @@ export interface ResaGiorno {
   special_open?: boolean; // jour spécial "ouvert": scavalca i giorni dei services
   special_services?: string[] | null; // lista servizi attivi del giorno speciale (null = tutti)
   hold_minutes?: number;
+  /** Col piano di sala gli arrivi si SEGNANO: una confermata passata l'ora e'
+   *  «in ritardo», non «in corso» (`resaStato.ts`). */
+  arrivi_a_mano?: boolean;
   /** Nome dei tavoli per id — `reservations.tables` porta gli id, e un id non
    *  dice niente a chi legge: in sala il tavolo si chiama «3» o «Terrasse 2».
    *  Vuoto se il piano sala non c'e' (migrazione non lanciata, o cliente senza
@@ -276,6 +279,8 @@ export async function caricaResaGiorno(date: string, ambito: Ambito): Promise<Re
     special_open: specialOpen,
     special_services: specialOpen ? specialServices : null,
     hold_minutes: hold,
+    arrivi_a_mano: Object.keys(tablesMap).length > 0
+      && (cfgQ.data ?? []).some((r) => r.key === "reservation_plan_mode" && String(r.value ?? "") === "1"),
     config: { slot_minutes: slot, services, zones, capacity, zone_seats: zoneSeats, timezone: tz },
   };
 }

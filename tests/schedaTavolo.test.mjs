@@ -31,6 +31,8 @@ test("la prossima prenotazione: la piu' vicina, solo chi deve arrivare, mai un n
   // Di ore fa no.
   assert.equal(prossimaPrenotazione([{ heure: "12:00", status: "confirmed", people: 2 }], "15:00"), null);
   assert.equal(prossimaPrenotazione(righe, "ora"), null);
+  // Tavolo vuoto: la tolleranza la da' chi chiama, riga per riga (2/1/2027).
+  assert.equal(prossimaPrenotazione([{ heure: "12:30", status: "confirmed", people: 2 }], "13:20", (r) => (r.status === "confirmed" ? 110 : 30))?.heure, "12:30");
 });
 
 test("la scheda legge e basta: niente invii mandati in cucina guardando un tavolo", () => {

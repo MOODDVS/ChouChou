@@ -10,7 +10,7 @@
  * `preparaPrenotazioni()`: i modali trovano gli stessi dati nei due casi.
  */
 import { authFresh } from "../auth";
-import { fase as faseDi, holdDi as holdDiLib, holdR as holdRLib, minutiDa, voceStato, type Fase } from "../resaStato";
+import { fase as faseDi, holdDi as holdDiLib, holdR as holdRLib, minutiDa, minutiRitardo, statoMostrato, voceStato, type ArriviAMano, type Fase, type StatoMostrato } from "../resaStato";
 import { attivoNelGiornoSpeciale } from "../giornataRegole";
 import { nomeServizio } from "../../reservationI18n";
 import { LANG, LOC, tr } from "../lingua";
@@ -26,6 +26,8 @@ export const resa: {
   pronta: boolean;
   cfg: ConfigResa;
   holdMinutes: number;
+  /** Gli arrivi si segnano con un tocco (piano di sala acceso): `resaStato.ts`. */
+  arriviAMano: boolean;
   fuso: string;
   piano: {
     letto: number;
@@ -48,6 +50,7 @@ export const resa: {
   pronta: false,
   cfg: { slot_minutes: 30, services: [], zones: [] },
   holdMinutes: 90,
+  arriviAMano: false,
   // Il fuso del RISTORANTE, subito (`data-tz`): la config arriva dopo, e
   // «oggi» si decide prima. Con Bruxelles fisso, a Dubai dopo mezzanotte la
   // pagina si apriva sul giorno prima (1/1/2027).
@@ -92,9 +95,19 @@ export function holdR(x: { service_key: string | null; extra_minutes?: number | 
 export function fase(r: Resa): Fase {
   return faseDi(r, { oggi: isoOggi(), minuti: minutiOra() }, resa.cfg.services, resa.holdMinutes);
 }
-/** Lo stato MOSTRATO: confermata a orario passato -> Finito, all'ora -> In corso. */
+const arrivi = (r: Resa): ArriviAMano | null => (resa.arriviAMano ? { ritardo: ritardoDi(r) } : null);
+/** I minuti passati dall'ora della prenotazione, all'orologio della SALA. */
+export function ritardoDi(r: Resa): number {
+  return minutiRitardo(r, { oggi: isoOggi(), minuti: minutiOra() });
+}
+/** Quello che dice la pastiglia. */
+export function statoPastiglia(r: Resa): StatoMostrato | null {
+  return statoMostrato(r.status, fase(r), arrivi(r));
+}
+/** La voce del menu: confermata a orario passato -> Finito, all'ora -> In
+ *  corso; col piano di sala resta Confermata finche' non si siedono. */
 export function statoVisuale(r: Resa): string {
-  return voceStato(r.status, fase(r));
+  return voceStato(r.status, fase(r), arrivi(r));
 }
 export const STATI_MENU: { st: string; label: string; colore: string }[] = [
   { st: "pending", label: tr("res.stPending"), colore: "var(--c-accent)" },
@@ -167,6 +180,7 @@ const inCorso = new Map<string, { giro: Promise<boolean>; poi: Set<() => void> }
 /** Consegna un giorno gia' letto (dalla pagina, o dai dati del server). */
 export function riceviGiorno(iso: string, j: RispostaGiorno): void {
   if (j.hold_minutes) resa.holdMinutes = j.hold_minutes;
+  if (typeof j.arrivi_a_mano === "boolean") resa.arriviAMano = j.arrivi_a_mano;
   if (j.config) {
     resa.cfg = j.config;
     if (j.config.timezone) resa.fuso = j.config.timezone;
