@@ -58,7 +58,7 @@ const boot = await caricaBootAdmin();
           <input type="text" class="nm-in" id="m-tel" maxlength="30" autocomplete="off" inputmode="tel" placeholder={t("ord.phone")} />
         </div>
         <div class="nm-frow">
-          <input type="text" class="nm-in" id="m-email" name="email" maxlength="160" autocomplete="email" inputmode="email" placeholder={t("ord.emailLabel")} />
+          <input type="text" class="nm-in" id="m-email" maxlength="160" autocomplete="off" inputmode="email" placeholder={t("ord.emailLabel")} />
         </div>
         <span class="f-label nm-gap">{t("res.clientLang")}</span>
         <div class="nm-langs" id="m-lang" data-public={boot.publicLangs.join(",")} data-default={boot.publicLangDefault}></div>

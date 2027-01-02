@@ -19,6 +19,21 @@ export default async function ({ B, db, apri, passo }) {
     assert.equal(r.status, "confirmed");
     assert.ok(r.tables?.length, "nessun tavolo assegnato");
   });
+  await passo("niente tendina del browser sopra la lista dei clienti", async () => {
+    await p.click("#fab-add");
+    for (const id of ["m-fname", "m-lname", "m-tel", "m-email", "m-notes"]) {
+      assert.equal(await p.locator(`#${id}`).getAttribute("autocomplete"), "rh-no", id);
+    }
+    // Il nome del campo cambia a ogni tocco: il browser non ritrova cio' che si e' scritto.
+    const tocca = async () => { await p.focus("#m-lname"); const n = await p.locator("#m-lname").getAttribute("name"); await p.focus("#m-fname"); return n; };
+    assert.notEqual(await tocca(), await tocca());
+    // La NOSTRA lista resta.
+    await p.locator("#m-fname").pressSequentially("Ug");
+    await p.locator("#nm-ta .nm-ta-item", { hasText: "Ugo Prova" }).waitFor();
+    await p.keyboard.press("Escape");
+    await p.click("#m-overlay .md-x");
+    await p.locator("#m-overlay").waitFor({ state: "hidden" });
+  });
   await passo("l'email di conferma parte", async () => {
     await p.waitForTimeout(500);
     assert.ok(db.uscite.some((x) => x.verso === "resend" && JSON.stringify(x.corpo).includes("ugo@prova.test")));
