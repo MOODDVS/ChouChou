@@ -17,7 +17,7 @@ import { avvisa } from "../toast";
 import { correggiPrenotazione, prenotazioniCambiate } from "./azioni";
 import {
   caricaGiorno, dataFr, etichettaTavoli, giornoResa, hhmm, holdR, minutiOra,
-  preparaPrenotazioni, resa, sezioneTavoli, STATI_MENU, statoVisuale, tr,
+  preparaPrenotazioni, resa, sezioneTavoli, STATI_MENU, ritardoDi, statoPastiglia, statoVisuale, tr,
 } from "./dati";
 import { ICO_DT_CAL, ICO_DT_ORA, ICO_DT_PERS, ICO_DT_TAV, ICO_DT_ZONE, ICO_MAIL, ICO_SRC, ICO_TEL, titoloSorgente } from "./icone";
 import type { Resa } from "./tipi";
@@ -52,6 +52,7 @@ function avvia(): (r: Resa) => void {
 
     // Badge di stato (stessi colori del menu stati; confirmed passata l'ora = En cours)
     const stKey = statoVisuale(r);
+    const sm = statoPastiglia(r);
     const st = STATI_MENU.find((x) => x.st === stKey) ?? STATI_MENU.find((x) => x.st === r.status);
     // Il canale di prenotazione (walk-in / telefono / sito) sta a sinistra
     // della pillola dello stato, come sola icona bianca: la parola era
@@ -62,7 +63,11 @@ function avvia(): (r: Resa) => void {
       ? `<span class="dt-src" title="${titoloSorgente(r)}">${srcIco}</span>`
       : "";
     const stHtml =
-      srcHtml + (st ? `<span class="dt-badge" style="background:${st.colore}">${st.label}</span>` : "");
+      srcHtml + (sm === "ritardo"
+        ? `<span class="dt-badge is-ritardo">${tr("res.late").replace("{n}", String(ritardoDi(r)))}</span>`
+        : sm === "assente"
+          ? `<span class="dt-badge" style="background:var(--c-accent)">${tr("res.noshowQ")}</span>`
+          : st ? `<span class="dt-badge" style="background:${st.colore}">${st.label}</span>` : "");
     // ⚠️ La stessa regola della pastiglia (`statoVisuale`), non una
     // terza copia: qui diceva «non in corso» per un cliente arrivato in
     // anticipo che la pastiglia accanto dava gia' «En cours».

@@ -31,10 +31,28 @@ test("prenotato entro 60 minuti: bordo bianco e l'ora d'arrivo", () => {
   assert.equal(m.get("T2").bordo, false, "oltre l'ora: niente bordo");
 });
 
-test("una prenotazione in ritardo da poco tiene il bordo; da troppo no", () => {
-  const m = statiTavoli(base({ righe: [attesa("r1", "19:40", ["T1"]), attesa("r2", "19:00", ["T2"])] }));
+test("una confermata in ritardo tiene il bordo finche' il suo tempo non e' passato", () => {
+  // ⚠️ 2/1/2027, 450 Gradi: la tavolata delle 12:30, alle 13:03, non si vedeva
+  // piu' sulla piantina (30 minuti e basta) e la colonna la dava «En cours».
+  const righe = [attesa("r1", "19:40", ["T1"]), attesa("r2", "19:00", ["T2"])];
+  const m = statiTavoli(base({ righe }));
   assert.equal(m.get("T1").bordo, true);
-  assert.equal(m.get("T2").bordo, false);
+  assert.equal(m.get("T2").bordo, true, "un'ora di ritardo, tavolo vuoto: si vede ancora");
+  assert.equal(m.get("T2").arrivo, "19:00");
+  assert.equal(m.get("T2").colore, "libero", "nessuno seduto: mai verde da solo");
+  // Passato il suo tempo (e il margine) non si aspetta piu'.
+  assert.equal(statiTavoli(base({ righe: [attesa("r3", "12:00", ["T1"])] })).get("T1").bordo, false);
+});
+
+test("in ritardo da piu' di 30 minuti, ma al tavolo si e' seduto qualcun altro: niente bordo", () => {
+  const m = statiTavoli(base({ righe: [attesa("r1", "19:15", ["T1"]), seduto("s1", "19:40", ["T1"])] }));
+  assert.equal(m.get("T1").colore, "verde");
+  assert.equal(m.get("T1").bordo, false);
+});
+
+test("una richiesta mai confermata aspetta solo 30 minuti", () => {
+  const m = statiTavoli(base({ righe: [{ ...attesa("r1", "19:15", ["T1"]), status: "pending" }] }));
+  assert.equal(m.get("T1").bordo, false);
 });
 
 test("seduto dal cameriere: verde senza icone", () => {

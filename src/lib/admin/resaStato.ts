@@ -30,12 +30,31 @@
 
 export type Fase = "future" | "encours" | "passe";
 
+/**
+ * SI SIEDONO SOLO CON UN TOCCO (2/1/2027, Enzo) — dove c'e' il piano di sala.
+ *
+ * ⚠️ IL GUASTO. Una confermata delle 12:30, alle 13:03, diceva «En cours»
+ * nella colonna della Sala (l'orologio) e il suo tavolo era spento sulla
+ * piantina (nessuno li aveva fatti sedere): due schermi, due verita'. Col
+ * piano di sala l'arrivo si SEGNA (il tavolo verde vuol dire persone sedute),
+ * quindi l'orologio non fa piu' sedere nessuno: da `RITARDO_MINUTI` dopo
+ * l'ora la pastiglia dice «Retard 33 min», e a finestra passata chiede
+ * «No-show ?» invece di «Fini ?».
+ *
+ * Senza piano di sala nessuno segna gli arrivi e una piantina che si
+ * contraddica non c'e': la' resta l'orologio (`arrivi` assente), o tutta la
+ * sera ogni prenotazione sarebbe «in ritardo».
+ */
+export interface ArriviAMano { ritardo: number }
+/** Gli stessi cinque minuti del primo avviso sugli ordini in ritardo. */
+export const RITARDO_MINUTI = 5;
+
 /** Lo stato da MOSTRARE. ⚠️ `fini` non e' `done`: `done` l'ha deciso qualcuno,
  *  `fini` e' una DOMANDA dell'orologio («la finestra e' passata, era finita?»)
  *  e si disegna come tale. Confonderli vorrebbe dire chiudere da soli una
  *  prenotazione che nessuno ha chiuso. */
 export type StatoMostrato =
-  | "pending" | "confirmed" | "seated" | "fini" | "done" | "noshow" | "cancelled";
+  | "pending" | "confirmed" | "ritardo" | "assente" | "seated" | "fini" | "done" | "noshow" | "cancelled";
 
 export interface ResaTempo {
   date: string;
@@ -121,12 +140,16 @@ export function fase(
  * «Confirmée». Un'etichetta inventata e' peggio di un'etichetta brutta —
  * «annulée» letta «confirmée» e' un tavolo tenuto per nessuno.
  */
-export function statoMostrato(status: unknown, f: Fase): StatoMostrato | null {
+export function statoMostrato(status: unknown, f: Fase, arrivi?: ArriviAMano | null): StatoMostrato | null {
   const s = String(status ?? "");
   if (s === "pending" || s === "done" || s === "noshow" || s === "cancelled") return s;
   // ⚠️ L'arrivo messo A MANO non lo tocca l'orologio: resta «En cours»
   // qualunque sia l'ora, e a finestra passata diventa la domanda «Fini ?».
   if (s === "seated") return f === "passe" ? "fini" : "seated";
+  if (s === "confirmed" && arrivi) {
+    if (f === "passe") return "assente";
+    return f === "encours" && arrivi.ritardo >= RITARDO_MINUTI ? "ritardo" : "confirmed";
+  }
   if (s === "confirmed") {
     if (f === "passe") return "fini";
     if (f === "encours") return "seated";
@@ -135,14 +158,23 @@ export function statoMostrato(status: unknown, f: Fase): StatoMostrato | null {
   return null;
 }
 
+/** Da quanti minuti e' passata l'ora della prenotazione (0 prima, e su un
+ *  altro giorno). */
+export function minutiRitardo(r: Pick<ResaTempo, "date" | "heure">, ora: Adesso): number {
+  const inizio = minutiDa(r.heure);
+  if (inizio < 0 || String(r.date ?? "") !== ora.oggi) return 0;
+  return Math.max(0, ora.minuti - inizio);
+}
+
 /** Comodita': la fase e lo stato in un colpo, come la usano le due pagine. */
 export function statoDi(
   r: ResaTempo,
   ora: Adesso,
   servizi?: ServizioHold[] | null,
   ripiego = HOLD_RIPIEGO,
+  aMano = false,
 ): StatoMostrato | null {
-  return statoMostrato(r.status, fase(r, ora, servizi, ripiego));
+  return statoMostrato(r.status, fase(r, ora, servizi, ripiego), aMano ? { ritardo: minutiRitardo(r, ora) } : null);
 }
 
 /**
@@ -159,11 +191,15 @@ export function statoDi(
  * non toccava niente. La pagina Réservations lo faceva bene, con la sua copia
  * della regola: due codici, due risposte, sulla stessa riga.
  *
+ * «Retard» e «No-show ?» restano sulla voce «Confirmée»: e' quello che e'
+ * scritto nel database, e chi apre il menu deve poterla mettere a tavola.
+ *
  * Uno stato ignoto torna la sua parola grezza: nessuna voce si accende, che e'
  * la verita' — non sappiamo dove sia.
  */
-export function voceStato(status: unknown, f: Fase): string {
-  const sm = statoMostrato(status, f);
+export function voceStato(status: unknown, f: Fase, arrivi?: ArriviAMano | null): string {
+  const sm = statoMostrato(status, f, arrivi);
+  if (sm === "ritardo" || sm === "assente") return "confirmed";
   return sm === "fini" ? "done" : (sm ?? String(status ?? ""));
 }
 
@@ -173,6 +209,7 @@ export function voceStatoDi(
   ora: Adesso,
   servizi?: ServizioHold[] | null,
   ripiego = HOLD_RIPIEGO,
+  aMano = false,
 ): string {
-  return voceStato(r.status, fase(r, ora, servizi, ripiego));
+  return voceStato(r.status, fase(r, ora, servizi, ripiego), aMano ? { ritardo: minutiRitardo(r, ora) } : null);
 }

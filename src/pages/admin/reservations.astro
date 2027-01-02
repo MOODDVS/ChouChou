@@ -609,7 +609,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
          la colonna della Accueil disegna le stesse prenotazioni, e quando le
          due copie della regola sono divergute la stessa riga diceva «En cours»
          in questa pagina e «Confirmée» sulla Accueil (07/10/2026). */
-      import { minutiDa, statoMostrato } from "../../lib/admin/resaStato";
+      import { minutiDa } from "../../lib/admin/resaStato";
       import {
         copertiDelGiorno, righeDelGiorno, daConfermare, daFare, fatte,
       } from "../../lib/admin/resaConti";
@@ -620,7 +620,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
       import {
         caricaPiano, dataFr, etichettaTavoli, fase, holdR, isoOggi, isoPiuGiorni,
         LANG, LOC, minutiOra, RAGIONE_FR, resa, riceviGiorno, sezioneTavoli,
-        STATI_MENU, statoVisuale, tr,
+        STATI_MENU, ritardoDi, statoPastiglia, statoVisuale, tr,
       } from "../../lib/admin/resa/dati";
       import type { Chiusura, ChiusuraZona, Fascia, Resa, RispostaGiorno } from "../../lib/admin/resa/tipi";
       import { ICO_MAIL, ICO_SRC, ICO_TEL, ICO_TRASH, titoloSorgente } from "../../lib/admin/resa/icone";
@@ -753,8 +753,11 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         // ⚠️ Chi decide cosa c'e' scritto e' `resaStato.ts`, lo stesso file
         // della colonna sulla Accueil: l'arrivo messo a mano resta «En cours»
         // qualunque sia l'ora, una confermata segue l'orologio, e a finestra
-        // passata diventa la domanda «Fini ?».
-        const sm = statoMostrato(r.status, fase(r));
+        // passata diventa la domanda «Fini ?». Col piano di sala gli arrivi si
+        // segnano: «Retard 33 min», poi «No-show ?» (2/1/2027).
+        const sm = statoPastiglia(r);
+        if (sm === "ritardo") return `<button type="button" class="r-badge is-ritardo" data-act="status">${tr("res.late").replace("{n}", String(ritardoDi(r)))}</button>`;
+        if (sm === "assente") return `<button type="button" class="b-fini" data-act="status">${tr("res.noshowQ")}</button>`;
         if (sm === "fini") return `<button type="button" class="b-fini" data-act="status">${tr("res.finiQ")}</button>`;
         // Stato ignoto: la sua parola grezza, non una inventata.
         const v = sm ? VESTE_STATO[sm] : undefined;
@@ -804,7 +807,7 @@ const ssrResaJson = ssrResa ? JSON.stringify(ssrResa).replace(/</g, "\\u003c") :
         // Parte dall'arrivo reale (seated_at) se impostato a mano, altrimenti
         // dall'ora prenotata; piena al termine della durée du service.
         let barra = "";
-        if (r.status === "seated" || (r.status === "confirmed" && fase(r) === "encours")) {
+        if (r.status === "seated" || (r.status === "confirmed" && !resa.arriviAMano && fase(r) === "encours")) {
           // La linea copre la fenêtre du tavolo: piena a heure + durée (hold).
           // Se il cliente è arrivato prima (seated_at), parte dall'arrivo reale
           // ma arriva comunque al 100% alla fine prevista della prenotazione.

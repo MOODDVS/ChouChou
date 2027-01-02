@@ -1643,6 +1643,8 @@ const DIZIONARIO: Dizionario = {
   "res.stDone": { fr: "Fini", en: "Done", it: "Finito", nl: "Klaar", es: "Terminada" },
   "res.stNoshow": { fr: "No-show", en: "No-show", it: "No-show", nl: "No-show", es: "No-show" },
   "res.stCancelled": { fr: "Annulée", en: "Cancelled", it: "Annullata", nl: "Geannuleerd", es: "Anulada" },
+  "res.late": { fr: "Retard {n} min", en: "Late {n} min", it: "Ritardo {n} min", nl: "{n} min te laat", es: "Retraso {n} min" },
+  "res.noshowQ": { fr: "No-show ?", en: "No-show?", it: "No-show?", nl: "No-show?", es: "¿No-show?" },
   "res.finiQ": { fr: "Fini ?", en: "Done?", it: "Finito?", nl: "Klaar?", es: "¿Terminada?" },
   "res.suggested": { fr: "suggéré", en: "suggested", it: "suggerito", nl: "voorgesteld", es: "sugerido" },
   "res.pers": { fr: "pers.", en: "pers.", it: "pers.", nl: "pers.", es: "pers." },

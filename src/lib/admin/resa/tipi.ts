@@ -51,6 +51,7 @@ export interface RispostaGiorno {
   special_open?: boolean;
   special_services?: string[] | null;
   hold_minutes?: number;
+  arrivi_a_mano?: boolean;
   config?: ConfigResa;
   missing?: boolean;
 }

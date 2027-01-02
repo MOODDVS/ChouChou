@@ -42,6 +42,7 @@ import { configInCache, cronometro, seduteConOrdini } from "../../lib/admin/lett
 import { liberaCasseScadute } from "../../lib/admin/incassoSeduta";
 import { saleDelPalmare, pianoVerticale, type SalaPalmare, type DecoroPiano } from "../../lib/pianoPalmare";
 import { disegnoElemento, coloreElemento } from "../../lib/elementiSala";
+import { RITARDO_MINUTI } from "../../lib/admin/resaStato";
 import { tavoliNonDisponibili } from "../../lib/salaInstallaRegole";
 import { statiTavoli, type StatoTavolo, type IconaTavolo } from "../../lib/statoTavoliRegole";
 import { contiApertiDellaSala } from "../../lib/admin/contiSala";
@@ -191,7 +192,9 @@ const BOLLO_R = 13, ICONA_L = 15, TIMER_H = 24;
 const adessoMin = (() => { const o = DateTime.now().setZone(fuso); return o.hour * 60 + o.minute; })();
 const min = (hhmm: string) => { const [h, m] = hhmm.split(":").map(Number); return h * 60 + m; };
 const delta = (da: number, a: number) => { let d = a - da; if (d > 720) d -= 1440; if (d < -720) d += 1440; return d; };
-const testoArrivo = (hhmm: string) => `${delta(adessoMin, min(hhmm))} min`;
+/** Passata l'ora e nessuno seduto: «+33 min», arancione da 5 minuti in poi. */
+const testoArrivo = (hhmm: string) => { const d = delta(adessoMin, min(hhmm)); return d < 0 ? `+${-d} min` : `${d} min`; };
+const inRitardo = (hhmm: string | null) => hhmm !== null && delta(min(hhmm), adessoMin) >= RITARDO_MINUTI;
 const testoSforo = (s: { fine: string; prossima: string }) => `+${Math.max(0, delta(min(s.fine), adessoMin))} min · ${s.prossima}`;
 /**
  * UN ELEMENTO DEL PIANO (pianta, muro, scala, porta…: elementiSala.ts),
@@ -311,6 +314,15 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
       .pm-timer-testo { fill: #fff; font-family: var(--font-body); font-weight: 800; font-size: 13px; text-anchor: middle; dominant-baseline: central; font-variant-numeric: tabular-nums; }
       .pm-timer.is-rosso .pm-timer-fondo { fill: #fff; }
       .pm-timer.is-rosso .pm-timer-testo { fill: #c22d32; }
+      /* In ritardo: lo stesso arancione e lo stesso alone della pastiglia
+         «Retard 33 min» (`styles/stati.css`). */
+      .pm-timer.is-ritardo .pm-timer-fondo { fill: var(--c-ritardo); stroke: #c77a2c; animation: pm-ritardo 1.5s ease-in-out infinite; }
+      .pm-timer.is-ritardo .pm-timer-testo { fill: #241200; }
+      @keyframes pm-ritardo {
+        0%, 100% { filter: drop-shadow(0 0 2px rgba(255, 146, 38, 0.3)); }
+        50%      { filter: drop-shadow(0 0 9px rgba(255, 146, 38, 0.9)); }
+      }
+      @media (prefers-reduced-motion: reduce) { .pm-timer.is-ritardo .pm-timer-fondo { animation: none; filter: drop-shadow(0 0 6px rgba(255, 146, 38, 0.6)); } }
       /* Il legame fra i tavoli di una sola tavolata: una striscia verde sotto. */
       /* L'etichetta di un elemento («Ingresso», «Bar»…): piccola, bianca, col bordo scuro per leggerla su ogni colore. */
       .pm-el { pointer-events: none; }
@@ -381,7 +393,7 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
                 })}
                 {/* Il timer: fino all'arrivo (bordo), o lo sforo (rosso). */}
                 {(st.sforo || st.arrivo) && (
-                  <g class:list={["pm-timer", { "is-rosso": Boolean(st.sforo) }]}
+                  <g class:list={["pm-timer", { "is-rosso": Boolean(st.sforo), "is-ritardo": !st.sforo && inRitardo(st.arrivo) }]}
                     data-arrivo={st.sforo ? undefined : st.arrivo} data-fine={st.sforo?.fine} data-prossima={st.sforo?.prossima}>
                     <rect class="pm-timer-fondo" x={cx - tw / 2} y={tv.y + tv.h - TIMER_H / 2} width={tw} height={TIMER_H} rx={TIMER_H / 2} />
                     <text class="pm-timer-testo" x={cx} y={tv.y + tv.h}>{st.sforo ? testoSforo(st.sforo) : testoArrivo(st.arrivo!)}</text>
@@ -410,6 +422,7 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
     <PalmareNav lang={lang} attiva="salle" />
 
     <script>
+      import { RITARDO_MINUTI } from "../../lib/admin/resaStato";
       // ---- La sala: swipe o pillole, e il telefono se la ricorda ----
       // ⚠️ Niente scorrimento (vedi `.pm-binario`): la sala visibile e'
       // `--sala` sul binario, e ogni sala si sposta con un transform. Il
@@ -575,7 +588,11 @@ function elementoPalmare(d: DecoroPiano, ruotata: boolean): string {
           const testo = g.querySelector("text");
           if (!testo) return;
           const { arrivo, fine, prossima } = g.dataset;
-          if (arrivo) testo.textContent = `${scarto(ora, minDi(arrivo))} min`;
+          if (arrivo) {
+            const d = scarto(ora, minDi(arrivo));
+            testo.textContent = d < 0 ? `+${-d} min` : `${d} min`;
+            g.classList.toggle("is-ritardo", -d >= RITARDO_MINUTI);
+          }
           else if (fine) testo.textContent = `+${Math.max(0, scarto(minDi(fine), ora))} min · ${prossima ?? ""}`;
         });
       };

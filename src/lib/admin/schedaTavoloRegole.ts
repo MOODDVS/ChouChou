@@ -34,6 +34,9 @@ export interface PrenotazioneDelGiorno {
   nome: string;
 }
 
+/** Minuti di ritardo ammessi: gli stessi per tutte, o riga per riga. */
+export type Tolleranza = number | ((r: { status?: unknown; service_key?: unknown; extra_minutes?: unknown }) => number);
+
 /**
  * LA PROSSIMA PRENOTAZIONE di oggi su questo tavolo.
  *
@@ -42,11 +45,14 @@ export interface PrenotazioneDelGiorno {
  * «in arrivo», una prenotazione delle 12:00 alle 15:00 e' un no-show che
  * nessuno ha segnato, e mostrarla come «prossima» manderebbe il cameriere a
  * tenere un tavolo per nessuno.
+ * ⚠️ Su un tavolo VUOTO chi chiama allunga la tolleranza di una confermata
+ * alla durata del suo tavolo (2/1/2027): la piantina la tiene accesa col suo
+ * ritardo, e la scheda deve dire la stessa cosa.
  */
 export function prossimaPrenotazione(
-  righe: { heure?: unknown; people?: unknown; first_name?: unknown; last_name?: unknown; status?: unknown }[],
+  righe: { heure?: unknown; people?: unknown; first_name?: unknown; last_name?: unknown; status?: unknown; service_key?: unknown; extra_minutes?: unknown }[],
   adessoHHmm: string,
-  tolleranzaMinuti = 30,
+  tolleranzaMinuti: Tolleranza = 30,
 ): PrenotazioneDelGiorno | null {
   const r = rigaProssima(righe, adessoHHmm, tolleranzaMinuti);
   if (!r) return null;
@@ -62,7 +68,7 @@ export function prossimaPrenotazione(
 export function rigaProssima<T extends { heure?: unknown; status?: unknown }>(
   righe: T[],
   adessoHHmm: string,
-  tolleranzaMinuti = 30,
+  tolleranzaMinuti: Tolleranza = 30,
 ): T | null {
   const min = (hhmm: string): number | null => {
     const m = /^(\d{1,2}):(\d{2})/.exec(hhmm);
@@ -73,7 +79,7 @@ export function rigaProssima<T extends { heure?: unknown; status?: unknown }>(
   const candidate = righe
     .filter((r) => r.status === "pending" || r.status === "confirmed")
     .map((r) => ({ r, m: min(String(r.heure ?? "")) }))
-    .filter((x): x is { r: T; m: number } => x.m !== null && x.m >= adesso - tolleranzaMinuti)
+    .filter((x): x is { r: T; m: number } => x.m !== null && x.m >= adesso - (typeof tolleranzaMinuti === "number" ? tolleranzaMinuti : tolleranzaMinuti(x.r)))
     .sort((a, b) => a.m - b.m);
   return candidate[0]?.r ?? null;
 }

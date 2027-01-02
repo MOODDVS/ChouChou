@@ -12,7 +12,7 @@
 import type { DateTime } from "luxon";
 import { leggi, inserisci, aggiorna, type Ambito } from "./sede";
 import { tavoloDellaRiga, tavoliDelleRiga } from "./schedaTavoloRegole";
-import { catenaDiZona, conflittoEstensione, fineSeduta, oraDaMinuti, type ResaDaSedere, type TavoloPosti, type ZonaSala } from "../salaInstallaRegole";
+import { catenaDiZona, conflittoEstensione, fineSeduta, MARGINE_FINE_MINUTI, oraDaMinuti, type ResaDaSedere, type TavoloPosti, type ZonaSala } from "../salaInstallaRegole";
 import { letturaSala, occupazioneDa, type LetturaSala, type RigaGiornoSala } from "./letturaSala";
 
 export interface ContestoInstallazione {
@@ -364,7 +364,8 @@ export async function prenotazioniDaSedere(ambito: Ambito, l: LetturaSala, parol
     if (m === null) continue;
     const durata = (l.durate.perServizio[String(r.service_key ?? "")] ?? l.durate.ripiego)
       + Math.max(0, Math.floor(Number(r.extra_minutes)) || 0);
-    if (m + durata <= adesso) continue; // il suo tempo e' passato: un no-show
+    // Il suo tempo e' passato (col margine con cui si chiude da sola): un no-show.
+    if (m + durata + MARGINE_FINE_MINUTI <= adesso) continue;
     const id = String(r.id);
     const tavoli = tavoliDelleRiga(r.tables);
     const etichette = [
