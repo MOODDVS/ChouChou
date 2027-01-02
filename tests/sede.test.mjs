@@ -797,8 +797,6 @@ test("un segreto illeggibile si ferma, uno assente ripiega", () => {
 const HOME_MARCHIO = {
   "/api/admin/events":
     "eventi locali di Bruxelles (app_config): sono della citta', non di un punto",
-  "/api/admin/home-layout":
-    "disposizione delle tile (app_config): e' una preferenza di chi guarda",
   "/api/admin/search-console":
     "Search Console (app_config): un dominio solo per tutto il gruppo",
   "/api/admin/images":
@@ -809,11 +807,16 @@ const HOME_MARCHIO = {
 /* Una chiamata a un endpoint dell'admin, scritta fra virgolette O fra apici
    inversi: `fetch("/api/...")` e `` fetch(`/api/...?x=${n}`) `` sono la stessa
    cosa, e una prova che ne vede una sola lascia passare l'altra. */
+/* La home E I SUOI MODALI: le note, gli eventi e la rubrica li chiedono i
+   moduli di `lib/admin/accueil`, non piu' la pagina. */
+const homeConModali = () => ["src/pages/admin/index.astro",
+  ...readdirSync("src/lib/admin/accueil").map((f) => `src/lib/admin/accueil/${f}`)]
+  .map((f) => readFileSync(f, "utf8")).join("\n");
 const FETCH_API = /fetch\(\s*["`](\/api\/[^"`?]+)/g;
 const FETCH_API_SEDE = /fetch\(\s*["`](\/api\/[^"`?]+)[^;]{0,300}?hSede\(\)/g;
 
 test("ogni tile della home legge la sede selezionata", () => {
-  const home = readFileSync("src/pages/admin/index.astro", "utf8");
+  const home = homeConModali();
 
   // Gli endpoint chiamati dalla home. ⚠️ Sul testo CON le stringhe: e'
   // proprio la stringa dell'URL che si sta cercando.
@@ -853,7 +856,7 @@ test("ogni tile della home legge la sede selezionata", () => {
    di un endpoint che la home non chiama piu' e' una riga che
    qualcuno leggera' come se fosse ancora vera. */
 test("l'elenco «e' del marchio» della home non contiene voci morte", () => {
-  const home = readFileSync("src/pages/admin/index.astro", "utf8");
+  const home = homeConModali();
   const punti = new Set([...home.matchAll(FETCH_API)].map((m) => m[1]));
   const morte = Object.keys(HOME_MARCHIO).filter((p) => !punti.has(p));
   assert.deepEqual(morte.sort(), [], `eccezioni per endpoint che la home non chiama piu': ${morte.join(", ")}`);

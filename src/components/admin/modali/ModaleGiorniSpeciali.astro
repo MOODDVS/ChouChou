@@ -1,0 +1,43 @@
+---
+/**
+ * JOURS SPÉCIAUX: un evento del locale, o una chiusura/apertura. Lo apre
+ * `apriGiorniSpeciali(data?)` (`lib/admin/accueil/giorniSpeciali.ts`).
+ */
+import Modal from "../Modal.astro";
+import SpecialDaysForm from "../SpecialDaysForm.astro";
+import { adminLang } from "../../../lib/admin/adminLang";
+import { adminT, type AdminLang } from "../../../i18n/admin";
+import "../../../styles/datepicker.css";
+import "../../../styles/giorniSpeciali.css";
+
+interface Props { lang?: AdminLang }
+const lang = Astro.props.lang ?? (await adminLang());
+const t = adminT(lang);
+---
+
+<Modal lang={lang} id="evt-overlay" title={t("home.specialDays")} width="520px">
+  <div class="m-tabs" id="evt-tabs">
+    <button type="button" class="m-tab is-on" data-p="ev">{t("home.evtTabEvent")}</button>
+    <button type="button" class="m-tab" data-p="cl">{t("home.evtTabClosure")}</button>
+  </div>
+  <div class="evm-pane" data-p="ev">
+    <p class="evm-sub">{t("home.localEventsIntro")}</p>
+    <label class="f-label" for="evt-nom">{t("home.name")}</label>
+    <input id="evt-nom" maxlength="80" placeholder={t("home.eventNamePh")} autocomplete="off" />
+    <label class="f-label" for="evt-date">{t("home.date")}</label>
+    <input id="evt-date" readonly placeholder={t("home.chooseDate")} />
+    <label class="evm-check"><input type="checkbox" id="evt-yearly" />{t("home.yearly")}</label>
+    <div class="evm-list" id="evt-list"></div>
+  </div>
+  <div class="evm-pane" data-p="cl" hidden>
+    <p class="evm-sub">{t("home.closureIntro")}</p>
+    <SpecialDaysForm azioneFuori />
+  </div>
+  {/* ⚠️ UNA conferma per linguetta: salvano cose diverse (un promemoria, una
+      chiusura vera), e una sola dovrebbe indovinare quale. */}
+  <Fragment slot="foot">
+    <button type="button" class="md-btn" data-md-close>{t("common.cancel")}</button>
+    <button type="button" class="md-btn md-btn-primary evm-ok" data-p="ev" id="evt-add">{t("common.add")}</button>
+    <button type="button" class="md-btn md-btn-primary evm-ok" data-p="cl" id="evt-add-cl" hidden>{t("common.add")}</button>
+  </Fragment>
+</Modal>

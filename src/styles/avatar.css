@@ -1,0 +1,12 @@
+/* IL CERCHIO DI UNA PERSONA (`.j-av`): colonne della Accueil e modale di una
+   nota. Il colore lo da' `coloreDi()` e le lettere `iniziali()`
+   (`lib/admin/avatarRegole.ts`). */
+/* ⚠️ L'avatar NON e' `sede-avatar`: quello e' il riquadro di un LOCALE,
+   con le sue iniziali su fondo neutro. Qui c'e' una persona, e quando
+   Google non da' la foto il cerchio porta un colore ricavato dal nome —
+   stabile, cosi' la stessa persona ha sempre lo stesso. Un cerchio
+   grigio vuoto non distingue nessuno da nessuno. */
+.j-av { width: 40px; height: 40px; border-radius: 50%; flex: none; overflow: hidden;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-family: var(--font-title); font-size: 0.9rem; color: #fff; background: var(--c-input); }
+.j-av img { width: 100%; height: 100%; object-fit: cover; display: block; }

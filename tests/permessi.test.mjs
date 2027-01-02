@@ -195,7 +195,7 @@ test("cio' che serve alla home resta aperto a chiunque", () => {
   // non chiama niente. Ma queste non hanno una pagina: bloccarle romperebbe
   // la dashboard di un utente che ha tutto il diritto di vederla.
   const ctx = { ruolo: "user", pagineUtente: [], nascoste: [], tutte: TUTTE };
-  for (const api of ["today", "notes", "pages", "home-layout", "search-console", "events", "push", "upload"]) {
+  for (const api of ["today", "notes", "pages", "search-console", "events", "push", "upload"]) {
     assert.equal(puoChiamareApi(api, ctx), true, api);
   }
 });

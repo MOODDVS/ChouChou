@@ -192,8 +192,8 @@ test("il + apre il modale, e la colonna sparisce con Réglages", () => {
 
   // Cliccare una riga apre lo stesso modale, con la sua data: senza, si
   // ricerca a mano sul calendario la festa che si era appena cliccata.
-  assert.match(HOME, /"spx:apri"/, "le righe non aprono piu' il modale");
-  assert.match(HOME, /"spf:data"/, "la data della riga non arriva piu' al modulo");
+  assert.match(HOME, /apriGiorniSpeciali\(a\.dataset\.iso/, "le righe non aprono piu' il modale");
+  assert.match(readFileSync("src/lib/admin/accueil/giorniSpeciali.ts", "utf8"), /"spf:data"/, "la data della riga non arriva piu' al modulo");
   const FORM = readFileSync("src/components/admin/SpecialDaysForm.astro", "utf8");
   assert.match(FORM, /spf:data/, "il modulo non ascolta la data che gli arriva dalla colonna");
   // ⚠️ L'indirizzo vero resta nella riga: serve a ⌘-clic e rotellina, che un
